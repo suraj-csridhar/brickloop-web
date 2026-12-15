@@ -83,7 +83,7 @@
 @keyframes vhdrop{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 @media (max-width:760px){
-  .vh{height:calc(100svh - var(--nh,64px));min-height:540px}
+  .vh{height:calc(100svh - var(--nh,64px) - 56px - env(safe-area-inset-bottom));min-height:540px}
   .vh-media img{object-position:20% 40%}
   .vh-in{align-self:end;padding-bottom:4px}
   .vh-t{font-size:clamp(2.55rem,1rem + 8.4vw,3.6rem)}
