@@ -428,3 +428,26 @@ footer .top .tag{font:italic 400 24px/1.2 var(--serif);letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){.drift{animation:none}}
 
 .gold .lawn{fill:#B9AE7A}.dawn .lawn{fill:#BFC4AC}.dusk .lawn{fill:#0F0F0E}
+
+/* ---------- Listing photos: card covers, property gallery and the full-screen viewer ---------- */
+.plate.photo{background:#1b2230}
+.plate.photo img,.frame.photo img,.gal.photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.card .plate.photo img{transition:transform 1.2s var(--ease)}
+.card:hover .plate.photo img{transform:scale(1.045)}
+.ph-hero .frame.photo{background:#1b2230}
+.gal.photos figure button{position:relative;display:block;width:100%;aspect-ratio:3/2;padding:0;border:0;border-radius:0;background:#1b2230;cursor:zoom-in;overflow:hidden}
+.gal.photos figure button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.gal.photos figcaption{color:#d6d6d6}
+@media (prefers-reduced-motion:reduce){.card .plate.photo img{transition:none}}
+html.lbopen{overflow:hidden}
+.lbox{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#0b0b0b;color:#fff;overflow:hidden;touch-action:pan-y}
+.lbox::backdrop{background:#0b0b0b}
+.lbox[open]{display:flex;flex-direction:column}
+.lbox .lbtop{display:flex;justify-content:space-between;align-items:center;padding:10px clamp(12px,3vw,28px);font-size:15px}
+.lbox .lbx{min-height:44px;padding:0 16px;background:#fff;color:#0b0b0b;border:0;border-radius:0;font:inherit;font-weight:600;cursor:pointer}
+.lbox figure{flex:1;min-height:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 clamp(0px,6vw,96px) 18px}
+.lbox figure img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.lbox figcaption{padding-top:12px;font-size:15px;color:#d6d6d6;text-align:center;min-height:1.4em}
+.lbox .lbp,.lbox .lbq{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;background:#0b0b0b;color:#fff;border:0;border-radius:0;font-size:34px;line-height:1;cursor:pointer}
+.lbox .lbp{left:0}.lbox .lbq{right:0}
+.lbox button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}

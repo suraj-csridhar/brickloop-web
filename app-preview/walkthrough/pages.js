@@ -27,7 +27,7 @@
   const hero = (eyebrow, title, lede, cls = '') => `<section class="phero ${cls}"><div class="wrap center">
       <p class="eyebrow dk rv">${eyebrow}</p><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   const hcard = (l, i) => `<article class="card m hc rv">
-    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
+    ${U.pic(l, PAL[i % 3])}
     <div class="body">
       <div class="meta">${l.sample === false ? '' : '<span class="label">Sample</span>'}<span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
@@ -39,7 +39,7 @@
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
   const hrow = (l, i) => `<article class="hrow rv">
-    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
+    ${U.pic(l, PAL[i % 3])}
     <div class="nm"><span class="label">Sample · ${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
@@ -118,7 +118,7 @@
       ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
       ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
       <div class="ctable" style="--n:${ls.length}">
-        <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc"><div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div><h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
+        <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc">${U.pic(l, PAL[i % 3])}<h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
         <div class="cr sub same"><span>Brickloop assessment</span>${ls.map(() => '<b class="pend">Pending</b>').join('')}</div>
         ${checks.map(c => `<div class="cr same"><span>${c}</span>${ls.map(() => '<b><i class="tbc">Pending</i></b>').join('')}</div>`).join('')}

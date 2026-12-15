@@ -76,6 +76,7 @@
       accepts_enquiries: true, rera_number: null, checked_on: null, sources: [], listing_state: 'published', delist_reason: null,
       created_at: ago(400 - i), updated_at: ago(300 - i),
     })),
+    listing_media: [],
     project_changes: [
       { id: 'c1', project_id: 'p03', proposed: { price_label: '₹2.3 Cr' }, reason: 'Developer raised the base price', state: 'submitted', submitted_at: ago(8), by: DEEPA },
     ],
@@ -167,6 +168,7 @@
         return r;
       }
       if (t === 'projects') { r = { created_at: at, updated_at: at, delist_reason: null, ...r }; audit('insert', 'projects', r.id, { listing_state: r.listing_state }); }
+      if (t === 'listing_media') { r = { id: rid('m'), caption: null, created_at: at, ...r }; audit('insert', 'listing_media', r.project_id, { kind: r.kind }); }
       if (t === 'project_changes') { r = { id: rid('c'), state: 'submitted', submitted_at: at, by: me(), ...r }; audit('insert', 'project_changes', r.project_id, r.proposed); }
       T[t].push(r);
       return r;
@@ -202,10 +204,18 @@
       T.user_roles = T.user_roles.filter(x => !(x.user_id === target && x.role === r)); audit('delete', 'user_roles', prof(target).full_name, { role: r });
     },
     withdraw_brief: ({ brief }) => { const b = findItem(brief); b.status = 'withdrawn'; event(b, 'status', 'withdrawn', true); audit('update', 'briefs', b.ref, { status: 'withdrawn' }); },
+    reorder_listing_photos: ({ project, ids }) => { T.listing_media.forEach(m => { if (m.project_id === project && ids.includes(m.id)) m.position = ids.indexOf(m.id); }); audit('update', 'listing_media', project, { order: 'changed' }); },
     withdraw_eoi: ({ eoi }) => { const e = findItem(eoi); e.status = 'withdrawn'; event(e, 'status', 'withdrawn', true); audit('update', 'eois', e.ref, { status: 'withdrawn' }); },
   };
 
+  // Uploaded photos and brochures stay in this page as local files, and vanish on reload.
+  const files = window.BLDemoFiles = {};
+  const storage = { from: b => ({
+    upload: async (path, blob) => { await new Promise(r => setTimeout(r, 200)); files[b + '/' + path] = URL.createObjectURL(blob); return { data: { path }, error: null }; },
+    remove: async paths => { paths.forEach(p => { delete files[b + '/' + p]; }); return { data: null, error: null }; },
+  }) };
   const client = {
+    storage,
     from: t => new Q(t),
     rpc: async (name, args) => {
       await new Promise(r => setTimeout(r, 150));

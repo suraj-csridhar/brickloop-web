@@ -4,6 +4,29 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Photos and brochure a listing carries, as files in the database's public storage
+  const CFG = window.BL_CONFIG || {};
+  const fileUrl = (b, p) => (window.BLDemoFiles && window.BLDemoFiles[b + '/' + p]) || `${CFG.url}/storage/v1/object/public/${b}/${String(p).split('/').map(encodeURIComponent).join('/')}`;
+  const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const withMedia = l => {
+    const m = l.media || [];
+    l.photos = m.filter(x => x.kind === 'photo').sort((a, b) => a.position - b.position).map(x => ({
+      src: fileUrl('listing-images', x.path), thumb: fileUrl('listing-images', x.thumb_path || x.path), cap: x.caption || '', w: x.width, h: x.height,
+    }));
+    const b = m.find(x => x.kind === 'brochure');
+    if (b) {
+      const href = fileUrl('listing-brochures', b.path), name = b.file_name || 'Brochure.pdf';
+      l.brochure = { href, name, size: b.bytes ? mb(b.bytes) : '', dl: /^blob:/.test(href) ? href : href + '?download=' + encodeURIComponent(name) };
+    } else l.brochure = null;
+    return l;
+  };
+  const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
+  // The cover photo where there is one, otherwise the drawn scene
+  const pic = (l, pal, draw) => {
+    const c = l.photos && l.photos[0];
+    return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
+      : `<div class="plate ${pal}">${draw ? draw() : S[l.scene]()}</div>`;
+  };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
   const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development' };
 
@@ -26,7 +49,7 @@
   };
   const L = BL.listings.map(l => {
     const pb = /Possession (.+)/.exec(l.poss);
-    return { ...l, ...(extra[l.id] || derive(l)), pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') };
+    return withMedia({ ...l, ...(extra[l.id] || derive(l)), pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
   });
   const byId = id => L.find(l => l.id === id);
 
@@ -56,7 +79,7 @@
   /* ---------- Card ---------- */
   const PAL = ['gold', 'dawn', 'dusk'];
   const card = (l, size = l.size, i = 0) => `<article class="card ${size} rv">
-    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
+    ${pic(l, PAL[i % 3])}
     <div class="body">
       <div class="meta">${l.sample === false ? '' : '<span class="label">Sample</span>'}<span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
@@ -165,11 +188,11 @@
   /* ---------- Property view ---------- */
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
-    const tn = single[l.type];
+    const tn = single[l.type], ph = l.photos || [], n = ph.length, cover = ph[0];
     const v = $('#prop-view');
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
-      <nav aria-label="On this page"><button data-to="p-over">Overview</button><button data-to="p-homes">Homes</button><button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
+      <nav aria-label="On this page"><button data-to="p-over">Overview</button>${n ? '<button data-to="p-photos">Photos</button>' : ''}<button data-to="p-homes">Homes</button><button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
       <button class="lk ask" data-to="p-ask">Ask about it</button></div></div>
 
     <section class="ph-hero" id="p-over">
@@ -178,9 +201,9 @@
         <p class="eyebrow dk rv">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
         <h1 class="h-hero rv d1">${esc(l.name).replace(/^(\S+)/, '<em>$1</em>')}.</h1>
         <p class="lede rv d2">${esc(l.loc)}, ${esc(l.mm)}. By ${esc(l.dev)}.</p>
-        <div class="links rv d3"><button class="lk" data-to="p-homes">See the homes</button><button class="lk" data-to="p-assess">Read the assessment</button></div>
+        <div class="links rv d3"><button class="lk" data-to="p-homes">See the homes</button><button class="lk" data-to="p-assess">Read the assessment</button>${l.brochure ? `<a class="lk" href="${esc(l.brochure.dl)}" download="${esc(l.brochure.name)}" target="_blank" rel="noopener">Download the brochure${l.brochure.size ? ` <span class="mute">(PDF, ${l.brochure.size})</span>` : ''}</a>` : ''}</div>
       </div>
-      <div style="padding:0 var(--pad)"><div class="frame plate gold" data-grow>${S.wide(l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type, 1600, 760)}</div></div>
+      <div style="padding:0 var(--pad)">${cover ? `<div class="frame photo" data-grow><img src="${esc(cover.src)}"${srcset(cover)} sizes="100vw" alt="${esc(cover.cap || 'Cover photo of ' + l.name)}" fetchpriority="high" decoding="async"></div>` : `<div class="frame plate gold" data-grow>${S.wide(l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type, 1600, 760)}</div>`}</div>
     </section>
 
     <section class="on-light" style="padding:clamp(40px,5vw,64px) 0 clamp(70px,8vw,110px)">
@@ -193,7 +216,13 @@
     </section>
 
 
-    <section class="sec dark">
+    ${n ? `<section class="sec dark" id="p-photos">
+      <div class="wrap center">
+        <h2 class="h-xl rv">See it for yourself.</h2>
+        <p class="lede rv d1">${n === 1 ? 'One photo' : n + ' photos'}. Tap a photo to see it full screen.</p>
+      </div>
+      <div class="wrap"><div class="gal photos" tabindex="0" aria-label="Photos of ${esc(l.name)}">${ph.map((p, i) => `<figure class="rv${i < 3 && i ? ' d' + i : ''}"><button type="button" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen"><img src="${esc(p.thumb)}"${srcset(p)} sizes="(max-width:1200px) 86vw, 1040px" alt="${esc(p.cap || 'Photo ' + (i + 1) + ' of ' + l.name)}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></button>${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ''}</figure>`).join('')}</div></div>
+    </section>` : `<section class="sec dark">
       <div class="wrap center">
         <h2 class="h-xl rv">See it from every side.</h2>
         <p class="lede rv d1">The same sample home at three times of day.</p>
@@ -203,7 +232,7 @@
         <figure class="rv d1"><div class="plate gold">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Golden hour.</b> Late light on the front.</figcaption></figure>
         <figure class="rv d2"><div class="plate dusk">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Evening.</b> Lights on, as the street might feel.</figcaption></figure>
       </div></div>
-    </section>
+    </section>`}
 
     <section class="sec ivory" id="p-homes">
       <div class="wrap">
@@ -272,14 +301,47 @@
     };
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
     drawUnit(0);
+    $$('[data-ph]', v).forEach(b => b.addEventListener('click', () => viewer(ph, +b.dataset.ph, l.name, b)));
 
-    const subs = ['p-over', 'p-homes', 'p-assess', 'p-loc'];
+    const subs = ['p-over', ...(n ? ['p-photos'] : []), 'p-homes', 'p-assess', 'p-loc'];
     if ('IntersectionObserver' in window) {
       const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('.lnav nav button', v).forEach(b => b.classList.toggle('on', b.dataset.to === e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
       subs.forEach(id => so.observe($('#' + id)));
     }
     observe(v);
     window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
+  }
+
+  /* ---------- Full-screen photo viewer: arrows, swipe, Escape to close ---------- */
+  let lb, lbList = [], lbAt = 0, lbName = '', lbFrom = null;
+  function viewer(list, start, name, from) {
+    if (!lb) {
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="lbox" aria-label="Photo viewer">
+        <div class="lbtop"><span class="lbn" aria-live="polite"></span><button type="button" class="lbx" data-lb="0">Close</button></div>
+        <figure><img alt=""><figcaption></figcaption></figure>
+        <button type="button" class="lbp" data-lb="-1" aria-label="Previous photo"><span aria-hidden="true">‹</span></button>
+        <button type="button" class="lbq" data-lb="1" aria-label="Next photo"><span aria-hidden="true">›</span></button></dialog>`);
+      lb = $('.lbox');
+      lb.addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (!b) return; +b.dataset.lb ? show(lbAt + +b.dataset.lb) : lb.close(); });
+      lb.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(lbAt + 1); if (e.key === 'ArrowLeft') show(lbAt - 1); });
+      let x0 = null;
+      lb.addEventListener('pointerdown', e => { x0 = e.clientX; });
+      lb.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) show(lbAt + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+      lb.addEventListener('close', () => { document.documentElement.classList.remove('lbopen'); lbFrom && lbFrom.focus(); });
+    }
+    lbList = list; lbName = name; lbFrom = from;
+    document.documentElement.classList.add('lbopen');
+    lb.showModal();
+    show(start);
+  }
+  function show(i) {
+    const n = lbList.length; lbAt = (i + n) % n;
+    const p = lbList[lbAt], img = $('img', lb);
+    img.src = p.src; img.alt = p.cap || `Photo ${lbAt + 1} of ${lbName}`;
+    $('figcaption', lb).textContent = p.cap;
+    $('.lbn', lb).textContent = `${lbAt + 1} of ${n}`;
+    $$('.lbp,.lbq', lb).forEach(b => { b.hidden = n < 2; });
+    [1, -1].forEach(d => { const q = lbList[(lbAt + d + n) % n]; if (q) new Image().src = q.src; });
   }
 
   /* ---------- Router: #home/p01 opens a property; any other hash is a place on the homepage ---------- */
@@ -334,7 +396,7 @@
   });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, card, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName };
+  window.BLUI = { L, byId, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   setupSearch();
