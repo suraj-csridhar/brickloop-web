@@ -523,3 +523,8 @@ html.lsopen{overflow:hidden}
 @media print{.abar,.lsheet{display:none!important}}
 @media (max-width:760px){.lnav .go{display:none}}
 .find input::placeholder{color:#6b6b6b}
+/* Keep "Or call … WhatsApp us" on one tidy line where it fits */
+.lalt{display:block;text-align:center}
+.lalt .lk{display:inline-flex;align-items:center;margin:0 8px}
+.lok .lalt{text-align:left}
+.lok .lalt .lk{margin:0 16px 0 0}
