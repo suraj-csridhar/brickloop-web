@@ -99,3 +99,9 @@ i.req{font-style:normal;color:var(--pend)}
 .chip{background:var(--white);border:1px solid var(--line);padding:6px 10px;font-size:13px;cursor:pointer}
 .chip:hover{border-color:var(--black)}
 select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8px;font:14px var(--sans);border-radius:0}
+/* Keep long choices and text boxes inside the screen on phones */
+.bform,.acform,.lform{grid-template-columns:minmax(0,1fr)}
+.bform .two,.acform .two,.lform .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:560px){.bform .two,.acform .two,.lform .two{grid-template-columns:minmax(0,1fr)}}
+.bform .sel,.acform .sel,.lform .sel{min-width:0}
+.bform select,.bform input,.bform textarea,.acform select,.acform input,.acform textarea{max-width:100%;min-width:0;box-sizing:border-box}
