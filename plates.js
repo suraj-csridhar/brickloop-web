@@ -189,7 +189,7 @@ window.Plates = (() => {
   const svg = (w, h, inner, label) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}"><title>${label}</title>${inner}${grain(w, h)}</svg>`;
   const backdrop = (w, h, hz, o = {}) => sky(w, hz) + clouds(w, hz * 0.14, o.seed || 3, o.clouds ?? 4) + (o.sun === false ? '' : sun(o.sx ?? w * 0.74, o.sy ?? hz * 0.42, o.sr ?? Math.min(w, h) * 0.06)) + birds(w * 0.22, hz * 0.3, Math.min(w, h) / 600) + hills(w, hz, o.seed || 5) + farCity(w, hz + 2, (o.seed || 9) + 2, o.fc || Math.min(w, h) / 520) + r(0, hz + 4, w, h - hz, 'lawn') + treeLine(w, hz + 6, o.seed || 4, Math.min(w, h) / 600);
 
-  const T = (label) => `Illustration of ${label}. A drawing, not a photograph.`;
+  const T = (label) => `${label[0].toUpperCase()}${label.slice(1)}`;
   const scenes = {
     apartment: (w = 800, h = 960) => { const g = h * 0.86; return svg(w, h, backdrop(w, h, h * 0.6, { sx: w * 0.78, sy: h * 0.2 }) + ground(w, h, g) + tower(w * 0.16, g, w * 0.3, h * 0.66, 18, { crown: 1, garden: 1, seed: 3 }) + tower(w * 0.56, g, w * 0.2, h * 0.44, 12, { seed: 11 }) + street(w, g + h * 0.04, h / 600) + lamp(w * 0.1, g + 2, h / 700) + lamp(w * 0.52, g + 2, h / 700) + car(w * 0.62, g + h * 0.07, h / 520) + person(w * 0.48, g, h / 620) + raintree(w * 0.92, g + 8, h / 420, 1), T('an apartment tower with balconies and a rain tree')); },
     villa: (w = 800, h = 600) => { const g = h * 0.8; return svg(w, h, backdrop(w, h, h * 0.62, { sx: w * 0.2, sy: h * 0.26, seed: 6 }) + ground(w, h, g) + villa(w * 0.34, g, h / 380) + raintree(w * 0.92, g + 6, h / 330, 1) + palm(w * 0.06, g + 4, h / 360), T('a contemporary villa with a pool and pergola')); },

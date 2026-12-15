@@ -50,7 +50,7 @@
   /* ---------- Card ---------- */
   const PAL = ['gold', 'dawn', 'dusk'];
   const card = (l, size = l.size, i = 0) => `<article class="card ${size} rv">
-    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}<span class="illus">Illustration</span></div>
+    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
     <div class="body">
       <div class="meta"><span class="label">Sample</span><span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
@@ -138,7 +138,7 @@
   /* ---------- Property view drawings ---------- */
   function plan(name, n, kind) {
     if (kind === 'plot') {
-      return `<svg class="plan" viewBox="0 0 600 440" role="img" aria-label="Illustrative plot outline for a ${esc(name)}"><rect class="rm" x="40" y="30" width="520" height="360"/><rect class="wall" x="40" y="30" width="520" height="360"/><rect class="dash" x="90" y="80" width="420" height="250"/><text x="300" y="212" text-anchor="middle">Buildable area</text><text class="dim" x="300" y="234" text-anchor="middle">Setbacks to be confirmed</text><text class="dim" x="300" y="418" text-anchor="middle">${esc(name)}. Road frontage to be confirmed</text><rect class="bal" x="40" y="390" width="520" height="8"/></svg>`;
+      return `<svg class="plan" viewBox="0 0 600 440" role="img" aria-label="Plot outline for a ${esc(name)}"><rect class="rm" x="40" y="30" width="520" height="360"/><rect class="wall" x="40" y="30" width="520" height="360"/><rect class="dash" x="90" y="80" width="420" height="250"/><text x="300" y="212" text-anchor="middle">Buildable area</text><text class="dim" x="300" y="234" text-anchor="middle">Setbacks to be confirmed</text><text class="dim" x="300" y="418" text-anchor="middle">${esc(name)}. Road frontage to be confirmed</text><rect class="bal" x="40" y="390" width="520" height="8"/></svg>`;
     }
     const W = 560, x0 = 20, y0 = 20, top = 190, bot = 170, bw = W / n;
     let s = `<rect class="rm" x="${x0}" y="${y0}" width="${W}" height="${top + bot}"/>`;
@@ -152,7 +152,7 @@
     s += `<rect class="wet iw" x="${x0 + W * 0.84}" y="${ly}" width="${W * 0.16}" height="${bot}"/><text class="dim" x="${x0 + W * 0.92}" y="${ly + bot / 2}" text-anchor="middle">Utility</text>`;
     s += `<rect class="bal" x="${x0}" y="${ly + bot}" width="${W * 0.5}" height="34"/><text class="dim" x="${x0 + W * 0.25}" y="${ly + bot + 22}" text-anchor="middle">${kind === 'villa' ? 'Garden' : 'Balcony'}</text>`;
     s += `<rect class="wall" x="${x0}" y="${y0}" width="${W}" height="${top + bot}"/>`;
-    return `<svg class="plan" viewBox="0 0 600 440" role="img" aria-label="Illustrative layout for a ${esc(name)}">${s}${kind === 'villa' ? `<text class="dim" x="580" y="432" text-anchor="end">Floors shown together, schematic</text>` : ''}</svg>`;
+    return `<svg class="plan" viewBox="0 0 600 440" role="img" aria-label="Layout for a ${esc(name)}">${s}${kind === 'villa' ? `<text class="dim" x="580" y="432" text-anchor="end">Floors shown together, schematic</text>` : ''}</svg>`;
   }
   function map(l) {
     const C = 300, R1 = 110, R2 = 250, P = Math.PI / 180;
@@ -188,7 +188,7 @@
         <p class="lede rv d2">${esc(l.loc)}, ${esc(l.mm)}. By ${esc(l.dev)}.</p>
         <div class="links rv d3"><button class="lk" data-to="p-homes">See the homes</button><button class="lk" data-to="p-assess">Read the assessment</button></div>
       </div>
-      <div style="padding:0 var(--pad)"><div class="frame plate gold" data-grow>${S.wide(l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type, 1600, 760)}<span class="illus">Illustration, not a photograph or the developer's render</span></div></div>
+      <div style="padding:0 var(--pad)"><div class="frame plate gold" data-grow>${S.wide(l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type, 1600, 760)}</div></div>
     </section>
 
     <section class="on-light" style="padding:clamp(40px,5vw,64px) 0 clamp(70px,8vw,110px)">
@@ -204,9 +204,9 @@
     <section class="sec dark">
       <div class="wrap center">
         <h2 class="h-xl rv">See it from every side.</h2>
-        <p class="lede rv d1">The same sample home, drawn at three times of day. Not photographs, and not the developer's renders.</p>
+        <p class="lede rv d1">The same sample home at three times of day.</p>
       </div>
-      <div class="wrap"><div class="gal" tabindex="0" aria-label="Illustrations">
+      <div class="wrap"><div class="gal" tabindex="0" aria-label="Gallery">
         <figure class="rv"><div class="plate dawn">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Morning.</b> The home in its street.</figcaption></figure>
         <figure class="rv d1"><div class="plate gold">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Golden hour.</b> Late light on the front.</figcaption></figure>
         <figure class="rv d2"><div class="plate dusk">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Evening.</b> Lights on, as the street might feel.</figcaption></figure>
@@ -270,7 +270,7 @@
     const drawUnit = i => {
       const [nm, n, kind = 'flat'] = l.units[i];
       $$('.cfg-tabs button', v).forEach(b => b.setAttribute('aria-pressed', +b.dataset.u === i));
-      $('#cfg').innerHTML = `<div class="planbox">${plan(nm, n, kind)}<span class="illus">Illustrative layout, not the developer's plan</span></div>
+      $('#cfg').innerHTML = `<div class="planbox">${plan(nm, n, kind)}</div>
         <div><h3>${esc(nm)}.</h3><table><tbody>
           <tr><th>Carpet area</th><td><span class="tbc">To be confirmed</span></td></tr>
           <tr><th>Indicative price</th><td><span class="tbc">To be confirmed</span></td></tr>

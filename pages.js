@@ -27,7 +27,7 @@
   const hero = (eyebrow, title, lede, cls = '') => `<section class="phero ${cls}"><div class="wrap center">
       <p class="eyebrow dk rv">${eyebrow}</p><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   const hcard = (l, i) => `<article class="card m hc rv">
-    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}<span class="illus">Illustration</span></div>
+    <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
     <div class="body">
       <div class="meta"><span class="label">Sample</span><span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
@@ -118,7 +118,7 @@
       ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
       ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
       <div class="ctable" style="--n:${ls.length}">
-        <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc"><div class="plate ${PAL[i % 3]}">${S[l.scene]()}<span class="illus">Illustration</span></div><h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
+        <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc"><div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div><h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
         <div class="cr sub same"><span>Brickloop assessment</span>${ls.map(() => '<b class="pend">Pending</b>').join('')}</div>
         ${checks.map(c => `<div class="cr same"><span>${c}</span>${ls.map(() => '<b><i class="tbc">Pending</i></b>').join('')}</div>`).join('')}
@@ -156,7 +156,7 @@
   function drawZone() {
     const z = Z.find(x => x.id === zone), hs = L.filter(l => l.mm === zone);
     $$('.zmap .zone').forEach(p => p.classList.toggle('on', p.dataset.z === z.k));
-    $('#zpanel').innerHTML = `<div class="plate ${z.pal}">${S[z.scene]()}<span class="illus">Illustration</span></div>
+    $('#zpanel').innerHTML = `<div class="plate ${z.pal}">${S[z.scene]()}</div>
       <p class="eyebrow dk">${esc(z.areas)}</p><h2 class="h-l">${esc(z.id.replace(' Bengaluru', ''))}. <em>${esc(z.t)}</em></h2>
       <p class="zd">${esc(z.d)}</p>
       <h4>What we check here</h4><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
@@ -323,7 +323,7 @@
       v.innerHTML = `<div class="rprog"><i id="rprog"></i></div>
       <article class="art">
         <header class="wrap center"><a class="back" href="#/journal">Journal</a><p class="eyebrow dk rv">${a.k} · ${a.m} min read</p><h1 class="h-hero rv d1">${esc(a.t)}</h1><p class="lede rv d2">${esc(a.d)}</p></header>
-        <div class="wrap"><div class="plate ${a.pal} artplate rv">${S.wide(['villa', 'rowvilla', 'villament', 'plot', 'launch', 'ready'].includes(a.scene) ? a.scene : 'apartment', 1600, 700)}<span class="illus">Illustration</span></div></div>
+        <div class="wrap"><div class="plate ${a.pal} artplate rv">${S.wide(['villa', 'rowvilla', 'villament', 'plot', 'launch', 'ready'].includes(a.scene) ? a.scene : 'apartment', 1600, 700)}</div></div>
         <div class="abody">${ART[slug].map(([k, t], j) => k === 'h' ? `<h2>${esc(t)}</h2>` : k === 'q' ? `<blockquote>${esc(t)}</blockquote>` : `<p${j === 0 ? ' class="dropcap"' : ''}>${esc(t)}</p>`).join('')}
         ${draft('Article written for this prototype. Brickloop to review the wording and facts before publishing.')}</div>
       </article>
@@ -336,9 +336,9 @@
     const [f, ...rest] = J;
     v.innerHTML = hero('Journal', 'Beyond <em>the brochure.</em>', 'Plain guides to buying a home in Bengaluru. Written to be useful, not to sell.') + `
     <section class="sec jsec"><div class="wrap">
-      <a class="jfeat rv" href="#/journal/${f.s}"><div class="plate ${f.pal}">${S.wide('apartment', 1600, 760)}<span class="illus">Illustration</span></div>
+      <a class="jfeat rv" href="#/journal/${f.s}"><div class="plate ${f.pal}">${S.wide('apartment', 1600, 760)}</div>
         <div class="jt"><span class="eyebrow dk">${f.k} · ${f.m} min read</span><h2 class="h-l">${esc(f.t)}</h2><p>${esc(f.d)}</p><span class="lk">Read</span></div></a>
-      <div class="jgrid">${rest.map((a, i) => { const live = !!ART[a.s]; return `<${live ? `a href="#/journal/${a.s}"` : 'div'} class="jc rv d${i % 3} ${live ? '' : 'planned'}"><div class="plate ${a.pal}">${S[a.scene]()}<span class="illus">Illustration</span></div>
+      <div class="jgrid">${rest.map((a, i) => { const live = !!ART[a.s]; return `<${live ? `a href="#/journal/${a.s}"` : 'div'} class="jc rv d${i % 3} ${live ? '' : 'planned'}"><div class="plate ${a.pal}">${S[a.scene]()}</div>
         <span class="eyebrow dk">${a.k} · ${live ? a.m + ' min read' : 'Planned'}</span><h3>${esc(a.t)}</h3><p>${esc(a.d)}</p>${live ? '<span class="lk">Read</span>' : '<span class="soon">Draft planned</span>'}</${live ? 'a' : 'div'}>`; }).join('')}</div>
       ${draft('Two articles are written for review. The rest are planned topics.')}
     </div></section>` + cta();
@@ -348,7 +348,7 @@
   /* ================= About ================= */
   function about(v) {
     v.innerHTML = hero('About Brickloop', 'We would rather you say <em>no</em> than say yes too soon.', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
-    <section class="sec"><div class="wrap"><div class="plate gold abplate rv" data-grow>${S.city(1600, 720)}<span class="illus">Illustration of Bengaluru, not a photograph</span></div></div></section>
+    <section class="sec"><div class="wrap"><div class="plate gold abplate rv" data-grow>${S.city(1600, 720)}</div></div></section>
     <section class="sec dark manifesto"><div class="wrap">
       <p class="eyebrow rv">What we believe</p>
       ${['A home is the biggest yes most people ever say.', 'It should be <em>earned</em>, not sold.', 'So we ask the hard questions first,', 'and we tell you when the answer is <em>no.</em>'].map((t, i) => `<p class="mline rv d${i % 4}">${t}</p>`).join('')}
