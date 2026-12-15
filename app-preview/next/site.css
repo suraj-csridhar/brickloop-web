@@ -467,7 +467,7 @@ html.lbopen{overflow:hidden}
 .inp:has([aria-invalid="true"]){border-color:#A1251B;border-width:2px}
 .inp input{min-height:30px;width:100%}
 .inp span i,.chips legend i,.sel span i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--mute);font-family:var(--sans);font-weight:400}
-.form.lead .chips{margin:14px 0 4px}
+.form.lead .chips{margin:14px 0 18px}
 .form.lead .chips span{min-height:44px;display:inline-flex;align-items:center}
 .form.lead .chips input:focus-visible + span{outline:3px solid #7D5F26;outline-offset:2px}
 .form.lead .sel{margin:0}
