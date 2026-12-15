@@ -5,6 +5,11 @@
 
 set check_function_bodies = off;
 
+-- Helper functions used by the security rules live here, out of reach of the public API.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated, service_role;
+
 -- ---------------------------------------------------------------- types
 create type public.app_role as enum ('member', 'partner', 'advisor', 'listings_editor', 'approver', 'admin');
 create type public.listing_state as enum ('draft', 'in_review', 'published', 'delisted');
@@ -37,14 +42,14 @@ create table public.user_roles (
 );
 
 -- True when the signed-in user holds the role. Admin holds every role.
-create function public.has_role(r public.app_role) returns boolean
+create function private.has_role(r public.app_role) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.user_roles
     where user_id = auth.uid() and (role = r or role = 'admin'));
 $$;
 
-create function public.is_staff() returns boolean
+create function private.is_staff() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.user_roles
@@ -146,7 +151,7 @@ begin
     raise exception 'sign in required';
   end if;
   if tg_op = 'INSERT' then
-    if auth.uid() is not null and not public.has_role('listings_editor') then
+    if auth.uid() is not null and not private.has_role('listings_editor') then
       raise exception 'not allowed to create listings';
     end if;
     new.created_by := coalesce(new.created_by, auth.uid());
@@ -154,7 +159,7 @@ begin
 
   if new.listing_state in ('published', 'delisted')
      and (tg_op = 'INSERT' or old.listing_state is distinct from new.listing_state)
-     and auth.uid() is not null and not public.has_role('approver') then
+     and auth.uid() is not null and not private.has_role('approver') then
     raise exception 'only an approver or admin can publish or delist';
   end if;
 
@@ -216,7 +221,7 @@ create table public.shortlist_items (
 -- ---------------------------------------------------------------- briefs (every persona form)
 -- Required answers for each kind of brief. Kept in one place so a new persona is one line.
 create function public.brief_required_keys(k public.brief_kind) returns text[]
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select case k
     when 'general_enquiry'    then array['message']
     when 'second_opinion'     then array['projects']
@@ -233,7 +238,7 @@ language sql immutable as $$
 $$;
 
 create function public.brief_is_valid(k public.brief_kind, p jsonb) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select jsonb_typeof(p) = 'object'
      and octet_length(p::text) < 12000
      and not exists (
@@ -268,7 +273,7 @@ create index briefs_advisor_idx on public.briefs (assigned_advisor, status);
 create function public.briefs_before_insert() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if auth.uid() is not null and not public.is_staff() then
+  if auth.uid() is not null and not private.is_staff() then
     if new.user_id is distinct from auth.uid() then raise exception 'records can only be created for yourself'; end if;
     new.status := 'received';
     new.assigned_advisor := null;
@@ -316,7 +321,7 @@ begin
   if not found then
     raise exception 'this project is not taking EOIs';
   end if;
-  if auth.uid() is not null and not public.is_staff() then
+  if auth.uid() is not null and not private.is_staff() then
     if new.user_id is distinct from auth.uid() then raise exception 'records can only be created for yourself'; end if;
     new.status := 'registered';
     new.developer_receipt := 'not_sent';
@@ -485,6 +490,16 @@ create view public.advisor_inbox with (security_invoker = true) as
     left join public.profiles p on p.id = e.user_id
     left join public.projects pr on pr.id = e.project_id;
 
+-- ---------------------------------------------------------------- indexes on foreign keys
+create index user_roles_granted_by_idx on public.user_roles (granted_by);
+create index project_changes_project_idx on public.project_changes (project_id);
+create index shortlist_items_project_idx on public.shortlist_items (project_id);
+create index briefs_project_idx on public.briefs (project_id);
+create index eois_user_idx on public.eois (user_id, created_at desc);
+create index eois_project_idx on public.eois (project_id);
+create index eois_advisor_idx on public.eois (assigned_advisor, status);
+create index outbox_duplicate_idx on public.outbox (duplicate_of);
+
 -- ---------------------------------------------------------------- row-level security
 alter table public.profiles enable row level security;
 alter table public.user_roles enable row level security;
@@ -500,70 +515,70 @@ alter table public.outbox enable row level security;
 alter table public.settings enable row level security;
 
 -- An advisor may see a person's details only while that person has an enquiry assigned to them.
-create function public.can_see_user(uid uuid) returns boolean
+create function private.can_see_user(uid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select uid = auth.uid()
-      or public.has_role('admin')
+      or private.has_role('admin')
       or exists (select 1 from public.briefs where user_id = uid and assigned_advisor = auth.uid())
       or exists (select 1 from public.eois where user_id = uid and assigned_advisor = auth.uid());
 $$;
 
-create policy profiles_read on public.profiles for select to authenticated using (public.can_see_user(id));
+create policy profiles_read on public.profiles for select to authenticated using (private.can_see_user(id));
 create policy profiles_update_own on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 create policy roles_read on public.user_roles for select to authenticated
-  using (user_id = auth.uid() or public.has_role('admin'));
+  using (user_id = (select auth.uid()) or private.has_role('admin'));
 
-create policy audit_read on public.audit_log for select to authenticated using (public.has_role('admin'));
+create policy audit_read on public.audit_log for select to authenticated using (private.has_role('admin'));
 
 create policy projects_public on public.projects for select to anon, authenticated
   using (listing_state = 'published');
 create policy projects_staff_read on public.projects for select to authenticated
-  using (public.has_role('listings_editor') or public.has_role('approver') or public.has_role('advisor'));
+  using (private.has_role('listings_editor') or private.has_role('approver') or private.has_role('advisor'));
 create policy projects_create on public.projects for insert to authenticated
-  with check (public.has_role('listings_editor'));
+  with check (private.has_role('listings_editor'));
 create policy projects_edit_drafts on public.projects for update to authenticated
-  using (public.has_role('listings_editor') and listing_state in ('draft', 'in_review'))
-  with check (public.has_role('listings_editor'));
+  using (private.has_role('listings_editor') and listing_state in ('draft', 'in_review'))
+  with check (private.has_role('listings_editor'));
 create policy projects_edit_any on public.projects for update to authenticated
-  using (public.has_role('approver')) with check (public.has_role('approver'));
+  using (private.has_role('approver')) with check (private.has_role('approver'));
 
 create policy changes_read on public.project_changes for select to authenticated
-  using (public.has_role('listings_editor') or public.has_role('approver'));
+  using (private.has_role('listings_editor') or private.has_role('approver'));
 create policy changes_submit on public.project_changes for insert to authenticated
-  with check (public.has_role('listings_editor') and submitted_by = auth.uid() and state = 'submitted');
+  with check (private.has_role('listings_editor') and submitted_by = (select auth.uid()) and state = 'submitted');
 
-create policy shortlist_read on public.shortlist_items for select to authenticated using (user_id = auth.uid());
+create policy shortlist_read on public.shortlist_items for select to authenticated using (user_id = (select auth.uid()));
 create policy shortlist_add on public.shortlist_items for insert to authenticated
-  with check (user_id = auth.uid() and exists (
+  with check (user_id = (select auth.uid()) and exists (
     select 1 from public.projects p where p.id = project_id and p.listing_state = 'published'));
 create policy shortlist_note on public.shortlist_items for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy shortlist_remove on public.shortlist_items for delete to authenticated using (user_id = auth.uid());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy shortlist_remove on public.shortlist_items for delete to authenticated using (user_id = (select auth.uid()));
 
 create policy briefs_read on public.briefs for select to authenticated
-  using (user_id = auth.uid() or assigned_advisor = auth.uid() or public.has_role('admin'));
+  using (user_id = (select auth.uid()) or assigned_advisor = (select auth.uid()) or private.has_role('admin'));
 create policy briefs_create on public.briefs for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = (select auth.uid()));
 
 create policy eois_read on public.eois for select to authenticated
-  using (user_id = auth.uid() or assigned_advisor = auth.uid() or public.has_role('admin'));
+  using (user_id = (select auth.uid()) or assigned_advisor = (select auth.uid()) or private.has_role('admin'));
 create policy eois_create on public.eois for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = (select auth.uid()));
 
-create policy consents_read on public.consents for select to authenticated using (public.can_see_user(user_id));
-create policy consents_create on public.consents for insert to authenticated with check (user_id = auth.uid());
+create policy consents_read on public.consents for select to authenticated using (private.can_see_user(user_id));
+create policy consents_create on public.consents for insert to authenticated with check (user_id = (select auth.uid()));
 
 create policy events_read on public.enquiry_events for select to authenticated using (
-  public.has_role('admin')
+  private.has_role('admin')
   or exists (select 1 from public.briefs b where b.id = brief_id
-             and (b.assigned_advisor = auth.uid() or (b.user_id = auth.uid() and visible_to_client)))
+             and (b.assigned_advisor = (select auth.uid()) or (b.user_id = (select auth.uid()) and visible_to_client)))
   or exists (select 1 from public.eois e where e.id = eoi_id
-             and (e.assigned_advisor = auth.uid() or (e.user_id = auth.uid() and visible_to_client))));
+             and (e.assigned_advisor = (select auth.uid()) or (e.user_id = (select auth.uid()) and visible_to_client))));
 
-create policy outbox_admin on public.outbox for select to authenticated using (public.has_role('admin'));
-create policy settings_admin on public.settings for select to authenticated using (public.has_role('admin'));
+create policy outbox_admin on public.outbox for select to authenticated using (private.has_role('admin'));
+create policy settings_admin on public.settings for select to authenticated using (private.has_role('admin'));
 
 -- Table privileges: nothing beyond what the policies above need.
 revoke all on all tables in schema public from anon, authenticated;
@@ -604,7 +619,7 @@ create function public.set_brief_status(brief uuid, new_status public.brief_stat
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.briefs set status = new_status, updated_at = now()
-   where id = brief and (assigned_advisor = auth.uid() or public.has_role('admin'));
+   where id = brief and (assigned_advisor = auth.uid() or private.has_role('admin'));
   if not found then raise exception 'not allowed'; end if;
   insert into public.enquiry_events (brief_id, kind, detail, visible_to_client)
   values (brief, 'status', new_status::text || coalesce(': ' || left(note, 1500), ''), tell_client);
@@ -617,13 +632,13 @@ declare is_brief boolean;
 begin
   if event_kind not in ('note', 'visit', 'follow_up') then raise exception 'unknown event'; end if;
   select true into is_brief from public.briefs
-   where id = item and (assigned_advisor = auth.uid() or public.has_role('admin'));
+   where id = item and (assigned_advisor = auth.uid() or private.has_role('admin'));
   if found then
     insert into public.enquiry_events (brief_id, kind, detail, visible_to_client)
     values (item, event_kind, left(note, 2000), tell_client);
     return;
   end if;
-  perform 1 from public.eois where id = item and (assigned_advisor = auth.uid() or public.has_role('admin'));
+  perform 1 from public.eois where id = item and (assigned_advisor = auth.uid() or private.has_role('admin'));
   if not found then raise exception 'not allowed'; end if;
   insert into public.enquiry_events (eoi_id, kind, detail, visible_to_client)
   values (item, event_kind, left(note, 2000), tell_client);
@@ -637,7 +652,7 @@ begin
          developer_receipt = coalesce(receipt, developer_receipt),
          withdrawn_at = case when new_status = 'withdrawn' then now() else withdrawn_at end,
          updated_at = now()
-   where id = eoi and (assigned_advisor = auth.uid() or public.has_role('admin'));
+   where id = eoi and (assigned_advisor = auth.uid() or private.has_role('admin'));
   if not found then raise exception 'not allowed'; end if;
   insert into public.enquiry_events (eoi_id, kind, detail, visible_to_client)
   values (eoi, 'status', new_status::text || coalesce(': ' || left(note, 1500), ''), true);
@@ -646,7 +661,7 @@ end $$;
 create function public.assign_enquiry(item uuid, advisor uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin can assign'; end if;
+  if not private.has_role('admin') then raise exception 'only an admin can assign'; end if;
   if not exists (select 1 from public.user_roles where user_id = advisor and role in ('advisor', 'admin')) then
     raise exception 'that person is not an advisor';
   end if;
@@ -663,7 +678,7 @@ end $$;
 create function public.grant_role(target uuid, r public.app_role) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin can change roles'; end if;
+  if not private.has_role('admin') then raise exception 'only an admin can change roles'; end if;
   insert into public.user_roles (user_id, role, granted_by) values (target, r, auth.uid())
   on conflict do nothing;
 end $$;
@@ -671,7 +686,7 @@ end $$;
 create function public.revoke_role(target uuid, r public.app_role) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin can change roles'; end if;
+  if not private.has_role('admin') then raise exception 'only an admin can change roles'; end if;
   if r = 'admin' and (select count(*) from public.user_roles where role = 'admin') <= 1 then
     raise exception 'Brickloop needs at least one admin';
   end if;
@@ -682,10 +697,10 @@ create function public.set_listing_state(project text, new_state public.listing_
                                          reason text default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new_state in ('published', 'delisted') and not public.has_role('approver') then
+  if new_state in ('published', 'delisted') and not private.has_role('approver') then
     raise exception 'only an approver or admin can publish or delist';
   end if;
-  if not public.has_role('listings_editor') then raise exception 'not allowed'; end if;
+  if not private.has_role('listings_editor') then raise exception 'not allowed'; end if;
   update public.projects set listing_state = new_state,
          delist_reason = case when new_state = 'delisted' then left(reason, 500) else delist_reason end
    where id = project;
@@ -696,7 +711,7 @@ create function public.review_project_change(change uuid, approve boolean) retur
 language plpgsql security definer set search_path = '' as $$
 declare c public.project_changes;
 begin
-  if not public.has_role('approver') then raise exception 'only an approver or admin can review'; end if;
+  if not private.has_role('approver') then raise exception 'only an approver or admin can review'; end if;
   select * into c from public.project_changes where id = change and state = 'submitted' for update;
   if not found then raise exception 'nothing to review'; end if;
   if approve then
@@ -721,7 +736,7 @@ end $$;
 create function public.retry_delivery(item bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin can retry'; end if;
+  if not private.has_role('admin') then raise exception 'only an admin can retry'; end if;
   update public.outbox set state = 'pending', next_attempt_at = now(), last_error = null,
          duplicate_of = null, updated_at = now()
    where id = item and state in ('failed', 'uncertain', 'duplicate', 'held');
@@ -731,7 +746,7 @@ end $$;
 create function public.set_crm_delivery(mode text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not public.has_role('admin') then raise exception 'only an admin can change delivery'; end if;
+  if not private.has_role('admin') then raise exception 'only an admin can change delivery'; end if;
   if mode not in ('held', 'on') then raise exception 'mode is held or on'; end if;
   update public.settings set value = to_jsonb(mode), updated_by = auth.uid(), updated_at = now()
    where key = 'crm_delivery';
@@ -768,7 +783,10 @@ end $$;
 
 -- Functions: nobody may call any of them unless granted below.
 revoke all on all functions in schema public from public, anon, authenticated;
-grant execute on function public.has_role(public.app_role), public.is_staff(), public.can_see_user(uuid),
+revoke all on all functions in schema private from public, anon, authenticated;
+grant execute on function private.has_role(public.app_role), private.is_staff(), private.can_see_user(uuid)
+  to authenticated, service_role;
+grant execute on function
   public.withdraw_brief(uuid, text), public.withdraw_eoi(uuid, text),
   public.set_brief_status(uuid, public.brief_status, text, boolean),
   public.log_enquiry_event(uuid, text, text, boolean),
