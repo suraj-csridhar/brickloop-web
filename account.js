@@ -6,8 +6,22 @@
   if (!C || !U || !P || !window.supabase) return; // the rest of the site works without accounts
   const { $, $$, esc, byId, L, observe, single } = U;
   const { hero, draft, sel } = P.parts;
+  // Sign-in is by the link in Supabase's standard email (BL_CONFIG.signInCode turns on the six-digit code step
+  // once a custom email template carries the code). The link comes back to this page with the session in the
+  // address after '#', so it works even when the email is opened in another browser or on another device.
+  const CODE = !!C.signInCode;
+  const back = new URLSearchParams(location.hash.slice(1));
+  const linkIn = back.has('access_token');
+  let linkErr = !linkIn && (back.get('error_code') || back.get('error')) ? (back.get('error_code') || back.get('error')) : '';
+  const NEXT = 'bl-next';
+  const remember = () => { try { localStorage.setItem(NEXT, location.hash.slice(1) || '/account'); } catch (e) { /* fine without it */ } };
+  const recall = () => { try { const n = localStorage.getItem(NEXT); localStorage.removeItem(NEXT); return n; } catch (e) { return null; } };
+  // Take the session out of the address at once, so it stays out of this page's history and links,
+  // and put back the page the person asked from (on another device, their account).
+  const tokens = linkIn ? { access_token: back.get('access_token'), refresh_token: back.get('refresh_token') } : null;
+  if (linkIn || linkErr) history.replaceState(null, '', location.pathname + '#' + (linkIn ? (recall() || '/account') : '/account'));
   const sb = window.supabase.createClient(C.url, C.key, {
-    auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { flowType: CODE ? 'pkce' : 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: CODE },
   });
   window.BLDB = sb;
 
@@ -34,7 +48,7 @@
   /* ================= Words ================= */
   const nice = e => {
     const m = String((e && (e.message || e.error_description)) || e || '');
-    if (/rate limit|security purposes|only request this after/i.test(m)) return 'Please wait a minute before asking for another code.';
+    if (/rate limit|security purposes|only request this after/i.test(m)) return 'Please wait a minute before asking for another email.';
     if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code did not work. Check it, or ask for a new one.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now.';
     if (/not taking EOIs/.test(m)) return 'This home is not taking EOIs right now.';
@@ -160,19 +174,27 @@
     return g || ((eois || []).length ? 'buyers' : '');
   };
 
-  /* ================= Sign in with an emailed code ================= */
-  // Puts an email and code step into box. Resolves once the person is signed in.
+  /* ================= Sign in with an emailed link (or code) ================= */
+  // Puts an email step into box. Resolves once the person is signed in: here, or in another tab of this browser.
+  const linkNote = () => {
+    if (!linkErr) return '';
+    return /expired|otp/i.test(linkErr)
+      ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
+      : 'That sign-in link did not work. Enter your email for a new one.';
+  };
   function gate(box, intro) {
     return new Promise(resolve => {
       if (session) return resolve(session);
       box.hidden = false;
       box.innerHTML = `<div class="gate">
-        <p class="gl">${intro || 'Sign in with your email to continue. We email you a code. No password.'}</p>
+        <p class="gl">${(intro || 'Sign in with your email to continue. We email you a link. No password.').replace(/a code/g, CODE ? 'a code' : 'a link')}</p>
         <div class="g1"><label class="inp"><span>Email</span><input type="email" autocomplete="email" data-g-email></label>
-        <button class="btn" type="button" data-g-send>Email me a code</button></div>
+        <button class="btn" type="button" data-g-send>${CODE ? 'Email me a code' : 'Email me a sign-in link'}</button></div>
         <div class="g2" hidden><label class="inp"><span>Code from the email</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="10" data-g-code></label>
         <button class="btn" type="button" data-g-verify>Sign in</button>
         <button class="lk" type="button" data-g-back>Use another email</button></div>
+        <div class="g3" hidden><button class="lk" type="button" data-g-again>Send it again</button>
+        <button class="lk" type="button" data-g-back2>Use another email</button></div>
         <p class="gmsg" role="status" aria-live="polite"></p></div>`;
       const msg = t => { $('.gmsg', box).textContent = t; };
       const em = $('[data-g-email]', box), code = $('[data-g-code]', box);
@@ -181,12 +203,19 @@
         addr = em.value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { msg('Please enter your email address.'); em.focus(); return; }
         $('[data-g-send]', box).disabled = true; msg('Sending…');
-        const { error } = await sb.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname + '?next=' + encodeURIComponent(location.hash.slice(1)) } });
+        remember();
+        const { error } = await sb.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
         $('[data-g-send]', box).disabled = false;
         if (error) { msg(nice(error)); return; }
-        $('.g1', box).hidden = true; $('.g2', box).hidden = false;
-        msg(`We sent an email to ${addr}. Enter the code from it, or open its link on this device.`);
-        code.focus();
+        $('.g1', box).hidden = true;
+        if (CODE) {
+          $('.g2', box).hidden = false;
+          msg(`We sent an email to ${addr}. Enter the code from it, or open its link on this device.`);
+          code.focus();
+        } else {
+          $('.g3', box).hidden = false;
+          msg(`We sent a sign-in link to ${addr}. Open it on this device and you are in. Keep this page open; it carries on by itself. The email can take a minute, and may land in spam.`);
+        }
       };
       const verify = async () => {
         const t = code.value.replace(/\D/g, '');
@@ -202,7 +231,11 @@
       em.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
       $('[data-g-verify]', box).addEventListener('click', verify);
       code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verify(); } });
-      $('[data-g-back]', box).addEventListener('click', () => { $('.g1', box).hidden = false; $('.g2', box).hidden = true; msg(''); em.focus(); });
+      const again = () => { $('.g1', box).hidden = false; $('.g2', box).hidden = true; $('.g3', box).hidden = true; msg(''); em.focus(); };
+      $('[data-g-back]', box).addEventListener('click', again);
+      $('[data-g-back2]', box).addEventListener('click', again);
+      $('[data-g-again]', box).addEventListener('click', send);
+      if (linkErr) { msg(linkNote()); linkErr = ''; }
       // A link opened in another tab signs this one in too
       const off = sb.auth.onAuthStateChange((ev, s) => {
         if (s && box.isConnected && !box.hidden) { off.data.subscription.unsubscribe(); setTimeout(async () => { session = s; await loadRoles(); navLink(); box.innerHTML = ''; box.hidden = true; resolve(s); }, 0); }
@@ -844,15 +877,20 @@
     if (!changed) return;
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
-      const next = new URLSearchParams(location.search).get('next');
-      if (s && next !== null) { history.replaceState(null, '', location.pathname + '#' + (next || '/account')); }
       // A request form keeps its own state through sign-in, so it is not redrawn.
-      if (next !== null || (onOurPage() && !location.hash.startsWith('#/brief'))) window.BLRoute();
+      if (onOurPage() && !location.hash.startsWith('#/brief')) window.BLRoute();
       const sv = $('[data-save]'); if (sv) drawSave(sv.dataset.save);
     }, 0);
   });
-  sb.auth.getSession().then(async ({ data }) => {
+  (async () => {
+    // Back from the emailed link: sign in with the session it carried.
+    if (tokens && tokens.access_token && tokens.refresh_token) {
+      const { error } = await sb.auth.setSession(tokens);
+      if (error) linkErr = 'invalid';
+    }
+    const { data } = await sb.auth.getSession();
     session = data.session; await loadRoles(); navLink(); ready = true;
-    if (onOurPage()) window.BLRoute();
-  });
+    // The page before this file loaded was drawn from the link's address, so draw the right one now.
+    if (linkIn || linkErr || onOurPage()) window.BLRoute();
+  })();
 })();
