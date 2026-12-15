@@ -82,7 +82,7 @@
     observe(box); tray();
   }
   function homes(v) {
-    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', 'Start with our shortlist, or filter all ${L.length} by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.') + `
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Start with our shortlist, or filter all ${L.length} by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.`) + `
     <div class="hbar"><div class="wrap">
       <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>

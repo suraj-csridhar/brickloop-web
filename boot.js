@@ -23,10 +23,11 @@
   };
 
   async function listings() {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
     try {
-      const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc`,
-        { headers: { apikey: C.key }, signal: ctl.signal });
+      // The public key goes in the address, so the browser makes a plain request with no preflight.
+      const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`,
+        { signal: ctl.signal });
       if (!res.ok) throw new Error(res.status);
       const rows = await res.json(), known = new Map(BL.listings.map(l => [l.id, l]));
       const kept = BL.listings.filter(l => rows.some(r => r.id === l.id)).map(l => fromDb(rows.find(r => r.id === l.id), l));
@@ -34,11 +35,15 @@
       BL.listings = [...kept, ...added];
       BL.source = 'live';
     } catch (e) {
-      BL.source = 'offline';
+      BL.source = 'offline'; BL.sourceError = String(e && e.message || e);
     } finally { clearTimeout(timer); }
   }
 
   // Scripts appended with async=false run in order, while downloading side by side.
   const add = src => { const s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s); };
-  listings().then(() => ['app.js', 'pages.js', 'vendor/supabase-2.120.0.js', 'account.js'].forEach(add));
+  listings().then(() => {
+    const tag = document.getElementById('blSource'); // only in the test copy
+    if (tag) tag.textContent = BL.source === 'live' ? ' Listings: from the database.' : ' Listings: built-in copy (' + (BL.sourceError || 'no answer') + ').';
+    return 0;
+  }).then(() => ['app.js', 'pages.js', 'vendor/supabase-2.120.0.js', 'account.js'].forEach(add));
 })();
