@@ -96,7 +96,7 @@
       </div>
       <p class="hcount"><span id="hcount"></span> · Prices are indicative sample figures.</p>
     </div></div>
-    <section class="sec hsec"><div class="wrap"><div id="hres"></div></div></section>` + cta();
+    <section class="sec hsec"><div class="wrap"><h2 class="sr">Sample homes</h2><div id="hres"></div></div></section>` + cta();
     ['hmm', 'hband', 'hstat', 'hsort'].forEach(id => $('#' + id).addEventListener('change', e => { H[{ hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' }[id]] = e.target.value; drawHomes(); }));
     drawHomes();
     return 'All homes';
@@ -145,7 +145,7 @@
   function zoneMap() {
     const sec = { n: [-135, -45], e: [-45, 45], s: [45, 135], w: [135, 225] }, lab = { n: [300, 92], e: [508, 304], s: [300, 516], w: [92, 304] };
     const dots = L.map((l, i) => { const z = Z.find(z => z.id === l.mm); const [a1, a2] = sec[z.k] || [0, 0]; const a = (a1 + (a2 - a1) * (0.25 + 0.5 * ((i * 37) % 10) / 10)) * Math.PI / 180, r = 140 + (i * 53) % 90; return `<circle class="dot" cx="${(300 + r * Math.cos(a)).toFixed(1)}" cy="${(300 + r * Math.sin(a)).toFixed(1)}" r="5"><title>${esc(l.name)}, sample</title></circle>`; }).join('');
-    return `<svg viewBox="0 0 600 600" role="img" aria-label="Schematic map of Bengaluru in five zones, not to scale">
+    return `<svg viewBox="0 0 600 600" role="group" aria-label="Schematic map of Bengaluru in five zones, not to scale">
       ${Object.entries(sec).map(([k, [a, b]]) => `<path class="zone" data-z="${k}" tabindex="0" role="button" aria-label="${Z.find(z => z.k === k).id}" d="${arc(92, 270, a, b)}"/>`).join('')}
       <circle class="zone" data-z="c" tabindex="0" role="button" aria-label="Central Bengaluru" cx="300" cy="300" r="88"/>
       <circle class="ringl" cx="300" cy="300" r="180"/>
@@ -159,7 +159,7 @@
     $('#zpanel').innerHTML = `<div class="plate ${z.pal}">${S[z.scene]()}</div>
       <p class="eyebrow dk">${esc(z.areas)}</p><h2 class="h-l">${esc(z.id.replace(' Bengaluru', ''))}. <em>${esc(z.t)}</em></h2>
       <p class="zd">${esc(z.d)}</p>
-      <h4>What we check here</h4><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
+      <h3 class="zq">What we check here</h3><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
       <p class="zh">${hs.length ? `${hs.length} sample ${hs.length === 1 ? 'home' : 'homes'}: ${hs.map(l => `<a href="#home/${l.id}">${esc(l.name)}</a>`).join(', ')}` : 'No sample homes here yet.'}</p>`;
   }
   function hoods(v) {
@@ -185,7 +185,7 @@
   function assess(v) {
     v.innerHTML = hero('How we assess', 'How a home <em>earns a yes.</em>', 'The method behind every listing: who looks, what they check, and how each finding is labelled.') + `
     <section class="sec"><div class="wrap">
-      <ol class="flow">${[['Listen', 'You tell us how you live, work and pay.'], ['Shortlist', 'We cut the market down to homes that fit.'], ['Review', 'Each one faces the four questions below.'], ['Report', 'You get findings with a label on every line.'], ['Stay', 'We are there through the visit, the offer and the agreement.']].map(([t, d], i) => `<li class="rv d${i % 4}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>
+      <h2 class="sr">The five steps</h2><ol class="flow">${[['Listen', 'You tell us how you live, work and pay.'], ['Shortlist', 'We cut the market down to homes that fit.'], ['Review', 'Each one faces the four questions below.'], ['Report', 'You get findings with a label on every line.'], ['Stay', 'We are there through the visit, the offer and the agreement.']].map(([t, d], i) => `<li class="rv d${i % 4}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>
       ${draft('Process wording for Brickloop to confirm.')}
     </div></section>
     <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">The checklist</p><h2 class="h-xl rv d1">Sixteen things, <em>checked.</em></h2></div>
@@ -378,7 +378,7 @@
         <button class="btn" type="submit">Request a call back</button>
         <p class="done" role="status" hidden></p>
       </form>
-      <aside class="ctside rv d1">
+      <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
         <div class="cblock"><span class="eyebrow dk">Call</span><a href="tel:+916362880197">+91 63628 80197</a></div>
         <div class="cblock"><span class="eyebrow dk">Email</span><a href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></div>
         <div class="cblock"><span class="eyebrow dk">Office</span><span class="ph">[Office address to be verified]</span></div>
@@ -428,10 +428,30 @@
 
   /* Homepage: time-of-day switch on the hero illustration */
   const sw = $('#tod');
-  if (sw) sw.addEventListener('click', e => {
-    const b = e.target.closest('[data-tod]'); if (!b) return;
-    const f = $('#heroPlate'); f.classList.remove('gold', 'dawn', 'dusk'); f.classList.add(b.dataset.tod);
-    $$('[data-tod]', sw).forEach(x => x.setAttribute('aria-pressed', x === b));
+  /* Morning and Night load only when someone reaches for the switch */
+  const wake = img => {
+    if (img && img.dataset.src) { img.srcset = img.dataset.srcset; img.src = img.dataset.src; img.removeAttribute('data-src'); img.removeAttribute('data-srcset'); }
+    return !img || img.complete ? Promise.resolve() : new Promise(r => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
+  };
+  const wakeAll = () => $$('#heroPlate img[data-src]').forEach(wake);
+  if (sw) {
+    sw.addEventListener('pointerenter', wakeAll, { once: true });
+    sw.addEventListener('focusin', wakeAll, { once: true });
+    sw.addEventListener('click', async e => {
+      const b = e.target.closest('[data-tod]'); if (!b) return;
+      $$('[data-tod]', sw).forEach(x => x.setAttribute('aria-pressed', x === b));
+      await wake($(`#heroPlate img.${b.dataset.tod}`));
+      if (b.getAttribute('aria-pressed') !== 'true') return;
+      const f = $('#heroPlate'); f.classList.remove('gold', 'dawn', 'dusk'); f.classList.add(b.dataset.tod);
+    });
+  }
+
+  /* Skip link: move focus to whichever main view is showing */
+  document.addEventListener('click', e => {
+    const k = e.target.closest('[data-skip]'); if (!k) return;
+    e.preventDefault();
+    const m = $$('main').find(x => !x.hidden); if (!m) return;
+    m.setAttribute('tabindex', '-1'); m.focus(); m.scrollIntoView();
   });
 
   window.BLRoute();

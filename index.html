@@ -13,7 +13,8 @@
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<div class="proto" role="note"><b>Prototype for review.</b> Every home, developer and price here is an invented sample. Nothing is live.</div>
+<a class="skip" href="#home-view" data-skip>Skip to content</a>
+<aside class="proto" aria-label="Prototype notice"><b>Prototype for review.</b> Every home, developer and price here is an invented sample. Nothing is live.</aside>
 
 <header class="gnav">
   <div class="in">
@@ -40,14 +41,13 @@
       <p class="lede rv d2">Clear, careful advice on Bengaluru homes, so the one you say yes to has earned it.</p>
       <div class="links rv d3"><a class="lk" href="#/homes">Explore homes</a><a class="lk" href="#/contact">Speak to an advisor</a></div>
     </div>
-    <div class="stage"><div class="frame gold" data-grow id="heroPlate"><img class="dawn" src="img/hero/morning-1600.webp" srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async"><img class="gold" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async" fetchpriority="high"><img class="dusk" src="img/hero/night-1600.webp" srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async"></div>
-      <div class="tod" id="tod" role="group" aria-label="Time of day"><button data-tod="dawn" aria-pressed="false">Morning</button><button data-tod="gold" aria-pressed="true">Golden hour</button><button data-tod="dusk" aria-pressed="false">Night</button></div></div>
+    <div class="stage"><div class="frame gold" data-grow id="heroPlate"><img class="dawn" data-src="img/hero/morning-1600.webp" data-srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async"><img class="gold" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async" fetchpriority="high"><img class="dusk" data-src="img/hero/night-1600.webp" data-srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async"><div class="tod" id="tod" role="group" aria-label="Time of day"><button data-tod="dawn" aria-pressed="false">Morning</button><button data-tod="gold" aria-pressed="true">Golden hour</button><button data-tod="dusk" aria-pressed="false">Night</button></div></div></div>
   </section>
 
   <!-- 02 Discover -->
   <section class="sec find" id="discover">
     <div class="wrap center">
-      <h2 class="h-xl rv">Find your place<br>in <em>Bengaluru.</em></h2>
+      <h2 class="h-xl rv">Find your place <br>in <em>Bengaluru.</em></h2>
       <p class="lede rv d1">Search by project, developer, location or micro-market.</p>
       <div class="box rv d2">
         <label class="sr" for="q">Search homes</label>
@@ -76,17 +76,14 @@
 
   <!-- 04 Intelligence behind the address -->
   <section class="sec ivory on-light" id="intelligence">
-    <div class="wrap">
-      <div class="center">
+    <div class="wrap qgrid">
+      <div class="qintro">
         <p class="eyebrow dk rv">Intelligence behind the address</p>
         <h2 class="h-xl rv d1">One home.<br><em>Four hard questions.</em></h2>
         <p class="lede rv d2">Before a home reaches you, we ask what the brochure doesn't answer. Scores appear only after a real review.</p>
+        <div class="links rv d3"><a class="lk" href="#/how-we-assess">See how we assess, in full</a></div>
       </div>
-      <div class="story">
-        <div class="pin"><div class="plate dawn" id="storyPlate"><div class="marks" id="marks"></div></div></div>
-        <div class="steps" id="steps"></div>
-      </div>
-      <div class="links rv" style="margin-top:40px"><a class="lk" href="#/how-we-assess">See how we assess, in full</a></div>
+      <div class="qcards" id="steps"></div>
     </div>
   </section>
 
@@ -95,7 +92,7 @@
     <div class="wrap">
       <div class="center">
         <p class="eyebrow rv">Beyond the brochure</p>
-        <h2 class="h-xl rv d1">The brochure talks.<br><em>We ask.</em></h2>
+        <h2 class="h-xl rv d1">The brochure talks. <br><em>We ask.</em></h2>
       </div>
       <div class="vs rv" id="vs">
         <div class="cap"><span>The brochure says</span><span>We ask</span></div>
@@ -122,7 +119,7 @@
   <!-- 07 Still deciding -->
   <section class="sec ivory" id="advisor">
     <div class="wrap center">
-      <p class="note rv" style="margin-bottom:64px">Customer stories sit here once approved testimonials exist. Until then the section stays hidden on the live site.</p>
+      <p class="note rv" style="margin-bottom:36px">Customer stories sit here once approved testimonials exist. Until then the section stays hidden on the live site.</p>
       <h2 class="h-xl rv">Still <em>deciding?</em></h2>
       <p class="lede rv d1">Get a second opinion before making one of life's biggest property decisions.</p>
       <form class="form rv d2" data-form novalidate>
@@ -147,10 +144,10 @@
   <div class="wrap">
     <div class="top"><img src="horizontal_gold_on_black.svg" alt="Brickloop Advisors"><span class="tag">Not Every Property Deserves Your YES.</span></div>
     <div class="cols">
-      <div><h4>Homes</h4><ul id="fHomes"></ul></div>
-      <div><h4>Neighbourhoods</h4><ul id="fMarkets"></ul></div>
-      <div><h4>Brickloop</h4><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li></ul></div>
-      <div><h4>Contact</h4><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></li><li><span class="ph">[Office address to be verified]</span></li></ul></div>
+      <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
+      <div><h2 class="fh">Neighbourhoods</h2><ul id="fMarkets"></ul></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li></ul></div>
+      <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></li><li><span class="ph">[Office address to be verified]</span></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop Advisors. <span class="ph">[Registered company details to be verified]</span></span><span>K-RERA registration <span class="ph">[to be added]</span> · Privacy <span class="ph">[policy to be written]</span></span></div>
   </div>

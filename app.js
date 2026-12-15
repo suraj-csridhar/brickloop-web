@@ -65,7 +65,6 @@
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
   function renderHome() {
-    $('#storyPlate').insertAdjacentHTML('afterbegin', S.canopy(700, 760));
 
     $('#rail').innerHTML = BL.categories.map((c, ci) => {
       const n = L.filter(l => match(l, c.id)).length;
@@ -78,20 +77,7 @@
       ['What will it really cost?', 'The price after charges, parking, GST and the payment plan, set against nearby homes.', 'Value', [64, 56]],
       ['Will the neighbourhood hold up?', 'Water, roads, flooding, schools and the commute, checked at the address.', 'Neighbourhood', [20, 70]],
     ];
-    $('#marks').innerHTML = steps.map((s, i) => `<span class="mark" data-m="${i}" style="left:${s[3][0]}%;top:${s[3][1]}%">${i + 1}</span>`).join('');
-    $('#steps').innerHTML = steps.map((s, i) => `<div class="step${i ? '' : ' on'}" data-s="${i}"><p class="n">0${i + 1}</p><h3>${s[0]}</h3><p>${s[1]}</p><div class="slot"><b>—</b><span>${s[2]} score<br><span class="mute">Published after review</span></span></div></div>`).join('')
-;
-    const setStep = i => {
-      $$('.step').forEach(s => s.classList.toggle('on', +s.dataset.s === i));
-      $$('.mark').forEach(m => m.classList.toggle('on', +m.dataset.m === i));
-      const svg = $('#storyPlate svg'), st = steps[i];
-      if (svg) { svg.style.transformOrigin = st ? `${st[3][0]}% ${st[3][1]}%` : '50% 50%'; svg.style.transform = st && !reduce ? 'scale(1.14)' : 'none'; }
-    };
-    setStep(0);
-    if ('IntersectionObserver' in window) {
-      const so = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setStep(+e.target.dataset.s)), { rootMargin: '-45% 0px -45% 0px' });
-      $$('.step').forEach(s => so.observe(s));
-    }
+    $('#steps').innerHTML = steps.map((s, i) => `<article class="qcard rv${i ? ' d' + i : ''}"><p class="n">0${i + 1}</p><h3>${s[0]}</h3><p>${s[1]}</p><div class="slot"><b aria-hidden="true">—</b><span>${s[2]} score<br><span class="mute">Published after review</span></span></div></article>`).join('');
 
     const lines = [
       ['World-class amenities.', 'Which ones are built, which are promised, and who pays to run them?'],
@@ -233,8 +219,8 @@
           ['Construction and quality', 'Progress against the filed schedule'],
           ['Price against nearby homes', 'All-in cost compared with recent deals'],
           ['Water, access and flooding', 'Checked at the address, in season'],
-        ].map(([a, b]) => `<div class="r rv"><div><h4>${a}</h4><p>${b}</p></div><span class="pend">PENDING</span></div>`).join('')}</div>
-        <div class="why"><div class="rv"><h4>Reasons to proceed</h4><p>Published after review.</p></div><div class="rv d1"><h4>Reasons to pause</h4><p>Published after review.</p></div></div>
+        ].map(([a, b]) => `<div class="r rv"><div><h3>${a}</h3><p>${b}</p></div><span class="pend">PENDING</span></div>`).join('')}</div>
+        <div class="why"><div class="rv"><h3>Reasons to proceed</h3><p>Published after review.</p></div><div class="rv d1"><h3>Reasons to pause</h3><p>Published after review.</p></div></div>
       </div>
     </section>
 
