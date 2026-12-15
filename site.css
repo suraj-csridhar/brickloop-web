@@ -103,6 +103,12 @@ section{position:relative}
 .hero .stage{margin:clamp(44px,6vw,72px) auto 0;max-width:1600px;padding:0 var(--pad)}
 .hero .frame{position:relative;aspect-ratio:16/7.2;overflow:hidden;transform:scale(var(--s,.9));transform-origin:50% 0;will-change:transform;background:#EEE9DF}
 @media (max-width:700px){.hero .frame{aspect-ratio:4/3.4}}
+.hero .frame{background:#1b2230}
+.hero .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% 55%;opacity:0;transition:opacity .7s ease}
+.hero .frame.dawn img.dawn,.hero .frame.gold img.gold,.hero .frame.dusk img.dusk{opacity:1}
+.hero .frame .illus{z-index:2}
+@media (max-width:700px){.hero .frame img{object-position:15% 55%}}
+@media (prefers-reduced-motion:reduce){.hero .frame img{transition:none}}
 
 /* Search */
 .find .box{max-width:780px;margin:40px auto 0;position:relative}

@@ -65,7 +65,6 @@
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
   function renderHome() {
-    $('#heroPlate').insertAdjacentHTML('afterbegin', S.city(1600, 720));
     $('#storyPlate').insertAdjacentHTML('afterbegin', S.canopy(700, 760));
 
     $('#rail').innerHTML = BL.categories.map((c, ci) => {
