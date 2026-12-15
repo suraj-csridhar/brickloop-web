@@ -1,0 +1,117 @@
+/* Accounts, requests and the team console. Square corners, no gradients, no pills. */
+.gnav nav a.acct{font-weight:600;color:var(--black)}
+.narrow{max-width:760px}
+.mute.wg,.wg{margin-top:clamp(40px,5vw,64px)}
+h2.wg{margin-bottom:22px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:clamp(14px,1.6vw,20px)}
+.wgrid .tool{min-height:230px;padding:clamp(24px,3vw,36px)}
+.wgrid .tool h3{font-size:clamp(1.6rem,1.2rem + 1vw,2.2rem)}
+.wgrid .tool .lk{margin-top:auto}
+i.req{font-style:normal;color:var(--pend)}
+
+/* Sign-in step inside any form */
+.gatebox{margin:18px 0}
+.gate{border:1px solid var(--black);background:var(--white);padding:clamp(18px,2.4vw,26px);display:grid;gap:14px}
+.gate .gl{margin:0;font-size:15px}
+.gate .g1,.gate .g2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:stretch}
+.gate .g2{grid-template-columns:1fr auto auto}
+.gate .g2 .lk{align-self:center;font-size:14px}
+.gate .btn{width:auto}
+.gate .gmsg{margin:0;font-size:14px;color:var(--mute);min-height:1em}
+@media (max-width:560px){.gate .g1,.gate .g2{grid-template-columns:1fr}}
+.acsec .gatebox{margin:0}
+
+/* Forms */
+.bform{max-width:none;margin-top:0;display:grid;gap:14px}
+.bform .consent{margin:4px 0}
+.bsel{min-width:0;flex:none}
+.inp.ta textarea{border:0;outline:0;background:none;font:17px/1.45 var(--sans);padding:4px 0;resize:vertical}
+.inp input[type=month],.inp input[type=date]{font-family:var(--sans)}
+.done{font-size:15px;margin:10px 0 0}
+.done b{font-weight:600}
+
+/* Account */
+.acgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:clamp(32px,5vw,72px);align-items:start}
+@media (max-width:900px){.acgrid{grid-template-columns:1fr}}
+.acmain .h-m{margin:clamp(36px,4vw,52px) 0 16px}
+.acmain .h-m:first-child{margin-top:0}
+.reqs,.savedl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.req{padding:18px 0;border-bottom:1px solid var(--line)}
+.req .rh{display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap}
+.req p{margin:6px 0 0;font-size:14px}
+.req .lk{margin-top:10px;font-size:14px}
+.tag{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;background:var(--ivory);border:1px solid var(--line);white-space:nowrap}
+.tag.withdrawn,.tag.closed,.tag.delisted,.tag.failed{color:var(--mute)}
+.tag.needs_info,.tag.held,.tag.in_review,.tag.uncertain{color:var(--pend);background:var(--pend-bg);border-color:transparent}
+.tag.published,.tag.matched,.tag.delivered,.tag.receipt_confirmed{background:var(--black);color:var(--white);border-color:var(--black)}
+.tl{list-style:none;margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid var(--gold);font-size:14px;display:grid;gap:6px}
+.tl span{display:inline-block;min-width:118px;color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
+.savedl li{display:grid;grid-template-columns:1fr auto auto;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.savedl a{font-weight:600}
+@media (max-width:560px){.savedl li{grid-template-columns:1fr auto}.savedl li .mute{grid-column:1/-1;grid-row:2}}
+.acside{display:grid;gap:clamp(28px,3vw,40px)}
+.acform{margin:0;max-width:none;display:grid;gap:12px}
+.acform .h-s,.prefs .h-s{font-size:var(--t-s);font-weight:600;margin:0 0 6px;padding:0}
+.prefs{border:0;margin:0;padding:0}
+.prefs .consent{margin:10px 0}
+.prefs .fine{padding:6px 0 0}
+.acfoot{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+
+/* Property page additions */
+.lnav .save{font-size:13px;white-space:nowrap}
+.lnav .save[aria-pressed=true]{color:var(--black)}
+.eoiform .sel{margin-bottom:6px}
+
+/* Team console */
+.console{padding:clamp(32px,4vw,56px) 0 clamp(70px,8vw,110px)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap}
+.ctabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:24px 0 26px;overflow-x:auto;font-size:15px}
+.ctabs a{padding:10px 0;border-bottom:2px solid transparent;white-space:nowrap;color:#444}
+.ctabs a[aria-current]{color:var(--black);border-bottom-color:var(--gold);font-weight:600}
+.ctable-wrap{overflow-x:auto;border-top:1px solid var(--black)}
+.ct{width:100%;border-collapse:collapse;font-size:14px}
+.ct th{text-align:left;font:500 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:12px 12px 12px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.ct td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ct td.acts{white-space:normal}
+.ct .acts .lk{margin:0 14px 6px 0;font-size:13px}
+.lk.danger{color:#9b1c1c}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.crow .btn{min-height:40px}
+.cpanel{background:var(--ivory);padding:clamp(20px,2.6vw,32px);margin:26px 0;display:grid;gap:16px}
+.cpanel .h-s{font-size:var(--t-s);font-weight:600;margin:0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 24px;margin:0}
+.kv dt{font:500 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.kv dd{margin:4px 0 0;font-size:15px;overflow-wrap:anywhere}
+.cform2{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;border-top:1px solid var(--line);padding-top:16px}
+.cform2 .inp{flex:1 1 220px}
+.cform2 .sel{flex:0 1 220px;min-width:180px}
+.cform2 .consent{margin:0;align-self:center}
+.cform2 .btn{min-height:48px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.lgrid .inp.ta{grid-column:1/-1}
+.lgrid .sel{min-width:0}
+.checks{display:flex;gap:24px;flex-wrap:wrap}
+.checks .consent{margin:0}
+.lform .btn{width:auto}
+.chg{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
+.chg .lk{margin-left:10px;font-size:13px}
+.roles{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--white);border:1px solid var(--line);padding:6px 10px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--black)}
+select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8px;font:14px var(--sans);border-radius:0}
+/* Keep long choices and text boxes inside the screen on phones */
+.bform,.acform,.lform{grid-template-columns:minmax(0,1fr)}
+.bform .two,.acform .two,.lform .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:560px){.bform .two,.acform .two,.lform .two{grid-template-columns:minmax(0,1fr)}}
+.bform .sel,.acform .sel,.lform .sel{min-width:0}
+.bform select,.bform input,.bform textarea,.acform select,.acform input,.acform textarea{max-width:100%;min-width:0;box-sizing:border-box}
+/* Persona screens and the team's Today tab */
+.viewbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;padding:14px 0;margin:0 0 28px;border-bottom:1px solid var(--line);font-size:15px}
+.viewbar button.lk{font-size:15px}
+.gnote{max-width:60ch;margin:28px 0 0;padding:18px 20px;background:var(--ivory);font-size:16px}
+.glinks{display:flex;flex-wrap:wrap;gap:12px 28px}
+.ttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 28px}
+.ttile{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);background:var(--white);color:inherit;text-decoration:none;min-height:44px}
+.ttile:hover,.ttile:focus-visible{border-color:var(--black)}
+.ttile b{font-family:var(--serif);font-weight:400;font-size:2.4rem;line-height:1}
+.ttile span{font-size:14px;color:var(--mute)}

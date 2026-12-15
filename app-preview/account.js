@@ -17,7 +17,7 @@
   const has = r => roles.includes(r) || roles.includes('admin');
   const isStaff = () => roles.some(r => STAFF.includes(r));
   const uid = () => session && session.user.id;
-  const PAGES = ['account', 'work-with-us', 'brief', 'console'];
+  const PAGES = ['account', 'work-with-us', 'brief', 'console', 'for'];
   const onOurPage = () => PAGES.includes(location.hash.slice(2).split('/')[0]);
 
   async function loadRoles() {
@@ -120,6 +120,45 @@
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
   const KIND_NAME = k => (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
+
+  /* ================= Persona groups: one screen each, with only what that group needs ================= */
+  // n: the persona numbers from the Brickloop app plan. Persona 12 (research readers) needs no account: the Journal serves them.
+  const GROUPS = {
+    buyers: { t: 'Home buyers', who: 'Buying a home to live in: just starting, ready to decide, or planning the interiors.', n: [1, 2, 17],
+      kinds: ['requirements', 'second_opinion', 'interior_advisory'], also: ['general_enquiry'], homes: true,
+      h: ['Find the home that <em>earns your yes.</em>', 'Save homes, compare them side by side, and ask for a second opinion before you commit.'],
+      links: [['#/homes', 'Browse homes'], ['#/yes-test', 'The Yes Test'], ['#/true-cost', 'The true cost'], ['#/journal', 'Journal']] },
+    investors: { t: 'Investors', who: 'Buying for rent or growth, or several homes at once.', n: [3, 4, 11],
+      kinds: ['hni_bulk', 'requirements'], homes: true,
+      h: ['Invest with <em>the full picture.</em>', 'Tell us the capital and the mix. We come back with homes and the facts behind them.'],
+      note: 'Rental yield and price-growth tools come once we have real rent and price data. We will not show invented numbers.',
+      links: [['#/homes', 'Browse homes'], ['#/neighbourhoods', 'Neighbourhoods'], ['#/true-cost', 'The true cost']] },
+    land: { t: 'Land and development', who: 'Landowners, developers and land investors.', n: [5, 6, 7],
+      kinds: ['landowner', 'developer_mandate'],
+      h: ['Land, handled <em>in confidence.</em>', 'Whether you own land or want to build on it, one brief starts the conversation.'],
+      note: 'Land briefs are confidential. Nothing is shared with a buyer, developer or owner until you approve it.',
+      links: [['#/how-we-assess', 'How we assess'], ['#/contact', 'Speak to an advisor']] },
+    commercial: { t: 'Commercial space', who: 'Owners of shops, showrooms and offices, and businesses looking for space.', n: [9, 10],
+      kinds: ['commercial_owner', 'tenant_requirement'],
+      h: ['The right space, <em>the right frontage.</em>', 'List a space you own, or tell us the space your business needs.'],
+      links: [['#/neighbourhoods', 'Neighbourhoods'], ['#/contact', 'Speak to an advisor']] },
+    partners: { t: 'Partners', who: 'Brokers who refer clients and deals, and builders who want a virtual tour.', n: [8, 16],
+      kinds: ['broker_referral', 'virtual_tour'],
+      h: ['Work with <em>Brickloop.</em>', 'Every referral and request gets a reference, and you can follow it here.'],
+      links: [['#/about', 'About Brickloop'], ['#/contact', 'Speak to an advisor']] },
+    team: { t: 'Brickloop team', who: 'Advisors, listings staff and admins.', n: [13, 14, 15], team: true },
+  };
+  const VKEY = 'bl-view';
+  const getView = () => { try { return localStorage.getItem(VKEY) || ''; } catch (e) { return ''; } };
+  const setView = g => { try { g ? localStorage.setItem(VKEY, g) : localStorage.removeItem(VKEY); } catch (e) { /* the screen still works without it */ } };
+  // A chosen view wins; otherwise the team role, then the kind of the latest request, decides.
+  const viewFor = (briefs, eois) => {
+    const v = getView(); if (GROUPS[v]) return v;
+    if (isStaff()) return 'team';
+    const k = (briefs || [])[0] && briefs[0].kind;
+    const g = Object.keys(GROUPS).find(x => (GROUPS[x].kinds || []).includes(k) && !(x === 'investors' && k === 'requirements'));
+    return g || ((eois || []).length ? 'buyers' : '');
+  };
 
   /* ================= Sign in with an emailed code ================= */
   // Puts an email and code step into box. Resolves once the person is signed in.
@@ -323,15 +362,18 @@
         ${['withdrawn', 'closed'].includes(x.status) ? '' : `<button class="lk" data-wd="${wd}" data-id="${x.id}">Withdraw</button>`}
       </li>`;
     const savedL = (sh.data || []).map(s => byId(s.project_id)).filter(Boolean);
+    const view = viewFor(br.data, eo.data), G = GROUPS[view];
+    const strip = `<p class="viewbar">${G ? `Your screen: <b>${esc(G.t)}</b> <a class="lk" href="#/for/${view}">Open it</a> <a class="lk" href="#/for">Change</a>` : `<a class="lk" href="#/for">Pick who you are</a> for a screen with only what you need.`}</p>`;
+    const showSaved = !G || G.homes || savedL.length;
     v.innerHTML = hero('Your account', `Hello${p.full_name ? ', <em>' + esc(p.full_name.split(' ')[0]) + '.</em>' : '.'}`, esc(session.user.email || '')) + `
-    <section class="sec acsec"><div class="wrap acgrid">
+    <section class="sec acsec"><div class="wrap">${strip}</div><div class="wrap acgrid">
       <div class="acmain">
         <h2 class="h-m">Your requests</h2>
         ${(br.data || []).length ? `<ul class="reqs">${br.data.map(b => item(b, 'brief_id', KIND_NAME(b.kind), 'brief')).join('')}</ul>` : `<p class="mute">No requests yet.</p>`}
         <p><a class="lk" href="#/work-with-us">Start a new request</a></p>
         ${(eo.data || []).length ? `<h2 class="h-m">Your EOIs</h2><ul class="reqs">${eo.data.map(x => item(x, 'eoi_id', 'EOI: ' + pname(x.project_id), 'eoi')).join('')}</ul>` : ''}
-        <h2 class="h-m">Saved homes</h2>
-        ${savedL.length ? `<ul class="savedl">${savedL.map(l => `<li><a href="#home/${esc(l.id)}">${esc(l.name)}</a><span class="mute">${esc(l.loc)} · ${esc(l.price)}</span><button class="lk" data-save="${esc(l.id)}" aria-pressed="true">Remove</button></li>`).join('')}</ul>` : `<p class="mute">Save a home from its page to keep it here.</p>`}
+        ${showSaved ? `<h2 class="h-m">Saved homes</h2>
+        ${savedL.length ? `<ul class="savedl">${savedL.map(l => `<li><a href="#home/${esc(l.id)}">${esc(l.name)}</a><span class="mute">${esc(l.loc)} · ${esc(l.price)}</span><button class="lk" data-save="${esc(l.id)}" aria-pressed="true">Remove</button></li>`).join('')}</ul>` : `<p class="mute">Save a home from its page to keep it here.</p>`}` : ''}
       </div>
       <aside class="acside">
         <form class="form acform" id="acProfile" novalidate>
@@ -371,6 +413,7 @@
     const groups = [...new Set(Object.values(KINDS).map(k => k.g))];
     v.innerHTML = hero('Work with us', 'Tell us where <em>you stand.</em>', 'Buyers, landowners, developers, businesses and partners each start in a different place. Pick yours.') + `
     <section class="sec"><div class="wrap">
+      <p class="viewbar">Or open a screen made for you: ${Object.entries(GROUPS).filter(([, G]) => !G.team).map(([k, G]) => `<a class="lk" href="#/for/${k}">${esc(G.t)}</a>`).join(' ')}</p>
       ${groups.map(g => `<h2 class="h-m wg rv">${esc(g)}</h2><div class="wgrid">${Object.entries(KINDS).filter(([, k]) => k.g === g).map(([id, k], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"><h3>${esc(k.t)}</h3><p>${esc(k.d)}</p><span class="lk">Start</span></a>`).join('')}</div>`).join('')}
       <p class="mute wg">Something else? <a class="lk" href="#/contact">Speak to an advisor</a></p>
       ${draft('Descriptions for Brickloop to review before launch.')}
@@ -443,14 +486,14 @@
     if (error && msgEl) { msgEl.hidden = false; msgEl.textContent = nice(error); }
     return !error;
   }
-  async function consoleP(v, tab) {
+  async function consoleP(v, tab, rest) {
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Team console'; }
     if (!session) { location.hash = '#/account'; return 'Sign in'; }
     if (!isStaff()) {
       v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. An admin can add one.');
       return 'Team console';
     }
-    const tabs = [['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
+    const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['crm', 'CRM queue', has('admin')], ['people', 'People and roles', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     v.innerHTML = `<section class="console"><div class="wrap">
@@ -458,7 +501,7 @@
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
-    await ({ enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit })[CT.tab]($('#cbody'));
+    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit })[CT.tab]($('#cbody'), rest && rest[0]);
     return 'Team console';
   }
 
@@ -668,15 +711,112 @@
       </tbody></table></div>`;
   }
 
+  /* ================= Today: what needs the team next, by role ================= */
+  async function cToday(box) {
+    const canEnq = has('advisor'), canList = has('listings_editor') || has('approver'), admin = has('admin');
+    const [inb, pj, ch, ob] = await Promise.all([
+      canEnq ? sb.from('advisor_inbox').select('*').order('created_at').limit(500) : Promise.resolve({ data: [] }),
+      canList ? sb.from('projects').select('id, name, listing_state') : Promise.resolve({ data: [] }),
+      has('approver') ? sb.from('project_changes').select('id').eq('state', 'submitted') : Promise.resolve({ data: [] }),
+      admin ? sb.from('outbox').select('id, state').limit(500) : Promise.resolve({ data: [] }),
+    ]);
+    const rows = inb.data || [], open = ['received', 'needs_info', 'registered'];
+    const tile = (n, t, href) => `<a class="ttile" href="${href}"><b>${n}</b><span>${esc(t)}</span></a>`;
+    const count = (list, f) => list.filter(f).length;
+    const next = rows.filter(r => open.includes(r.status)).slice(0, 6);
+    let h = '';
+    if (canEnq) h += `<h2 class="h-s">Enquiries${admin ? '' : ' assigned to you'}</h2><div class="ttiles">
+        ${admin ? tile(count(rows, r => !r.assigned_advisor && !['closed', 'withdrawn'].includes(r.status)), 'Not assigned yet', '#/console/enquiries') : ''}
+        ${tile(count(rows, r => r.status === 'received'), 'New, not yet reviewed', '#/console/enquiries')}
+        ${tile(count(rows, r => r.status === 'needs_info'), 'Waiting on the client', '#/console/enquiries')}
+        ${tile(count(rows, r => r.status === 'registered'), 'EOIs to send to the developer', '#/console/enquiries')}</div>
+      <h3 class="h-s">Next up</h3>
+      ${next.length ? `<ul class="reqs">${next.map(r => `<li class="req"><div class="rh"><a class="lk" href="#/console/enquiries/${esc(r.id)}">${esc(r.ref)}</a><span class="tag ${r.status}">${esc(STATUS[r.status] || r.status)}</span></div><p class="mute">${esc(r.item === 'eoi' ? 'EOI: ' + (r.project_name || '') : KIND_NAME(r.kind))} · ${esc(r.full_name || '')} · ${when(r.created_at)}</p></li>`).join('')}</ul>` : '<p class="mute">Nothing waiting.</p>'}`;
+    if (canList) {
+      const L2 = pj.data || [];
+      h += `<h2 class="h-s">Listings</h2><div class="ttiles">
+        ${tile(count(L2, r => r.listing_state === 'published'), 'Published', '#/console/listings')}
+        ${tile(count(L2, r => ['draft', 'in_review'].includes(r.listing_state)), 'Drafts and in review', '#/console/listings')}
+        ${tile(count(L2, r => r.listing_state === 'delisted'), 'Delisted', '#/console/listings')}
+        ${has('approver') ? tile((ch.data || []).length, 'Changes to approve', '#/console/listings') : ''}</div>`;
+    }
+    if (admin) {
+      const O = ob.data || [];
+      h += `<h2 class="h-s">CRM queue</h2><div class="ttiles">
+        ${tile(count(O, o => o.state === 'held'), 'Leads held', '#/console/crm')}
+        ${tile(count(O, o => ['failed', 'uncertain', 'duplicate'].includes(o.state)), 'Need a retry', '#/console/crm')}</div>`;
+    }
+    box.innerHTML = h || '<p class="mute">Nothing to show for your role yet.</p>';
+  }
+
+  /* ================= For you: one screen per persona group ================= */
+  async function forYou(v, g) {
+    if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'For you'; }
+    const G = GROUPS[g], mine = getView();
+    if (!G) {
+      v.innerHTML = hero('For you', 'Tell us <em>who you are.</em>', 'Pick the one closest to you. Your screen shows only what you need.') + `
+      <section class="sec"><div class="wrap"><div class="wgrid">
+        ${Object.entries(GROUPS).map(([k, x], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/for/${k}" data-group="${k}"><h3>${esc(x.t)}</h3><p>${esc(x.who)}</p><span class="lk">${k === mine ? 'Your screen' : 'Open'}</span></a>`).join('')}
+      </div>${draft('Group names and descriptions for Brickloop to review before launch.')}</div></section>`;
+      return 'For you';
+    }
+    if (G.team) {
+      if (session && isStaff()) { location.hash = '#/console/today'; return 'Team console'; }
+      v.innerHTML = hero('Brickloop team', 'For the <em>Brickloop team.</em>', session ? 'Your account does not have a team role yet. An admin can add one.' : 'Sign in with your work email to see what needs you today.') +
+        `<section class="sec"><div class="wrap center"><a class="lk" href="#/account">${session ? 'Your account' : 'Sign in'}</a></div></section>`;
+      return 'Brickloop team';
+    }
+    let mineH = `<p class="mute"><a class="lk" href="#/account">Sign in</a> to see your requests here.</p>`;
+    if (session) {
+      const kinds = [...G.kinds, ...(G.also || [])];
+      const [br, eo, sh, ev] = await Promise.all([
+        sb.from('briefs').select('id, ref, kind, project_id, status, created_at').eq('user_id', uid()).order('created_at', { ascending: false }),
+        G.homes ? sb.from('eois').select('id, ref, project_id, status, created_at').eq('user_id', uid()).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+        G.homes ? sb.from('shortlist_items').select('project_id, created_at').order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+        sb.from('enquiry_events').select('brief_id, eoi_id, kind, detail, at').order('at'),
+      ]);
+      if (!v.isConnected || location.hash !== '#/for/' + g) return G.t;
+      const evs = (ev.data || []).filter(x => x.kind !== 'assignment');
+      const last = (k, id) => { const e = evs.filter(x => x[k] === id).pop(); if (!e) return ''; const d = e.detail || ''; return e.kind === 'status' ? (STATUS[d.split(':')[0]] || d) + (d.includes(':') ? ':' + d.split(':').slice(1).join(':') : '') : d; };
+      const row = (x, k, title) => `<li class="req"><div class="rh"><b>${esc(title)}</b><span class="tag ${x.status}">${esc(STATUS[x.status] || x.status)}</span></div>
+        <p class="mute">${esc(x.ref)} · Sent ${when(x.created_at)}${last(k, x.id) ? ' · Latest: ' + esc(last(k, x.id)) : ''}</p></li>`;
+      const reqs = (br.data || []).filter(b => kinds.includes(b.kind)), eois = eo.data || [];
+      const savedL = (sh.data || []).map(s => byId(s.project_id)).filter(Boolean);
+      mineH = `${reqs.length || eois.length ? `<ul class="reqs">${reqs.map(b => row(b, 'brief_id', KIND_NAME(b.kind))).join('')}${eois.map(x => row(x, 'eoi_id', 'EOI: ' + ((byId(x.project_id) || {}).name || x.project_id))).join('')}</ul>` : '<p class="mute">Nothing sent yet. Start with one of the requests above.</p>'}
+        ${G.homes ? `<h2 class="h-m">Saved homes</h2>${savedL.length ? `<ul class="savedl">${savedL.map(l => `<li><a href="#home/${esc(l.id)}">${esc(l.name)}</a><span class="mute">${esc(l.loc)} · ${esc(l.price)}</span><button class="lk" data-save="${esc(l.id)}" aria-pressed="true">Remove</button></li>`).join('')}</ul>
+          ${savedL.length > 1 ? `<p><a class="lk" href="#/compare/${savedL.slice(0, 3).map(l => l.id).join(',')}">Compare ${Math.min(3, savedL.length)} saved homes</a></p>` : ''}` : '<p class="mute">Save a home from its page and it shows here.</p>'}` : ''}
+        <p><a class="lk" href="#/account">Everything in your account</a></p>`;
+    }
+    v.innerHTML = hero(esc(G.t), G.h[0], esc(G.h[1])) + `
+    <section class="sec"><div class="wrap">
+      <p class="viewbar">${mine === g ? 'This is your screen.' : `<button class="lk" data-myview="${g}">Make this my screen</button>`} <a class="lk" href="#/for">Not you? Pick again</a></p>
+      <h2 class="h-m wg">Start here</h2>
+      <div class="wgrid">
+        ${G.kinds.map((id, i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"><h3>${esc(KINDS[id].t)}</h3><p>${esc(KINDS[id].d)}</p><span class="lk">Start</span></a>`).join('')}
+        ${G.homes ? `<a class="tool rv d2" href="#/homes"><h3>Browse homes</h3><p>Filter, save the ones you like, and compare up to three.</p><span class="lk">See homes</span></a>` : ''}
+      </div>
+      ${G.note ? `<p class="lede gnote">${esc(G.note)}</p>` : ''}
+      <h2 class="h-m wg">Yours</h2>
+      ${mineH}
+      <h2 class="h-m wg">Useful for you</h2>
+      <p class="glinks">${G.links.map(([h, t]) => `<a class="lk" href="${h}">${esc(t)}</a>`).join('')}</p>
+      ${draft('Screen wording for Brickloop to review before launch.')}
+    </div></section>`;
+    $('[data-myview]', v) && $('[data-myview]', v).addEventListener('click', () => { setView(g); window.BLRoute(); });
+    return G.t;
+  }
+  window.BLAcct = { setView, getView, reload: async () => { session = (await sb.auth.getSession()).data.session; await loadRoles(); saved = null; navLink(); ready = true; } };
+
   /* ================= Wiring ================= */
   P.add('account', account);
   P.add('work-with-us', work);
   P.add('brief', brief);
   P.add('console', consoleP);
+  P.add('for', forYou);
   if (onOurPage()) window.BLRoute(); // replaces the not-found page drawn before these pages existed
 
   document.addEventListener('click', async e => {
-    const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account') window.BLRoute(); return; }
+    const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account' || location.hash.startsWith('#/for/')) window.BLRoute(); return; }
     if (e.target.closest('[data-signout]')) { await sb.auth.signOut(); session = null; roles = []; saved = null; navLink(); location.hash = '#top'; return; }
     const w = e.target.closest('[data-wd]');
     if (w) {
@@ -690,7 +830,7 @@
 
   // Add Sign in to the main menu, and Work with us to the footer
   const nav = $('#mainnav');
-  if (nav && !$('#acctLink')) nav.insertAdjacentHTML('beforeend', '<a id="acctLink" class="acct" href="#/account">Sign in</a>');
+  if (nav && !$('#acctLink')) nav.insertAdjacentHTML('beforeend', '<a href="#/for">For you</a><a id="acctLink" class="acct" href="#/account">Sign in</a>');
   const fcol = $$('footer .cols ul')[2];
   if (fcol) fcol.insertAdjacentHTML('beforeend', '<li><a href="#/work-with-us">Work with us</a></li>');
 
