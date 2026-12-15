@@ -11,11 +11,11 @@
 
 /* ---------- Homepage first screen ---------- */
 .xh{position:relative;z-index:2;background:var(--black);color:var(--white)}
-.xh-grid{display:grid;grid-template-columns:minmax(400px,5fr) 7fr;max-width:1680px;margin:0 auto;min-height:clamp(560px,calc(100svh - 99px),900px)}
-.xh-in{display:flex;align-items:center;padding:clamp(32px,5vh,64px) clamp(28px,3.6vw,64px) clamp(32px,5vh,64px) max(var(--pad),calc((100vw - 1680px)/2 + var(--pad)))}
-.xh-panel{width:100%;max-width:560px}
+.xh-grid{display:grid;grid-template-columns:calc(var(--padL) + min(480px,38vw) + clamp(28px,3.6vw,56px)) minmax(0,1fr);min-height:clamp(560px,calc(100svh - 99px),900px)}
+.xh-in{display:flex;align-items:center;padding:clamp(32px,5vh,64px) clamp(28px,3.6vw,56px) clamp(32px,5vh,64px) var(--padL)}
+.xh-panel{width:100%;max-width:480px}
 .xh .eyebrow{color:var(--hi);margin-bottom:clamp(14px,2.4vh,22px)}
-.xh-t{font:400 min(clamp(2.6rem,1rem + 3.4vw,5rem),8.6vh)/1 var(--serif);letter-spacing:-.028em;margin:0;font-optical-sizing:auto;text-wrap:balance}
+.xh-t{font:400 min(clamp(2.5rem,1rem + 3.1vw,4.4rem),8.4vh)/1 var(--serif);letter-spacing:-.028em;margin:0;font-optical-sizing:auto;text-wrap:balance}
 .xh-t em{color:var(--hi);font-style:italic}
 .xh-l{margin:clamp(14px,2.4vh,24px) 0 0;font-size:clamp(1.02rem,.95rem + .3vw,1.2rem);line-height:1.5;color:#cfcfcf;max-width:44ch}
 .xh .box{position:relative;margin-top:clamp(20px,3.4vh,32px)}
@@ -39,7 +39,7 @@
 .xh .lk{color:var(--white);min-height:44px}
 .xh :focus-visible{outline-color:var(--hi)}
 .xh-pic{position:relative;overflow:hidden;background:#1b2230;min-height:320px}
-.xh-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:12% 30%;opacity:0;transition:opacity .8s ease}
+.xh-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:16% 30%;opacity:0;transition:opacity .8s ease}
 .xh-pic.dawn img.dawn,.xh-pic.gold img.gold,.xh-pic.dusk img.dusk{opacity:1}
 .js .xh-pic img.gold{animation:xhin 2.6s var(--ease) both}
 @keyframes xhin{from{transform:scale(1.07)}to{transform:none}}
