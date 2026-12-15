@@ -140,9 +140,6 @@ section{position:relative}
 .tile .count{font-size:14px;font-weight:500}
 
 /* Featured */
-.feat{padding-bottom:0;overflow:hidden}
-.feat .plate{position:relative;max-width:1400px;margin:clamp(48px,6vw,80px) auto 0;aspect-ratio:16/7;overflow:hidden}
-@media (max-width:700px){.feat .plate{aspect-ratio:4/3.6}}
 .specs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line-d);margin-top:0}
 .specs > div{padding:clamp(28px,4vw,48px) 8px clamp(28px,4vw,48px) 0}
 .specs > div + div{padding-left:clamp(16px,2.5vw,32px);border-left:1px solid var(--line-d)}

@@ -51,14 +51,16 @@
       <div class="links"><a class="lk" href="#/contact">Speak to an advisor</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
 
   /* ================= Homes ================= */
-  const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid' };
+  const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid', list: 'all' };
+  // Brickloop's shortlist: four sample homes picked for a closer look. It lives here only, as a view of the Homes page.
+  const SHORT = ['p02', 'p03', 'p04', 'p05'];
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
   const stats = [['', 'Any stage'], ['launch', 'New launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
   const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
   const sorts = [['featured', 'Featured'], ['plo', 'Price, low to high'], ['phi', 'Price, high to low'], ['poss', 'Earliest possession']];
   const sel = (id, label, opts, v) => `<label class="sel"><span>${label}</span><select id="${id}">${opts.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   function homesList() {
-    let list = L.filter(l => (H.type === 'all' || l.type === H.type) && (!H.mm || l.mm === H.mm));
+    let list = L.filter(l => (H.list === 'all' || SHORT.includes(l.id)) && (H.type === 'all' || l.type === H.type) && (!H.mm || l.mm === H.mm));
     if (H.band) { const [a, b] = H.band.split('-').map(Number); list = list.filter(l => lakh(l.price) >= a && lakh(l.price) < b); }
     if (H.status === 'launch') list = list.filter(l => l.tags.includes('launch'));
     if (H.status === 'ready') list = list.filter(l => l.tags.includes('ready'));
@@ -72,14 +74,18 @@
     const list = homesList(), box = $('#hres');
     $$('#htype button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ht === H.type));
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
+    $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
+    $('#hshort').hidden = H.list !== 'short';
     $('#hcount').textContent = `${list.length} sample ${list.length === 1 ? 'home' : 'homes'}`;
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
     box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No sample homes match these filters. <button class="lk" data-hreset>Clear filters</button></p>`;
     observe(box); tray();
   }
   function homes(v) {
-    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', 'Filter by type, area, budget and stage. Pick up to three to compare side by side. All eight homes here are invented samples.') + `
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', 'Start with our shortlist, or filter all eight by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.') + `
     <div class="hbar"><div class="wrap">
+      <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
+      <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>
       <div class="filters" id="htype" role="group" aria-label="Type">${types.map(([k, t]) => `<button data-ht="${k}" aria-pressed="${k === H.type}">${t}</button>`).join('')}</div>
       <div class="hsel">
         ${sel('hmm', 'Area', [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])], H.mm)}
@@ -389,7 +395,7 @@
 
   const routes = { homes, compare, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
   window.BLPages = {
-    filterHomes(o) { Object.assign(H, { type: 'all', mm: '', band: '', status: '' }, o); },
+    filterHomes(o) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }, o); },
     render(path, v) {
       const [k, arg] = path.split('/');
       const t = (routes[k] || nf)(v, arg);
@@ -406,12 +412,13 @@
     const u = t.closest('[data-uncmp]'); if (u) { cmp.splice(cmp.indexOf(u.dataset.uncmp), 1); tray(); return; }
     if (t.closest('[data-off]')) { e.preventDefault(); return; }
     const hc = t.closest('[data-hcat]');
-    if (hc) { const k = hc.dataset.hcat; Object.assign(H, { type: ['launch', 'ready'].includes(k) ? 'all' : k, status: ['launch', 'ready'].includes(k) ? k : '', mm: '', band: '' }); if (location.hash === '#/homes') window.BLRoute(); }
+    if (hc) { const k = hc.dataset.hcat; Object.assign(H, { list: 'all', type: ['launch', 'ready'].includes(k) ? 'all' : k, status: ['launch', 'ready'].includes(k) ? k : '', mm: '', band: '' }); if (location.hash === '#/homes') window.BLRoute(); }
     const zn = t.closest('[data-zone]');
     if (zn) { zone = zn.dataset.zone; if (location.hash === '#/neighbourhoods') window.BLRoute(); }
     const ht = t.closest('[data-ht]'); if (ht) { H.type = ht.dataset.ht; drawHomes(); }
     const hv = t.closest('[data-hv]'); if (hv) { H.view = hv.dataset.hv; drawHomes(); }
-    if (t.closest('[data-hreset]')) { Object.assign(H, { type: 'all', mm: '', band: '', status: '' }); homes($('#page-view')); observe($('#page-view')); }
+    const hl = t.closest('[data-hl]'); if (hl) { H.list = hl.dataset.hl; drawHomes(); }
+    if (t.closest('[data-hreset]')) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }); homes($('#page-view')); observe($('#page-view')); }
     const y = t.closest('[data-yt]'); if (y) { yt.a[yt.i] = y.dataset.yt; yt.i++; drawYes(); $('.yt').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
     if (t.closest('[data-ytback]')) { yt.i = Math.max(0, yt.i - 1); drawYes(); }
     if (t.closest('[data-ytagain]')) { yt = { i: 0, a: [] }; drawYes(); }

@@ -64,24 +64,14 @@
 
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
-  function renderGrid() {
-    // The homepage shows a fixed preview. Filters and compare live on the Homes page only.
-    const list = L.filter(l => l.id !== 'p01').slice(0, 4);
-    $('#grid').innerHTML = list.map((l, i) => card(l, 'l', i)).join('');
-    observe($('#grid'));
-  }
-
   function renderHome() {
     $('#heroPlate').insertAdjacentHTML('afterbegin', S.city(1600, 720));
-    $('#featPlate').insertAdjacentHTML('afterbegin', S.wide('apartment', 1600, 700));
     $('#storyPlate').insertAdjacentHTML('afterbegin', S.canopy(700, 760));
 
     $('#rail').innerHTML = BL.categories.map((c, ci) => {
       const n = L.filter(l => match(l, c.id)).length;
       return `<a class="tile" href="#/homes" data-hcat="${c.id}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${n ? `${n} sample ${n === 1 ? 'home' : 'homes'}` : 'No sample homes yet'}</span></div></a>`;
     }).join('');
-
-    renderGrid();
 
     const steps = [
       ['Who is building it?', 'Their delivery record, past projects and how they handled delays.', 'Developer', [61, 25]],

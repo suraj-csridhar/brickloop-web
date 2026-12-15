@@ -60,6 +60,13 @@
 .hview{display:flex;border:1px solid rgba(11,11,11,.3)}
 .hview button{background:none;border:0;padding:11px 16px;font-size:14px;cursor:pointer;color:var(--mute)}
 .hview button[aria-pressed="true"]{background:var(--black);color:var(--white)}
+.hlist-tog{display:inline-flex;margin:28px 0 0;border:1px solid rgba(11,11,11,.3)}
+.hlist-tog button{background:none;border:0;padding:12px 20px;font:500 15px/1 var(--sans);cursor:pointer;color:var(--mute)}
+.hlist-tog button i{font-style:normal;opacity:.6;margin-left:6px}
+.hlist-tog button[aria-pressed="true"]{background:var(--black);color:var(--white)}
+.hshort{margin:20px 0 0;font:400 clamp(22px,2.4vw,30px)/1.2 var(--serif);color:var(--black)}
+.hshort em{color:var(--accent-ink)}
+.hshort .eyebrow{display:block;margin-bottom:8px;font-family:var(--sans)}
 .hcount{margin:8px 0 12px;font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .hsec{padding-top:clamp(32px,4vw,56px)}
 .hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,24px)}
@@ -79,7 +86,7 @@
 .hrow .cover{position:absolute;inset:0;z-index:1}
 .hrow:hover h3{color:#7d5f26}
 @media (max-width:1000px){.hgrid{grid-template-columns:1fr 1fr}.hrow{grid-template-columns:140px 1fr 1fr;row-gap:10px}.hrow .kv:nth-of-type(3){display:none}.hrow .act{grid-column:2/-1}}
-@media (max-width:640px){.hgrid{grid-template-columns:1fr}.hbar{position:static}.sel{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}.hview{width:100%}.hview button{flex:1}.hrow{grid-template-columns:110px 1fr}.hrow .kv{display:none}.hrow .act{grid-column:1/-1}}
+@media (max-width:640px){.hgrid{grid-template-columns:1fr}.hbar{position:static}.sel{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}.hview{width:100%}.hview button{flex:1}.hlist-tog{display:flex;width:100%}.hlist-tog button{flex:1}.hrow{grid-template-columns:110px 1fr}.hrow .kv{display:none}.hrow .act{grid-column:1/-1}}
 
 /* Compare tray */
 .tray{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--black);color:var(--white);border-top:1px solid var(--gold)}
