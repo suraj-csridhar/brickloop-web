@@ -113,7 +113,7 @@
     ];
     const checks = ['Title and land records', 'Approvals and K-RERA registration', 'Developer delivery record', 'Construction and quality', 'All-in cost against nearby homes', 'Water, access and flooding'];
     const pick = L.filter(l => !ids.includes(l.id));
-    v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home. Sample figures only.' : 'Choose two or three sample homes to compare.') + `
+    v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home. Sample figures only.' : 'Choose two or three sample homes to compare.', 'tight') + `
     <section class="sec cmpsec"><div class="wrap">
       ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
       ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
@@ -361,7 +361,7 @@
 
   /* ================= Contact ================= */
   function contact(v) {
-    v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.') + `
+    v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.', 'tight') + `
     <section class="sec ctsec"><div class="wrap"><div class="ctgrid">
       <div class="cform rv">${window.BLLead ? window.BLLead.form('callback', { full: true, title: false, lede: false, alt: false, page: 'contact' }) : ''}</div>
       <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
