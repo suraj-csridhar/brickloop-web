@@ -1,0 +1,6 @@
+# Supabase project settings kept in the repo. Secrets are never stored here.
+project_id = "brickloop"
+
+[functions.crm-deliver]
+# Called by the scheduler with a shared secret header, not by browsers.
+verify_jwt = false
