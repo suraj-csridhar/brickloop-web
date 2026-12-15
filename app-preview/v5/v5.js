@@ -12,7 +12,7 @@
   let tick = 0;
   const header = () => {
     tick = 0;
-    const over = onHome() && hero && hero.getBoundingClientRect().bottom > 72;
+    const over = onHome() && hero && hero.getBoundingClientRect().bottom > Math.max(innerHeight * 0.5, 240);
     root.classList.toggle('over', !!over);
   };
   const ask = () => { if (!tick) tick = requestAnimationFrame(header); };

@@ -10,8 +10,9 @@
 .gnav .logo{position:relative}
 .gnav .logo img{transition:opacity .7s var(--ease-x)}
 .gnav .logo .lw{position:absolute;left:0;top:0;opacity:0}
-.gnav nav{gap:clamp(18px,2vw,28px)}
-.gnav nav a{position:relative;font-size:12px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:#2b2b2b;transition:color .5s var(--ease-x)}
+.gnav nav{gap:clamp(16px,1.7vw,26px)}
+.gnav nav a{white-space:nowrap}
+.gnav nav a{position:relative;font-size:11.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:#2b2b2b;transition:color .5s var(--ease-x)}
 .gnav nav a::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease-x)}
 .gnav nav a:hover::after,.gnav nav a.on::after{transform:scaleX(1);transform-origin:left}
 .gnav nav a.on{box-shadow:none;color:var(--black)}
@@ -35,6 +36,7 @@
   .gnav nav a{font-size:15px;letter-spacing:.14em;font-weight:500}
   .gnav nav a::after{display:none}
 }
+@media (min-width:901px) and (max-width:1260px){.gnav .logo,.gnav .logo img{width:150px}.gnav nav a{letter-spacing:.07em;font-size:11px}.gnav .in{gap:20px}.gnav .cta.btn{letter-spacing:.08em;padding:0 14px;font-size:11px}}
 .gnav .menu{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:500}
 
 /* ---------- 01 First screen: the city at full size ---------- */
@@ -61,7 +63,7 @@
 .vh-tod button i::after{content:"";position:absolute;inset:0;background:var(--white);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease-x)}
 .vh-tod button[aria-pressed="true"] i::after{transform:scaleX(1)}
 .vh.playing .vh-tod button[aria-pressed="true"] i::after{animation:vhbar var(--slide,7s) linear both}
-.vh-tod .vh-pause{justify-content:center;padding-left:clamp(16px,2.4vw,34px);border-left:1px solid rgba(255,255,255,.38);min-width:44px}
+.vh-tod .vh-pause{justify-content:flex-end;padding-bottom:11px;padding-left:clamp(16px,2.4vw,34px);border-left:1px solid rgba(255,255,255,.38);min-width:44px}
 .vh-scroll{display:flex;flex-direction:column;align-items:center;gap:12px;font:500 10.5px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.82)}
 .vh-scroll::after{content:"";width:1px;height:44px;background:var(--white);transform-origin:top;animation:vhdrop 2.6s var(--ease-x) 2.2s infinite both}
 
