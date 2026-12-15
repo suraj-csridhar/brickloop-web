@@ -694,6 +694,10 @@
   const fcol = $$('footer .cols ul')[2];
   if (fcol) fcol.insertAdjacentHTML('beforeend', '<li><a href="#/work-with-us">Work with us</a></li>');
 
+  // A property page drawn before this file loaded gets its Save button and interest form now.
+  const pm = /^#home\/([a-z0-9-]+)$/.exec(location.hash), pv = $('#prop-view'), pl = pm && byId(pm[1]);
+  if (pl && pv && !pv.hidden && !$('[data-save]', pv) && !$('#p-eoi', pv)) window.BLHooks.prop(pl, pv);
+
   sb.auth.onAuthStateChange((ev, s) => {
     const changed = (s && s.user.id) !== uid();
     session = s;
