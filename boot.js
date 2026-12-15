@@ -4,7 +4,7 @@
   const C = window.BL_CONFIG, BL = window.BL;
   window.BLHooks = window.BLHooks || {};
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
-  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at';
+  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
   const fromDb = (r, old) => {
     const type = TYPES.includes(r.home_type) ? r.home_type : 'apartment';
@@ -18,7 +18,7 @@
       scene: old ? old.scene : type === 'apartment' ? (tags[0] || 'apartment') : type,
       size: old ? old.size : 'm',
       sample: r.is_sample, eoi: r.eoi_open, eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
-      rera: r.rera_number, checked: r.checked_on, live: true,
+      rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [],
     };
   };
 

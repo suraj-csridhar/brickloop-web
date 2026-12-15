@@ -55,6 +55,9 @@
     if (/eois_one_active|duplicate key/.test(m)) return 'You already have an open request for this.';
     if (/brief_payload_valid/.test(m)) return 'Please answer every question marked required.';
     if (/phone/.test(m) && /check/.test(m)) return 'Please enter a valid mobile number.';
+    if (/maximum allowed size|too large|payload/i.test(m)) return 'That file is too big.';
+    if (/mime type|not supported/i.test(m)) return 'That kind of file cannot be added here.';
+    if (/at most 40 photos/.test(m)) return 'A listing can have at most 40 photos.';
     if (/Failed to fetch|NetworkError|network/i.test(m)) return 'We could not reach Brickloop just now. Please try again.';
     return m.replace(/^.*?:\s*/, '') || 'Something went wrong. Please try again.';
   };
@@ -610,6 +613,7 @@
       const b = [];
       if (canPub || ['draft', 'in_review'].includes(r.listing_state)) b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
       else b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
+      if (has('listings_editor')) b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
       if (r.listing_state === 'draft') b.push(`<button class="lk" data-st="in_review" data-id="${r.id}">Send for review</button>`);
       if (canPub && ['draft', 'in_review', 'delisted'].includes(r.listing_state)) b.push(`<button class="lk" data-st="published" data-id="${r.id}">${r.listing_state === 'delisted' ? 'List again' : 'Publish'}</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
@@ -680,6 +684,7 @@
     };
     $('[data-new]', box).addEventListener('click', () => editor(null));
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
+    $$('[data-media]', box).forEach(b => b.addEventListener('click', () => cMedia($('#cdetail'), rows.find(r => r.id === b.dataset.media))));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
     $$('[data-st]', box).forEach(b => b.addEventListener('click', async () => {
       let reason = null;
@@ -692,6 +697,117 @@
     }));
     $$('[data-rv]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('review_project_change', { change: b.dataset.id, approve: b.dataset.rv === '1' }, msg)) cList(box); }));
     if (editId) editor(rows.find(r => r.id === editId));
+  }
+
+  /* ---------- Photos and one brochure for a listing ----------
+     Photos are made smaller in the browser before they upload, so pages stay quick on a phone:
+     a 1600 px copy for the gallery and a 640 px copy for cards. The first photo is the cover. */
+  const IMG = 'listing-images', PDF = 'listing-brochures';
+  const decode = file => (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }) : Promise.reject())
+    .catch(() => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => ok(i); i.onerror = () => no(new Error('unreadable')); i.src = u; }));
+  const encode = (img, max) => {
+    const w0 = img.width || img.naturalWidth, h0 = img.height || img.naturalHeight, k = Math.min(1, max / Math.max(w0, h0));
+    const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const as = (t, q) => new Promise(ok => c.toBlob(ok, t, q));
+    return as('image/webp', 0.8).then(b => b && b.type === 'image/webp' ? b : as('image/jpeg', 0.84)).then(b => ({ blob: b, w: c.width, h: c.height }));
+  };
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const cleanName = n => String(n || 'Brochure.pdf').replace(/[\u0000-\u001f<>]/g, '').slice(0, 200);
+  // Show the change on this page's public listing straight away, as a reload would
+  const syncSite = (pid, items) => {
+    const U = window.BLUI, l = U && U.byId(pid);
+    if (l) { l.media = items; U.withMedia(l); U.redraw(); }
+  };
+
+  async function cMedia(d, r) {
+    const pid = r.id, url = (b, p) => window.BLUI.fileUrl(b, p);
+    const { data, error } = await sb.from('listing_media').select('*').eq('project_id', pid).order('position');
+    if (error) { d.innerHTML = `<div class="cpanel"><p>${esc(nice(error))}</p></div>`; return; }
+    const items = data || [], photos = items.filter(x => x.kind === 'photo').sort((a, b) => a.position - b.position), bro = items.find(x => x.kind === 'brochure');
+    syncSite(pid, items);
+    d.innerHTML = `<section class="cpanel media" aria-labelledby="mh"><div class="crow"><h2 class="h-m" id="mh">Photos and brochure: ${esc(r.name)}</h2><button class="lk" type="button" data-close>Close</button></div>
+      <p class="mute">The first photo is the cover on cards and at the top of the page. Photos are made smaller before they upload, so they open quickly on a phone. Up to 40 photos.${r.listing_state === 'published' ? ' This listing is published, so changes show on the site straight away.' : ''}</p>
+      <div class="mup"><label class="btn mfile"><input type="file" id="mphotos" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*" multiple><span>Add photos</span></label><span class="mute">JPEG, PNG, WebP or HEIC from a phone.</span></div>
+      ${photos.length ? `<ol class="mlist">${photos.map((p, i) => `<li data-id="${p.id}">
+        <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${i ? '' : '<span class="mcov">Cover</span>'}</div>
+        <div class="mbody"><label class="inp"><span>Caption, also read out to people who cannot see the photo</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label>
+        <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < photos.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
+        : '<p class="mempty">No photos yet. Until there are, the page shows a drawing.</p>'}
+      <div class="mbro"><h3 class="h-s">Brochure</h3>
+        ${bro ? `<p><a class="lk" href="${esc(url(PDF, bro.path))}" target="_blank" rel="noopener">${esc(bro.file_name || 'Brochure.pdf')}</a> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p>` : '<p class="mute">No brochure yet.</p>'}
+        <p class="mute">One PDF, up to 20 MB. Anyone can download it from the listing page while the listing is published.</p>
+        <div class="macts"><label class="btn ghost mfile"><input type="file" id="mpdf" accept="application/pdf,.pdf"><span>${bro ? 'Replace brochure' : 'Add brochure'}</span></label>${bro ? '<button class="lk danger" type="button" data-rmb>Remove brochure</button>' : ''}</div></div>
+      <p class="done" role="status" aria-live="polite" hidden></p></section>`;
+    const m = $('.done', d), say = t => { m.hidden = false; m.textContent = t; };
+    const again = t => cMedia(d, r).then(() => t && say(t));
+    $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; });
+
+    $('#mphotos', d).addEventListener('change', async e => {
+      const files = [...e.target.files].slice(0, 40 - photos.length);
+      if (!files.length) { say('This listing already has 40 photos.'); return; }
+      let pos = photos.length ? photos[photos.length - 1].position + 1 : 0, done = 0, bad = 0;
+      for (const f of files) {
+        say(`Preparing and uploading photo ${done + bad + 1} of ${files.length}…`);
+        try {
+          const img = await decode(f), big = await encode(img, 1600), small = await encode(img, 640);
+          if (img.close) img.close();
+          const ext = big.blob.type === 'image/webp' ? 'webp' : 'jpg', base = `${pid}/${newId()}`;
+          const up = (path, x) => sb.storage.from(IMG).upload(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000', upsert: false });
+          const a = await up(`${base}.${ext}`, big); if (a.error) throw a.error;
+          const b = await up(`${base}-s.${ext}`, small); if (b.error) throw b.error;
+          const ins = await sb.from('listing_media').insert({ project_id: pid, kind: 'photo', path: `${base}.${ext}`, thumb_path: `${base}-s.${ext}`, bytes: big.blob.size, width: big.w, height: big.h, position: pos++ });
+          if (ins.error) { await sb.storage.from(IMG).remove([`${base}.${ext}`, `${base}-s.${ext}`]); throw ins.error; }
+          done++;
+        } catch (err) { bad++; say(err && err.message === 'unreadable' ? `${f.name} could not be read as a photo.` : nice(err)); }
+      }
+      again(`${done} ${done === 1 ? 'photo' : 'photos'} added.${bad ? ` ${bad} could not be added.` : ''}`);
+    });
+
+    $$('.mlist li', d).forEach((li, i) => {
+      const p = photos[i];
+      $('[data-cap]', li).addEventListener('change', async e => {
+        const { error: er } = await sb.from('listing_media').update({ caption: e.target.value.trim() || null }).eq('id', p.id);
+        say(er ? nice(er) : 'Caption saved.'); if (!er) { p.caption = e.target.value.trim() || null; syncSite(pid, items); }
+      });
+      const order = ids => rpc('reorder_listing_photos', { project: pid, ids }, m);
+      li.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const ids = photos.map(x => x.id);
+        if (b.dataset.mv) { const j = i + +b.dataset.mv; [ids[i], ids[j]] = [ids[j], ids[i]]; if (await order(ids)) again('Order saved.'); }
+        else if ('cover' in b.dataset) { ids.splice(i, 1); ids.unshift(p.id); if (await order(ids)) again('Cover changed.'); }
+        else if ('rm' in b.dataset) {
+          if (!confirm('Remove this photo from the listing?')) return;
+          const { error: er } = await sb.from('listing_media').delete().eq('id', p.id);
+          if (er) { say(nice(er)); return; }
+          await sb.storage.from(IMG).remove([p.path, p.thumb_path].filter(Boolean));
+          again('Photo removed.');
+        }
+      });
+    });
+
+    $('#mpdf', d).addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { say('The brochure has to be a PDF.'); return; }
+      if (f.size > 20971520) { say('That brochure is over 20 MB. Please make it smaller first.'); return; }
+      say('Uploading the brochure…');
+      const path = `${pid}/${newId()}.pdf`, row = { path, file_name: cleanName(f.name), bytes: f.size };
+      const up = await sb.storage.from(PDF).upload(path, f, { contentType: 'application/pdf', cacheControl: '3600', upsert: false });
+      if (up.error) { say(nice(up.error)); return; }
+      const res = bro ? await sb.from('listing_media').update(row).eq('id', bro.id) : await sb.from('listing_media').insert({ project_id: pid, kind: 'brochure', ...row });
+      if (res.error) { await sb.storage.from(PDF).remove([path]); say(nice(res.error)); return; }
+      if (bro) await sb.storage.from(PDF).remove([bro.path]);
+      again(bro ? 'Brochure replaced.' : 'Brochure added.');
+    });
+    const rmb = $('[data-rmb]', d);
+    if (rmb) rmb.addEventListener('click', async () => {
+      if (!confirm('Remove the brochure from this listing?')) return;
+      const { error: er } = await sb.from('listing_media').delete().eq('id', bro.id);
+      if (er) { say(nice(er)); return; }
+      await sb.storage.from(PDF).remove([bro.path]);
+      again('Brochure removed.');
+    });
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function cCrm(box) {
