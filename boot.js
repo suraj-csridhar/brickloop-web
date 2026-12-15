@@ -40,7 +40,9 @@
   }
 
   // Scripts appended with async=false run in order, while downloading side by side.
-  const add = src => { const s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s); };
+  // The later scripts carry the same version tag as this one, so a new release is never mixed with an old one.
+  const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
+  const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
   listings().then(() => {
     const tag = document.getElementById('blSource'); // only in the test copy
     if (tag) tag.textContent = BL.source === 'live' ? ' Listings: from the database.' : ' Listings: built-in copy (' + (BL.sourceError || 'no answer') + ').';
