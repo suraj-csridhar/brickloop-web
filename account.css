@@ -105,3 +105,13 @@ select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8
 @media (max-width:560px){.bform .two,.acform .two,.lform .two{grid-template-columns:minmax(0,1fr)}}
 .bform .sel,.acform .sel,.lform .sel{min-width:0}
 .bform select,.bform input,.bform textarea,.acform select,.acform input,.acform textarea{max-width:100%;min-width:0;box-sizing:border-box}
+/* Persona screens and the team's Today tab */
+.viewbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;padding:14px 0;margin:0 0 28px;border-bottom:1px solid var(--line);font-size:15px}
+.viewbar button.lk{font-size:15px}
+.gnote{max-width:60ch;margin:28px 0 0;padding:18px 20px;background:var(--ivory);font-size:16px}
+.glinks{display:flex;flex-wrap:wrap;gap:12px 28px}
+.ttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 28px}
+.ttile{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);background:var(--white);color:inherit;text-decoration:none;min-height:44px}
+.ttile:hover,.ttile:focus-visible{border-color:var(--black)}
+.ttile b{font-family:var(--serif);font-weight:400;font-size:2.4rem;line-height:1}
+.ttile span{font-size:14px;color:var(--mute)}
