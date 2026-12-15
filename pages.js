@@ -29,7 +29,7 @@
   const hcard = (l, i) => `<article class="card m hc rv">
     <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
     <div class="body">
-      <div class="meta"><span class="label">Sample</span><span>${esc(single[l.type])}</span></div>
+      <div class="meta">${l.sample === false ? '' : '<span class="label">Sample</span>'}<span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
@@ -53,7 +53,7 @@
   /* ================= Homes ================= */
   const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid', list: 'all' };
   // Brickloop's shortlist: four sample homes picked for a closer look. It lives here only, as a view of the Homes page.
-  const SHORT = ['p02', 'p03', 'p04', 'p05'];
+  const SHORT = ['p02', 'p03', 'p04', 'p05'].filter(id => byId(id));
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
   const stats = [['', 'Any stage'], ['launch', 'New launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
   const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
@@ -82,7 +82,7 @@
     observe(box); tray();
   }
   function homes(v) {
-    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', 'Start with our shortlist, or filter all eight by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.') + `
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', 'Start with our shortlist, or filter all ${L.length} by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.') + `
     <div class="hbar"><div class="wrap">
       <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>
@@ -396,10 +396,15 @@
   const routes = { homes, compare, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
   window.BLPages = {
     filterHomes(o) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }, o); },
+    // Other scripts (account.js) add their pages here and reuse the page parts.
+    add(name, fn) { routes[name] = fn; },
+    parts: { hero, draft, sel, cta },
     render(path, v) {
-      const [k, arg] = path.split('/');
-      const t = (routes[k] || nf)(v, arg);
+      const [k, arg, ...rest] = path.split('/');
+      const t = (routes[k] || nf)(v, arg, rest);
       observe(v); grow(); tray();
+      // Pages that load data return a promise; the title follows once it settles.
+      if (t && t.then) { t.then(x => { document.title = x + ' · Brickloop'; observe(v); }); return 'Loading'; }
       return t;
     },
   };

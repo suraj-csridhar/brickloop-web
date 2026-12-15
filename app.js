@@ -18,9 +18,15 @@
     p07: { cb: '3', cs: 'BHK homes', units: [['3 BHK', 3]] },
     p08: { cb: '3 and 4', cs: 'BHK homes', units: [['3 BHK', 3], ['4 BHK', 4]] },
   };
+  // Listings added in the console have no hand-made unit list, so one is drawn from the configuration.
+  const derive = l => {
+    const kind = l.type === 'plot' ? 'plot' : ['villa', 'rowvilla', 'villament'].includes(l.type) ? 'villa' : 'flat';
+    const n = Math.min(5, Math.max(1, +((/(\d)\s*BHK/i.exec(l.cfg || '') || [])[1] || 3)));
+    return { cb: l.cfg || 'Homes', cs: '', units: [[l.cfg || single[l.type] || 'Home', kind === 'plot' ? 0 : n, kind]] };
+  };
   const L = BL.listings.map(l => {
     const pb = /Possession (.+)/.exec(l.poss);
-    return { ...l, ...extra[l.id], pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') };
+    return { ...l, ...(extra[l.id] || derive(l)), pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') };
   });
   const byId = id => L.find(l => l.id === id);
 
@@ -52,7 +58,7 @@
   const card = (l, size = l.size, i = 0) => `<article class="card ${size} rv">
     <div class="plate ${PAL[i % 3]}">${S[l.scene]()}</div>
     <div class="body">
-      <div class="meta"><span class="label">Sample</span><span>${esc(single[l.type])}</span></div>
+      <div class="meta">${l.sample === false ? '' : '<span class="label">Sample</span>'}<span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
@@ -169,7 +175,7 @@
     <section class="ph-hero" id="p-over">
       <div class="wrap">
         <a class="back" href="#/homes">All homes</a>
-        <p class="eyebrow dk rv">Sample listing · ${esc(tn)}</p>
+        <p class="eyebrow dk rv">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
         <h1 class="h-hero rv d1">${esc(l.name).replace(/^(\S+)/, '<em>$1</em>')}.</h1>
         <p class="lede rv d2">${esc(l.loc)}, ${esc(l.mm)}. By ${esc(l.dev)}.</p>
         <div class="links rv d3"><button class="lk" data-to="p-homes">See the homes</button><button class="lk" data-to="p-assess">Read the assessment</button></div>
@@ -273,12 +279,13 @@
       subs.forEach(id => so.observe($('#' + id)));
     }
     observe(v);
+    window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
   }
 
   /* ---------- Router: #home/p01 opens a property; any other hash is a place on the homepage ---------- */
   let current = '';
   function route() {
-    const m = /^#home\/(p\d+)$/.exec(location.hash), l = m && byId(m[1]);
+    const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
     const pg = location.hash.startsWith('#/') && window.BLPages;
     $$('#mainnav a').forEach(a => a.classList.toggle('on', !!pg && location.hash.startsWith(a.getAttribute('href').split('/').slice(0, 2).join('/'))));
@@ -290,7 +297,7 @@
       page.hidden = true;
       if (current !== l.id) { renderProp(l); current = l.id; }
       home.hidden = true; prop.hidden = false;
-      document.title = `${l.name}, sample listing · Brickloop prototype`;
+      document.title = `${l.name}${l.sample === false ? '' : ', sample listing'} · Brickloop`;
       scrollTo(0, 0);
     } else {
       const wasProp = !prop.hidden || !page.hidden;

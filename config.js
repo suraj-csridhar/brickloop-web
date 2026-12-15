@@ -1,0 +1,7 @@
+/* Public settings for the Brickloop app. The publishable key is meant for browsers:
+   every table is protected by row-level security in the database. Never put a secret key here. */
+window.BL_CONFIG = {
+  url: 'https://ddgjrgcjdhcnwpkpmsrf.supabase.co',
+  key: 'sb_publishable_UddyWrE_C6XGgHKXPYL4jw_XukaX1mk',
+  consentVersion: 'draft-1',
+};
