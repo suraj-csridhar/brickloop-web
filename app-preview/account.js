@@ -148,7 +148,7 @@
       links: [['#/about', 'About Brickloop'], ['#/contact', 'Speak to an advisor']] },
     team: { t: 'Brickloop team', who: 'Advisors, listings staff and admins.', n: [13, 14, 15], team: true },
   };
-  const VKEY = 'bl-view';
+  const VKEY = (window.BL_CONFIG && window.BL_CONFIG.viewKey) || 'bl-view';
   const getView = () => { try { return localStorage.getItem(VKEY) || ''; } catch (e) { return ''; } };
   const setView = g => { try { g ? localStorage.setItem(VKEY, g) : localStorage.removeItem(VKEY); } catch (e) { /* the screen still works without it */ } };
   // A chosen view wins; otherwise the team role, then the kind of the latest request, decides.
