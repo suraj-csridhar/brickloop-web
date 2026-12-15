@@ -10,6 +10,6 @@
   BL.source = 'demo';
   if (!location.hash) history.replaceState(null, '', '#/for');
   try { localStorage.setItem('bl-view-walkthrough', 'buyers'); } catch (e) { /* fine without it */ }
-  const add = src => { const s = document.createElement('script'); s.src = src + '?v=2'; s.async = false; document.body.appendChild(s); };
+  const add = src => { const s = document.createElement('script'); s.src = src + '?v=3'; s.async = false; document.body.appendChild(s); };
   ['app.js', 'pages.js', 'demo-db.js', 'account.js', 'demo-tour.js'].forEach(add);
 })();

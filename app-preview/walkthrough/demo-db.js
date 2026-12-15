@@ -214,7 +214,12 @@
     auth: {
       getSession: async () => ({ data: { session } }),
       onAuthStateChange: f => { listeners.add(f); return { data: { subscription: { unsubscribe: () => listeners.delete(f) } } }; },
-      signInWithOtp: async () => { await new Promise(r => setTimeout(r, 400)); return { error: null }; },
+      // As if the person opened the emailed link a moment later
+      signInWithOtp: async ({ email }) => {
+        await new Promise(r => setTimeout(r, 400));
+        setTimeout(() => { session = { user: { id: lastUser, email } }; tell('SIGNED_IN'); }, 2500);
+        return { error: null };
+      },
       verifyOtp: async ({ email, token }) => {
         await new Promise(r => setTimeout(r, 300));
         if (!/^\d{6}$/.test(token)) return { data: {}, error: { message: 'invalid otp' } };
