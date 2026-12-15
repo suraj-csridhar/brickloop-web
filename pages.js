@@ -47,8 +47,8 @@
     <div class="act"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
-  const cta = (t = 'Want a second pair of eyes on a home?') => `<section class="pstrip"><div class="wrap"><p>${t}</p>
-      <div class="links"><a class="lk" href="#/contact">Speak to an advisor</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
+  const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
+      <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
 
   /* ================= Homes ================= */
   const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid', list: 'all' };
@@ -78,7 +78,7 @@
     $('#hshort').hidden = H.list !== 'short';
     $('#hcount').textContent = `${list.length} sample ${list.length === 1 ? 'home' : 'homes'}`;
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
-    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No sample homes match these filters. <button class="lk" data-hreset>Clear filters</button></p>`;
+    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No sample homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
     observe(box); tray();
   }
   function homes(v) {
@@ -96,7 +96,7 @@
       </div>
       <p class="hcount"><span id="hcount"></span> · Prices are indicative sample figures.</p>
     </div></div>
-    <section class="sec hsec"><div class="wrap"><h2 class="sr">Sample homes</h2><div id="hres"></div></div></section>` + cta();
+    <section class="sec hsec"><div class="wrap"><h2 class="sr">Sample homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
     ['hmm', 'hband', 'hstat', 'hsort'].forEach(id => $('#' + id).addEventListener('change', e => { H[{ hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' }[id]] = e.target.value; drawHomes(); }));
     drawHomes();
     return 'All homes';
@@ -120,10 +120,10 @@
       <div class="ctable" style="--n:${ls.length}">
         <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc">${U.pic(l, PAL[i % 3])}<h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
-        <div class="cr sub same"><span>Brickloop assessment</span>${ls.map(() => '<b class="pend">Pending</b>').join('')}</div>
-        ${checks.map(c => `<div class="cr same"><span>${c}</span>${ls.map(() => '<b><i class="tbc">Pending</i></b>').join('')}</div>`).join('')}
+        <div class="cr sub same"><span>Brickloop assessment <small>${checks.length} checks, from title to flooding</small></span>${ls.map(() => '<b class="pend">Pending</b>').join('')}</div>
       </div>
-      <p class="fine dk">Assessments appear only after a real review. Until then every check reads Pending.</p>` : ''}
+      <p class="fine dk">Assessments appear only after a real review. <a class="lk" href="#/how-we-assess">What we check</a></p>
+      ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
     </div></section>` + cta();
     const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
     return 'Compare homes';
@@ -160,15 +160,14 @@
       <p class="eyebrow dk">${esc(z.areas)}</p><h2 class="h-l">${esc(z.id.replace(' Bengaluru', ''))}. <em>${esc(z.t)}</em></h2>
       <p class="zd">${esc(z.d)}</p>
       <h3 class="zq">What we check here</h3><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
-      <p class="zh">${hs.length ? `${hs.length} sample ${hs.length === 1 ? 'home' : 'homes'}: ${hs.map(l => `<a href="#home/${l.id}">${esc(l.name)}</a>`).join(', ')}` : 'No sample homes here yet.'}</p>`;
+      <p class="zh">${hs.length ? `${hs.length} sample ${hs.length === 1 ? 'home' : 'homes'}: ${hs.map(l => `<a class="lk" href="#home/${l.id}">${esc(l.name)}</a>`).join(', ')}` : 'No sample homes here yet.'}</p>
+      <button class="btn" data-lead="shortlist" data-area="${esc(z.id)}" data-title="${esc('A shortlist in ' + z.id)}">Get a shortlist here</button>`;
   }
   function hoods(v) {
     v.innerHTML = hero('Neighbourhoods', 'Five Bengalurus. <em>One city.</em>', 'Every part of the city asks different questions. Pick a zone to see what we check there.') + `
     <section class="sec zsec"><div class="wrap"><div class="zgrid">
       <div class="zmap rv">${zoneMap()}</div><div class="zpanel rv d1" id="zpanel" aria-live="polite"></div>
-    </div>${draft('Area notes are general descriptions for Brickloop to review. No figures are shown until they are checked.')}</div></section>
-    <section class="sec dark"><div class="wrap"><div class="center"><p class="eyebrow rv">Before you pick an area</p><h2 class="h-xl rv d1">Drive the commute <em>before you buy.</em></h2></div>
-      <div class="three">${[['01', 'Drive it at 9 am', 'On a weekday, from the gate to your office. Then drive it back at 7 pm.'], ['02', 'Visit after rain', 'Low roads and blocked drains show themselves within an hour of a heavy shower.'], ['03', 'Ask the neighbours', 'The people who already live there know about water, power cuts and noise.']].map(([n, t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">${n}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></div></section>` + cta('Not sure which area fits? Tell us where you work and study.');
+    </div>${draft('Area notes are general descriptions for Brickloop to review. No figures are shown until they are checked.')}</div></section>` + cta('Not sure which area fits? Tell us where you work and study.');
     $('.zmap').addEventListener('click', e => { const p = e.target.closest('[data-z]'); if (p) { zone = Z.find(z => z.k === p.dataset.z).id; drawZone(); } });
     $('.zmap').addEventListener('keydown', e => { const p = e.target.closest('[data-z]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zone = Z.find(z => z.k === p.dataset.z).id; drawZone(); } });
     drawZone();
@@ -223,7 +222,7 @@
         <h2 class="h-xl">${open.length ? `${open.length} ${open.length === 1 ? 'thing' : 'things'} to settle <em>before you say yes.</em>` : 'You have asked <em>the hard questions.</em>'}</h2>
         <p class="lede">This is a list for you, not a score for any property.</p>
         ${ch.map(c => { const xs = open.filter(x => x.q[0] === c); return xs.length ? `<div class="ytg"><h3>${c}</h3><ul>${xs.map(x => `<li><span class="chip ${x.a === 'no' ? 'no' : 'ns'}">${x.a === 'no' ? 'No' : 'Not sure'}</span><div><b>${esc(x.q[1])}</b><p>${esc(x.q[2])}</p></div></li>`).join('')}</ul></div>` : ''; }).join('')}
-        <div class="links"><a class="lk" href="#/contact">Talk it through with an advisor</a><button class="lk" data-ytprint>Print this list</button><button class="lk" data-ytagain>Start again</button></div></div>`;
+        <div class="links">${open.length ? `<button class="btn" data-lead="second_opinion" data-open="${esc(open.map(x => x.q[1].replace(/\?$/, '')).join('; ').slice(0, 200))}" data-title="Go through my list with an advisor">Go through it with an advisor</button>` : '<button class="btn" data-lead="shortlist">Get a shortlist</button>'}<button class="lk" data-ytprint>Print this list</button><button class="lk" data-ytagain>Start again</button></div></div>`;
       return;
     }
     const [c, q, tip] = YT[yt.i];
@@ -239,7 +238,7 @@
   function yes(v) {
     yt = { i: 0, a: [] };
     v.innerHTML = `<section class="yt dark"><div class="wrap">
-      <div class="ythead"><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve questions <em>before yes.</em></h1><p class="lede">Answer honestly. You get a list of what to settle, nothing else. Nothing you answer leaves this page.</p></div>
+      <div class="ythead"><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve questions <em>before yes.</em></h1><p class="lede">Answer honestly. You get a list of what to settle, nothing else. Your answers stay on this page unless you choose to send them to an advisor.</p></div>
       <div id="yt" aria-live="polite"></div></div></section>` + cta('Stuck on one of the twelve? An advisor can work through it with you.');
     drawYes();
     return 'The Yes Test';
@@ -279,7 +278,7 @@
       <div class="tcout dark rv d1" id="tcout" aria-live="polite"></div>
     </div>
     <p class="draftnote"><span>To verify</span>Starting values are for illustration only. Brickloop to confirm current GST, stamp duty and registration rates in Karnataka before launch. This is arithmetic, not advice.</p>
-    </div></section>` + cta('Have a real quote? Send it, and we will list every charge in it.');
+    </div></section>` + cta('Have a real quote? We will list every charge in it.', { intent: 'second_opinion', button: 'Check my quote', title: 'Check the charges in my quote', msg: 'Please check the charges in a quote I have.' });
     $('.tcin').addEventListener('input', drawCost);
     drawCost();
     return 'The true cost';
@@ -327,7 +326,7 @@
         <div class="abody">${ART[slug].map(([k, t], j) => k === 'h' ? `<h2>${esc(t)}</h2>` : k === 'q' ? `<blockquote>${esc(t)}</blockquote>` : `<p${j === 0 ? ' class="dropcap"' : ''}>${esc(t)}</p>`).join('')}
         ${draft('Article written for this prototype. Brickloop to review the wording and facts before publishing.')}</div>
       </article>
-      ${nx ? `<section class="sec ivory"><div class="wrap"><a class="tool nextread rv" href="#/journal/${nx.s}"><span class="eyebrow dk">Next read</span><h3>${esc(nx.t)}</h3><p>${esc(nx.d)}</p><span class="lk">Read</span></a></div></section>` : ''}`;
+      ${nx ? `<section class="sec ivory"><div class="wrap"><a class="tool nextread rv" href="#/journal/${nx.s}"><span class="eyebrow dk">Next read</span><h3>${esc(nx.t)}</h3><p>${esc(nx.d)}</p><span class="lk">Read</span></a></div></section>` : ''}` + cta('Reading a brochure right now? Send it to us before you sign.', { intent: 'second_opinion', button: 'Get a second opinion' });
       const bar = $('#rprog'), art = $('.art');
       const upd = () => { if (!bar.isConnected) return removeEventListener('scroll', upd); const r = art.getBoundingClientRect(); bar.style.transform = `scaleX(${Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))).toFixed(3)})`; };
       addEventListener('scroll', upd, { passive: true }); upd();
@@ -338,9 +337,9 @@
     <section class="sec jsec"><div class="wrap">
       <a class="jfeat rv" href="#/journal/${f.s}"><div class="plate ${f.pal}">${S.wide('apartment', 1600, 760)}</div>
         <div class="jt"><span class="eyebrow dk">${f.k} · ${f.m} min read</span><h2 class="h-l">${esc(f.t)}</h2><p>${esc(f.d)}</p><span class="lk">Read</span></div></a>
-      <div class="jgrid">${rest.map((a, i) => { const live = !!ART[a.s]; return `<${live ? `a href="#/journal/${a.s}"` : 'div'} class="jc rv d${i % 3} ${live ? '' : 'planned'}"><div class="plate ${a.pal}">${S[a.scene]()}</div>
-        <span class="eyebrow dk">${a.k} · ${live ? a.m + ' min read' : 'Planned'}</span><h3>${esc(a.t)}</h3><p>${esc(a.d)}</p>${live ? '<span class="lk">Read</span>' : '<span class="soon">Draft planned</span>'}</${live ? 'a' : 'div'}>`; }).join('')}</div>
-      ${draft('Two articles are written for review. The rest are planned topics.')}
+      <div class="jgrid">${rest.filter(a => ART[a.s]).map((a, i) => `<a href="#/journal/${a.s}" class="jc rv d${i % 3}"><div class="plate ${a.pal}">${S[a.scene]()}</div>
+        <span class="eyebrow dk">${a.k} · ${a.m} min read</span><h3>${esc(a.t)}</h3><p>${esc(a.d)}</p><span class="lk">Read</span></a>`).join('')}</div>
+      ${draft('Both articles are written for Brickloop to review.')}
     </div></section>` + cta();
     return 'Journal';
   }
@@ -356,9 +355,6 @@
     <section class="sec"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Our promises</p><h2 class="h-xl rv d1">What you can <em>hold us to.</em></h2></div>
       <div class="three">${[['No pressure', 'No countdown timers, no “last few units” lines, no pop-ups.'], ['Labels on everything', 'Every finding says whether we checked it, were told it, or estimated it.'], ['Reasons in writing', 'When we say proceed, hold or decline, you get the reasons on paper.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
-    <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">The advisors</p><h2 class="h-xl rv d1">People, <em>not a call centre.</em></h2></div>
-      <div class="team">${[1, 2, 3].map(i => `<div class="tm rv d${i}"><div class="av" aria-hidden="true"><span>${'ABC'[i - 1]}</span></div><h3><span class="ph">[Advisor name to be added]</span></h3><p><span class="ph">[Role and areas covered]</span></p></div>`).join('')}</div>
-      <p class="fine dk center">Photographs and names appear once Brickloop approves them. Customer stories stay hidden until approved testimonials exist.</p></div></section>
     <section class="sec"><div class="wrap"><div class="facts">${[['Company', '[Registered company details to be verified]'], ['K-RERA', '[Agent registration number to be added]'], ['Office', '[Office address to be verified]'], ['Contact', '+91 63628 80197 · brickloopadvisors@gmail.com']].map(([k, d]) => `<div><span>${k}</span><b>${d.startsWith('[') ? `<span class="ph">${d}</span>` : d}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
@@ -367,19 +363,10 @@
   function contact(v) {
     v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.') + `
     <section class="sec ctsec"><div class="wrap"><div class="ctgrid">
-      <form class="form cform rv" data-form novalidate>
-        <div class="two"><label class="inp"><span>Your name</span><input name="name" autocomplete="name" required></label>
-        <label class="inp"><span>Mobile number</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ ]{10,15}"></label></div>
-        <fieldset class="chips"><legend>Looking for</legend>${['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'].map(t => `<label><input type="checkbox" name="kind" value="${t}"><span>${t}</span></label>`).join('')}</fieldset>
-        <div class="two">${sel('cbud', 'Budget', bands.map(([k, t]) => [k, k ? t : 'Not decided']), '')}${sel('carea', 'Area', [['', 'Anywhere in Bengaluru'], ...window.BL.markets.map(m => [m, m])], '')}</div>
-        ${sel('cwhen', 'When', [['', 'Just exploring'], ['3', 'Within 3 months'], ['6', 'Within 6 months'], ['12', 'Within a year']], '')}
-        <label class="inp ta"><span>Anything we should know</span><textarea name="note" rows="4"></textarea></label>
-        <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may call or message me about my enquiry. <span class="ph">[Consent wording to be approved]</span></span></label>
-        <button class="btn" type="submit">Request a call back</button>
-        <p class="done" role="status" hidden></p>
-      </form>
+      <div class="cform rv">${window.BLLead ? window.BLLead.form('callback', { full: true, title: false, lede: false, alt: false, page: 'contact' }) : ''}</div>
       <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
         <div class="cblock"><span class="eyebrow dk">Call</span><a href="tel:+916362880197">+91 63628 80197</a></div>
+        <div class="cblock"><span class="eyebrow dk">WhatsApp</span><a href="https://wa.me/916362880197" target="_blank" rel="noopener">Message us on WhatsApp</a></div>
         <div class="cblock"><span class="eyebrow dk">Email</span><a href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></div>
         <div class="cblock"><span class="eyebrow dk">Office</span><span class="ph">[Office address to be verified]</span></div>
         <h3>What happens next</h3>

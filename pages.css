@@ -506,3 +506,15 @@ footer h2.fh{color:var(--white);font:600 13px/1.3 var(--sans);letter-spacing:0;m
   .hero .frame{min-height:300px}
   .hero .frame img{object-position:50% 18%}
 }
+
+/* Enquiry steps on the other pages */
+.pstrip .links{align-items:center;gap:14px 26px}
+.pstrip .links .lk{min-height:44px}
+.cr.sub small{display:block;font-size:13px;font-weight:400;color:var(--mute);letter-spacing:0;text-transform:none;margin-top:4px}
+.cmpgo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px;margin-top:36px;padding:24px;background:var(--ivory)}
+.cmpgo p{margin:0;font-size:var(--t-s)}
+.zpanel .btn{margin-top:18px}
+.zpanel .zh a{display:inline-flex;min-height:32px;align-items:center}
+.ytres .links .btn{min-height:52px}
+.cform .form.lead{max-width:none;margin:0}
+@media (max-width:560px){.pstrip .links .btn,.cmpgo .btn,.zpanel .btn,.acta .btn,.pcta .btn{width:100%}}

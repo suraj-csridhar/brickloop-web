@@ -6,6 +6,7 @@
 <meta name="claude:search" content="Brickloop website prototype: Apple-style full site for Bengaluru homes with sample listings, neighbourhoods, assessment method, Yes Test, true cost tool and journal">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css?v=20261215h">
 <link rel="stylesheet" href="site.css?v=20261215h">
@@ -29,7 +30,7 @@
       <a href="#/journal">Journal</a>
       <a href="#/about">About</a>
     </nav>
-    <a class="cta lk" href="#/contact">Speak to an advisor</a>
+    <a class="cta lk" href="#/contact" data-lead="callback">Get a call back</a>
   </div>
 </header>
 
@@ -37,10 +38,10 @@
   <!-- 01 Masthead -->
   <section class="hero" id="top">
     <div class="wrap">
-      <p class="eyebrow rv">Brickloop Advisors · Bengaluru</p>
+      <p class="eyebrow dk rv">Brickloop Advisors · Bengaluru</p>
       <h1 class="h-hero rv d1"><span>Not every property</span><span>deserves your <em>YES.</em></span></h1>
       <p class="lede rv d2">Clear, careful advice on Bengaluru homes, so the one you say yes to has earned it.</p>
-      <div class="links rv d3"><a class="lk" href="#/homes">Explore homes</a><a class="lk" href="#/contact">Speak to an advisor</a></div>
+      <div class="pcta rv d3"><a class="btn" href="#/homes">Explore homes</a><a class="lk" href="#/contact" data-lead="shortlist">Get a shortlist</a></div>
     </div>
     <div class="stage"><div class="frame gold" data-grow id="heroPlate"><img class="dawn" data-src="img/hero/morning-1600.webp" data-srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async"><img class="gold" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async" fetchpriority="high"><img class="dusk" data-src="img/hero/night-1600.webp" data-srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async"><div class="tod" id="tod" role="group" aria-label="Time of day"><button data-tod="dawn" aria-pressed="false">Morning</button><button data-tod="gold" aria-pressed="true">Golden hour</button><button data-tod="dusk" aria-pressed="false">Night</button></div></div></div>
   </section>
@@ -49,7 +50,7 @@
   <section class="sec find" id="discover">
     <div class="wrap center">
       <h2 class="h-xl rv">Find your place <br>in <em>Bengaluru.</em></h2>
-      <p class="lede rv d1">Search by project, developer, location or micro-market.</p>
+      <p class="lede rv d1">Search by project, developer, locality or area.</p>
       <div class="box rv d2">
         <label class="sr" for="q">Search homes</label>
         <div class="field">
@@ -57,13 +58,6 @@
           <input id="q" type="search" autocomplete="off" placeholder="Try Hebbal, a developer or a project" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         </div>
         <div class="sugg" id="sugg" role="listbox" hidden></div>
-        <div class="scopes" role="group" aria-label="Search in">
-          <button aria-pressed="true" data-scope="all">All</button>
-          <button aria-pressed="false" data-scope="Projects">Projects</button>
-          <button aria-pressed="false" data-scope="Developers">Developers</button>
-          <button aria-pressed="false" data-scope="Locations">Locations</button>
-          <button aria-pressed="false" data-scope="Micro-markets">Micro-markets</button>
-        </div>
       </div>
     </div>
     <div class="wrap">
@@ -71,7 +65,7 @@
         <h3 class="h-m rv">Every kind of home. <em class="mute">Seven ways in.</em></h3>
         <div class="arrows"><button data-rail="-1" aria-label="Previous">‹</button><button data-rail="1" aria-label="Next">›</button></div>
       </div>
-      <div class="rail" id="rail" tabindex="0" aria-label="Property types"></div>
+      <div class="rail" id="rail" tabindex="0" role="region" aria-label="Property types"></div>
     </div>
   </section>
 
@@ -85,21 +79,6 @@
         <div class="links rv d3"><a class="lk" href="#/how-we-assess">See how we assess, in full</a></div>
       </div>
       <div class="qcards" id="steps"></div>
-    </div>
-  </section>
-
-  <!-- 05 Beyond the brochure -->
-  <section class="sec dark" id="brochure">
-    <div class="wrap">
-      <div class="center">
-        <p class="eyebrow rv">Beyond the brochure</p>
-        <h2 class="h-xl rv d1">The brochure talks. <br><em>We ask.</em></h2>
-      </div>
-      <div class="vs rv" id="vs">
-        <div class="cap"><span>The brochure says</span><span>We ask</span></div>
-      </div>
-      <p class="fine" style="padding-bottom:0">These brochure lines are generic examples, not quotes from any developer.</p>
-      <div class="links rv" style="margin-top:40px"><a class="lk" href="#/journal/read-a-brochure">Read all seven in the brochure guide</a></div>
     </div>
   </section>
 
@@ -117,22 +96,13 @@
   <!-- 06 Customer stories: hidden until approved testimonials exist -->
   <section id="stories" hidden aria-hidden="true"></section>
 
-  <!-- 07 Still deciding -->
+  <!-- 07 Shortlist: the homepage's one enquiry form -->
   <section class="sec ivory" id="advisor">
     <div class="wrap center">
-      <p class="note rv" style="margin-bottom:36px">Customer stories sit here once approved testimonials exist. Until then the section stays hidden on the live site.</p>
-      <h2 class="h-xl rv">Still <em>deciding?</em></h2>
-      <p class="lede rv d1">Get a second opinion before making one of life's biggest property decisions.</p>
-      <form class="form rv d2" data-form novalidate>
-        <div class="two">
-          <label class="inp"><span>Your name</span><input name="name" autocomplete="name" required></label>
-          <label class="inp"><span>Mobile number</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ ]{10,15}"></label>
-        </div>
-        <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may call or message me about my enquiry. <span class="ph">[Consent wording to be approved]</span></span></label>
-        <button class="btn" type="submit">Speak to an Advisor</button>
-        <p class="done" role="status" hidden></p>
-      </form>
-      <p class="alt">Or call <a class="lk" href="tel:+916362880197">+91 63628 80197</a></p>
+      <p class="eyebrow dk rv">Not sure where to start?</p>
+      <h2 class="h-xl rv d1">Get a <em>shortlist.</em></h2>
+      <p class="lede rv d2">Tell us your budget and area. An advisor sends homes that fit, with what we know about each and what we do not yet.</p>
+      <div id="homeLead"></div>
     </div>
   </section>
 </main>
@@ -147,7 +117,7 @@
     <div class="cols">
       <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
       <div><h2 class="fh">Neighbourhoods</h2><ul id="fMarkets"></ul></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li></ul></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></li><li><span class="ph">[Office address to be verified]</span></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop Advisors. <span class="ph">[Registered company details to be verified]</span></span><span>K-RERA registration <span class="ph">[to be added]</span> · Privacy <span class="ph">[policy to be written]</span></span></div>

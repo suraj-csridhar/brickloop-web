@@ -23,7 +23,7 @@
   };
 
   async function listings() {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
     try {
       // The public key goes in the address, so the browser makes a plain request with no preflight.
       const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`,
@@ -43,9 +43,22 @@
   // The later scripts carry the same version tag as this one, so a new release is never mixed with an old one.
   const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
   const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
+  // The site's own scripts download while the listings load, so nothing waits twice.
+  const FIRST = ['lead.js', 'app.js', 'pages.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js'];
+  FIRST.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src + ver; document.head.appendChild(l); });
+  // Accounts (about 240 KB) load once the page is showing, unless this visit needs them straight away:
+  // an account page or the return from a sign-in link. A property page gets Save and interest forms when they arrive.
+  const h = location.hash, now = /^#\/(account|console|brief|for|work-with-us)/.test(h) || /access_token|error_code|error=/.test(h);
+  const later = () => LATER.forEach(add);
   listings().then(() => {
     const tag = document.getElementById('blSource'); // only in the test copy
     if (tag) tag.textContent = BL.source === 'live' ? ' Listings: from the database.' : ' Listings: built-in copy (' + (BL.sourceError || 'no answer') + ').';
     return 0;
-  }).then(() => ['app.js', 'pages.js', 'vendor/supabase-2.120.0.js', 'account.js'].forEach(add));
+  }).then(() => {
+    FIRST.forEach(add);
+    if (now) return later();
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
+    const go = () => idle(later, { timeout: 2500 });
+    document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true });
+  });
 })();

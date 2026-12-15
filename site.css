@@ -451,3 +451,75 @@ html.lbopen{overflow:hidden}
 .lbox .lbp,.lbox .lbq{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;background:#0b0b0b;color:#fff;border:0;border-radius:0;font-size:34px;line-height:1;cursor:pointer}
 .lbox .lbp{left:0}.lbox .lbq{right:0}
 .lbox button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+
+/* ---------- Enquiries: inline forms, the sheet and the quick contact bar ---------- */
+:focus-visible{outline:3px solid #7D5F26;outline-offset:3px}
+.dark :focus-visible,footer :focus-visible,.proto :focus-visible,.lbox :focus-visible,.tray :focus-visible{outline-color:var(--hi)}
+.form.lead{text-align:left}
+.form.lead .lh{font-size:var(--t-m);line-height:1.14;font-weight:600;letter-spacing:-.025em;margin:0 0 8px}
+.form.lead .lp{color:var(--mute);margin:0 0 18px;font-size:16px;line-height:1.45}
+.form.lead .two{margin-bottom:12px}
+.form.lead .fld{display:flex;flex-direction:column}
+.form.lead .hint{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.form.lead .err{margin:6px 0 0;font-size:14px;font-weight:500;color:#A1251B}
+.form.lead .err:empty{display:none}
+.form.lead [aria-invalid="true"]{color:#A1251B}
+.inp:has([aria-invalid="true"]){border-color:#A1251B;border-width:2px}
+.inp input{min-height:30px;width:100%}
+.inp span i,.chips legend i,.sel span i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--mute);font-family:var(--sans);font-weight:400}
+.form.lead .chips{margin:14px 0 4px}
+.form.lead .chips span{min-height:44px;display:inline-flex;align-items:center}
+.form.lead .chips input:focus-visible + span{outline:3px solid #7D5F26;outline-offset:2px}
+.form.lead .sel{margin:0}
+.form.lead .sel select{min-height:48px;width:100%}
+.form.lead .consent{margin:18px 0 4px}
+.form.lead .consent + .err{margin:0 0 8px 32px}
+.form.lead .btn{margin-top:14px}
+.form.lead .done{margin-top:12px}
+.done:empty{display:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.lalt{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:center;margin:18px 0 0;font-size:15px;color:var(--mute)}
+.lalt .lk{min-height:44px}
+.lok{max-width:620px;margin:32px auto 0;text-align:left;background:var(--white);border-left:3px solid var(--gold);padding:22px 24px}
+.lok h3{font-size:var(--t-m);line-height:1.14;font-weight:600;letter-spacing:-.025em;margin:0 0 8px}
+.lok h3:focus{outline:none}
+.lok p{margin:0}
+.lok .lalt{justify-content:flex-start}
+.dark .lok{background:#141414;color:#fff}
+.dark .form.lead .lp,.dark .lalt{color:#b8b8b8}
+
+/* The sheet: bottom sheet on phones, a panel on larger screens */
+html.lsopen{overflow:hidden}
+.lsheet{border:0;border-radius:0;padding:0;margin:auto;width:min(640px,100vw);max-height:92vh;max-height:92dvh;background:var(--ivory);color:var(--black);overflow:auto;overscroll-behavior:contain}
+.lsheet::backdrop{background:rgba(11,11,11,.6)}
+.lshead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--ivory);padding:14px 22px;border-bottom:1px solid var(--line)}
+.lshead h2{font-size:clamp(1.25rem,1rem + .8vw,1.6rem);line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0}
+.lsx{min-height:44px;min-width:64px;padding:0 14px;background:var(--black);color:#fff;border:0;font-weight:500;cursor:pointer}
+.lsbody{padding:6px 22px 24px}
+.lsbody .form.lead{margin-top:12px}
+.lsbody .lok{margin:18px 0 0}
+@media (max-width:640px){.lsheet{margin:auto 0 0;width:100vw;max-width:100vw}}
+
+/* Calls to action on the property page and elsewhere */
+.pcta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 28px;margin-top:28px;font-size:var(--t-s)}
+.pcta .btn{min-height:52px;padding:0 30px;font-size:17px}
+.pcta .lk{min-height:44px}
+.lnav .btn{min-height:40px}
+.acta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line-d)}
+.acta p{margin:0;font-size:var(--t-s);color:#e8e8e8}
+.unitcta p{color:var(--mute);margin:12px 0 22px;max-width:40ch}
+.commute p{color:var(--mute);max-width:42ch}
+
+/* Quick contact bar: phones only */
+.abar{display:none}
+@media (max-width:760px){
+  .abar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:1fr 1fr 1.5fr;background:var(--white);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .abar[hidden]{display:none}
+  .abar .ab{display:flex;align-items:center;justify-content:center;min-height:56px;font-size:15px;font-weight:600;border:0;background:none;color:var(--black);cursor:pointer;border-right:1px solid var(--line)}
+  .abar .go{background:var(--black);color:#fff;border-right:0}
+  body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  body:has(#cmpTray:not([hidden])) .abar{display:none}
+}
+@media print{.abar,.lsheet{display:none!important}}
+@media (max-width:760px){.lnav .go{display:none}}
+.find input::placeholder{color:#6b6b6b}

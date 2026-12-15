@@ -136,7 +136,8 @@
       { k: 'referral_type', t: 'Referral', type: 'select', req: 1, opts: [['A home buyer', 'A home buyer'], ['A seller', 'A seller'], ['Land', 'Land'], ['Commercial space', 'Commercial space']] },
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
-  const KIND_NAME = k => (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
+  const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Shortlist', second_opinion: 'Second opinion' };
+  const KIND_NAME = (k, pl) => (pl && INTENT_NAME[pl.intent]) || (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
 
   /* ================= Persona groups: one screen each, with only what that group needs ================= */
   // n: the persona numbers from the Brickloop app plan. Persona 12 (research readers) needs no account: the Journal serves them.
@@ -270,40 +271,10 @@
   const phoneOk = p => /^\+?[0-9 ]{10,16}$/.test(p);
   const doneMsg = ref => `Sent. Your reference is <b>${esc(ref)}</b>. An advisor will be in touch, and you can follow it in <a class="lk" href="#/account">your account</a>.`;
 
-  // The quick forms already on the site (homepage, property page, contact page)
-  document.addEventListener('submit', async e => {
-    const fm = e.target.closest('[data-form]'); if (!fm) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (fm.dataset.busy) return;
-    const done = $('.done', fm), say = t => { done.hidden = false; done.innerHTML = t; };
-    const f = n => fm.elements[n];
-    const name = f('name').value.trim(), phone = f('mobile').value.trim();
-    if (!name) { say('Please add your name.'); f('name').focus(); return; }
-    if (!phoneOk(phone)) { say('Please enter a 10-digit mobile number.'); f('mobile').focus(); return; }
-    if (!f('consent').checked) { say('Please tick the consent box to continue.'); f('consent').focus(); return; }
-    let gbox = $('.gatebox', fm);
-    if (!gbox) { gbox = document.createElement('div'); gbox.className = 'gatebox'; done.before(gbox); }
-    done.hidden = true;
-    await gate(gbox, 'One step to send it: confirm your email. We email you a code. No password.');
-    const kinds = $$('input[name="kind"]:checked', fm).map(x => x.value);
-    const pick = id => { const s = $('#' + id, fm); return s && s.value ? s.options[s.selectedIndex].text : ''; };
-    const payload = { message: (f('note') && f('note').value.trim()) || 'Please call me back.' };
-    if (kinds.length) payload.looking_for = kinds;
-    [['cbud', 'budget'], ['carea', 'area'], ['cwhen', 'timeline']].forEach(([id, k]) => { const v = pick(id); if (v) payload[k] = v; });
-    fm.dataset.busy = '1'; say('Sending…');
-    try {
-      const ref = await sendBrief({ kind: 'general_enquiry', project: fm.dataset.project, payload, channel: 'phone', name, phone });
-      say(doneMsg(ref)); fm.reset();
-    } catch (err) { say(esc(nice(err))); }
-    delete fm.dataset.busy;
-  }, true);
+  // Quick enquiries (site visit, call back, price sheet, shortlist) need no account: lead.js sends them.
 
   /* ================= Property page: save, and register an EOI ================= */
   window.BLHooks.prop = (l, v) => {
-    const askForm = $('#p-ask form', v);
-    if (l.live && l.enquiries === false && askForm) {
-      askForm.outerHTML = `<p class="lede">This home is not taking enquiries right now. <a class="lk" href="#/contact">Speak to an advisor</a> about similar homes.</p>`;
-    } else if (askForm) askForm.dataset.project = l.id;
     if (!l.live) return;
     const bar = $('.lnav .in', v);
     bar.insertAdjacentHTML('beforeend', `<button class="lk save" data-save="${esc(l.id)}" aria-pressed="false">Save</button>`);
@@ -405,7 +376,7 @@
     <section class="sec acsec"><div class="wrap">${strip}</div><div class="wrap acgrid">
       <div class="acmain">
         <h2 class="h-m">Your requests</h2>
-        ${(br.data || []).length ? `<ul class="reqs">${br.data.map(b => item(b, 'brief_id', KIND_NAME(b.kind), 'brief')).join('')}</ul>` : `<p class="mute">No requests yet.</p>`}
+        ${(br.data || []).length ? `<ul class="reqs">${br.data.map(b => item(b, 'brief_id', KIND_NAME(b.kind, b.payload), 'brief')).join('')}</ul>` : `<p class="mute">No requests yet.</p>`}
         <p><a class="lk" href="#/work-with-us">Start a new request</a></p>
         ${(eo.data || []).length ? `<h2 class="h-m">Your EOIs</h2><ul class="reqs">${eo.data.map(x => item(x, 'eoi_id', 'EOI: ' + pname(x.project_id), 'eoi')).join('')}</ul>` : ''}
         ${showSaved ? `<h2 class="h-m">Saved homes</h2>
@@ -552,7 +523,7 @@
     if (advIds.length) { const { data } = await sb.from('profiles').select('id, full_name').in('id', advIds); names = Object.fromEntries((data || []).map(x => [x.id, x.full_name || x.id.slice(0, 8)])); }
     box.innerHTML = `<p class="mute">${rows.length} ${rows.length === 1 ? 'enquiry' : 'enquiries'}${has('admin') ? '' : ' assigned to you'}.</p>
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
+      ${rows.map(r => `<tr><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
       </tbody></table></div><div id="cdetail"></div>`;
     const open = async id => {
       const r = rows.find(x => x.id === id); if (!r) return;
@@ -560,7 +531,7 @@
       const { data: evs } = await sb.from('enquiry_events').select('*').eq(isEoi ? 'eoi_id' : 'brief_id', id).order('at');
       const statuses = isEoi ? ['registered', 'sent_to_developer', 'receipt_confirmed', 'closed', 'withdrawn'] : ['received', 'in_review', 'needs_info', 'matched', 'closed'];
       const d = $('#cdetail');
-      d.innerHTML = `<div class="cpanel"><h2 class="h-m">${esc(r.ref)} · ${esc(isEoi ? 'EOI' : KIND_NAME(r.kind))}</h2>
+      d.innerHTML = `<div class="cpanel"><h2 class="h-m">${esc(r.ref)} · ${esc(isEoi ? 'EOI' : KIND_NAME(r.kind, r.payload))}</h2>
         <dl class="kv">${[['Client', r.full_name], ['Mobile', r.phone], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
         ${Object.entries(r.payload || {}).map(([k, x]) => `<div><dt>${esc(k.replace(/_/g, ' '))}</dt><dd>${esc(Array.isArray(x) ? x.join(', ') : x)}</dd></div>`).join('')}</dl>
         <h3 class="h-s">Timeline</h3>
@@ -880,7 +851,7 @@
         ${tile(count(rows, r => r.status === 'needs_info'), 'Waiting on the client', '#/console/enquiries')}
         ${tile(count(rows, r => r.status === 'registered'), 'EOIs to send to the developer', '#/console/enquiries')}</div>
       <h3 class="h-s">Next up</h3>
-      ${next.length ? `<ul class="reqs">${next.map(r => `<li class="req"><div class="rh"><a class="lk" href="#/console/enquiries/${esc(r.id)}">${esc(r.ref)}</a><span class="tag ${r.status}">${esc(STATUS[r.status] || r.status)}</span></div><p class="mute">${esc(r.item === 'eoi' ? 'EOI: ' + (r.project_name || '') : KIND_NAME(r.kind))} · ${esc(r.full_name || '')} · ${when(r.created_at)}</p></li>`).join('')}</ul>` : '<p class="mute">Nothing waiting.</p>'}`;
+      ${next.length ? `<ul class="reqs">${next.map(r => `<li class="req"><div class="rh"><a class="lk" href="#/console/enquiries/${esc(r.id)}">${esc(r.ref)}</a><span class="tag ${r.status}">${esc(STATUS[r.status] || r.status)}</span></div><p class="mute">${esc(r.item === 'eoi' ? 'EOI: ' + (r.project_name || '') : KIND_NAME(r.kind, r.payload))} · ${esc(r.full_name || '')} · ${when(r.created_at)}</p></li>`).join('')}</ul>` : '<p class="mute">Nothing waiting.</p>'}`;
     if (canList) {
       const L2 = pj.data || [];
       h += `<h2 class="h-s">Listings</h2><div class="ttiles">
@@ -931,7 +902,7 @@
         <p class="mute">${esc(x.ref)} · Sent ${when(x.created_at)}${last(k, x.id) ? ' · Latest: ' + esc(last(k, x.id)) : ''}</p></li>`;
       const reqs = (br.data || []).filter(b => kinds.includes(b.kind)), eois = eo.data || [];
       const savedL = (sh.data || []).map(s => byId(s.project_id)).filter(Boolean);
-      mineH = `${reqs.length || eois.length ? `<ul class="reqs">${reqs.map(b => row(b, 'brief_id', KIND_NAME(b.kind))).join('')}${eois.map(x => row(x, 'eoi_id', 'EOI: ' + ((byId(x.project_id) || {}).name || x.project_id))).join('')}</ul>` : '<p class="mute">Nothing sent yet. Start with one of the requests above.</p>'}
+      mineH = `${reqs.length || eois.length ? `<ul class="reqs">${reqs.map(b => row(b, 'brief_id', KIND_NAME(b.kind, b.payload))).join('')}${eois.map(x => row(x, 'eoi_id', 'EOI: ' + ((byId(x.project_id) || {}).name || x.project_id))).join('')}</ul>` : '<p class="mute">Nothing sent yet. Start with one of the requests above.</p>'}
         ${G.homes ? `<h2 class="h-m">Saved homes</h2>${savedL.length ? `<ul class="savedl">${savedL.map(l => `<li><a href="#home/${esc(l.id)}">${esc(l.name)}</a><span class="mute">${esc(l.loc)} · ${esc(l.price)}</span><button class="lk" data-save="${esc(l.id)}" aria-pressed="true">Remove</button></li>`).join('')}</ul>
           ${savedL.length > 1 ? `<p><a class="lk" href="#/compare/${savedL.slice(0, 3).map(l => l.id).join(',')}">Compare ${Math.min(3, savedL.length)} saved homes</a></p>` : ''}` : '<p class="mute">Save a home from its page and it shows here.</p>'}` : ''}
         <p><a class="lk" href="#/account">Everything in your account</a></p>`;

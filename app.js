@@ -106,14 +106,10 @@
       ['What will it really cost?', 'The price after charges, parking, GST and the payment plan, set against nearby homes.', 'Value', [64, 56]],
       ['Will the neighbourhood hold up?', 'Water, roads, flooding, schools and the commute, checked at the address.', 'Neighbourhood', [20, 70]],
     ];
-    $('#steps').innerHTML = steps.map((s, i) => `<article class="qcard rv${i ? ' d' + i : ''}"><p class="n">0${i + 1}</p><h3>${s[0]}</h3><p>${s[1]}</p><div class="slot"><b aria-hidden="true">—</b><span>${s[2]} score<br><span class="mute">Published after review</span></span></div></article>`).join('');
+    $('#steps').innerHTML = steps.map((s, i) => `<article class="qcard rv${i ? ' d' + i : ''}"><p class="n">0${i + 1}</p><h3>${s[0]}</h3><p>${s[1]}</p></article>`).join('');
 
-    const lines = [
-      ['World-class amenities.', 'Which ones are built, which are promised, and who pays to run them?'],
-      ['Minutes from everything.', 'How long is the drive at 9 am on a weekday?'],
-      ['Limited inventory. Book now.', 'What is actually left, and at what price?'],
-    ];
-    $('#vs').insertAdjacentHTML('beforeend', lines.map(([a, b]) => `<div class="row"><s>${a}</s><p>${b}</p></div>`).join(''));
+    const hl = $('#homeLead');
+    if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, page: 'home' });
 
     $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="#/homes" data-hcat="${c.id}">${esc(c.name)}</a></li>`).join('');
     $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/neighbourhoods" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
@@ -122,21 +118,25 @@
   /* ---------- Search with grouped suggestions ---------- */
   function setupSearch() {
     const q = $('#q'), box = $('#sugg');
-    let scope = 'all', items = [], act = -1;
+    let items = [], act = -1;
     const index = [
       ...L.map(l => ({ g: 'Projects', t: l.name, s: l.loc, go: () => (location.hash = 'home/' + l.id) })),
       ...[...new Set(L.map(l => l.dev))].map(d => ({ g: 'Developers', t: d, s: L.filter(l => l.dev === d).length + ' sample', go: () => (location.hash = 'home/' + L.find(l => l.dev === d).id) })),
       ...[...new Set(L.map(l => l.loc))].map(c => ({ g: 'Locations', t: c, s: L.find(l => l.loc === c).mm, go: () => (location.hash = 'home/' + L.find(l => l.loc === c).id) })),
       ...BL.markets.map(m => ({ g: 'Micro-markets', t: m, s: `${L.filter(l => l.mm === m).length} sample`, go: () => showMarket(m) })),
     ];
-    const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); act = -1; };
+    const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); act = -1; };
     const draw = () => {
       const v = q.value.trim().toLowerCase();
       if (!v) return close();
-      items = index.filter(i => (scope === 'all' || i.g === scope) && (i.t.toLowerCase().includes(v) || i.s.toLowerCase().includes(v))).slice(0, 12);
+      items = index.filter(i => i.t.toLowerCase().includes(v) || i.s.toLowerCase().includes(v)).slice(0, 12);
       const groups = [...new Set(items.map(i => i.g))];
-      box.innerHTML = items.length ? groups.map(g => `<h4>${g}</h4>` + items.map((i, k) => i.g === g ? `<button role="option" data-k="${k}" class="${k === act ? 'act' : ''}">${esc(i.t)}<span>${esc(i.s)}</span></button>` : '').join('')).join('') : `<p>No sample matches for “${esc(q.value)}”.</p>`;
+      // Options stay in group order, so the arrow keys move down the list as it is shown
+      items = groups.flatMap(g => items.filter(i => i.g === g));
+      box.innerHTML = items.length ? groups.map((g, gi) => `<div role="group" aria-labelledby="sg${gi}"><h4 id="sg${gi}" role="presentation">${g}</h4>` + items.map((i, k) => i.g === g ? `<div role="option" id="so${k}" data-k="${k}" aria-selected="${k === act}" class="${k === act ? 'act' : ''}">${esc(i.t)}<span>${esc(i.s)}</span></div>` : '').join('') + '</div>').join('')
+        : `<p class="none">No matches for “${esc(q.value)}”. <a class="lk" href="#advisor">Ask us for a shortlist</a></p>`;
       box.hidden = false; q.setAttribute('aria-expanded', 'true');
+      if (act > -1) q.setAttribute('aria-activedescendant', 'so' + act); else q.removeAttribute('aria-activedescendant');
     };
     q.addEventListener('input', () => { act = -1; draw(); });
     q.addEventListener('keydown', e => {
@@ -144,9 +144,8 @@
       else if (e.key === 'Enter' && items.length) { e.preventDefault(); items[Math.max(act, 0)].go(); close(); }
       else if (e.key === 'Escape') close();
     });
-    box.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) { items[+b.dataset.k].go(); close(); } });
+    box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { items[+b.dataset.k].go(); close(); } });
     document.addEventListener('click', e => { if (!e.target.closest('.box')) close(); });
-    $$('.scopes button').forEach(b => b.addEventListener('click', () => { scope = b.dataset.scope; $$('.scopes button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); q.focus(); }));
   }
   function showMarket(m) { window.BLPages && window.BLPages.filterHomes({ mm: m }); location.hash = '#/homes'; }
 
@@ -189,11 +188,14 @@
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
     const tn = single[l.type], ph = l.photos || [], n = ph.length, cover = ph[0];
+    // A home that has stopped taking enquiries offers a call about similar homes instead
+    const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
+    const visit = (cls, t) => open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
       <nav aria-label="On this page"><button data-to="p-over">Overview</button>${n ? '<button data-to="p-photos">Photos</button>' : ''}<button data-to="p-homes">Homes</button><button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
-      <button class="lk ask" data-to="p-ask">Ask about it</button></div></div>
+      ${visit('btn go', 'Book a visit')}</div></div>
 
     <section class="ph-hero" id="p-over">
       <div class="wrap">
@@ -201,7 +203,7 @@
         <p class="eyebrow dk rv">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
         <h1 class="h-hero rv d1">${esc(l.name).replace(/^(\S+)/, '<em>$1</em>')}.</h1>
         <p class="lede rv d2">${esc(l.loc)}, ${esc(l.mm)}. By ${esc(l.dev)}.</p>
-        <div class="links rv d3"><button class="lk" data-to="p-homes">See the homes</button><button class="lk" data-to="p-assess">Read the assessment</button>${l.brochure ? `<a class="lk" href="${esc(l.brochure.dl)}" download="${esc(l.brochure.name)}" target="_blank" rel="noopener">Download the brochure${l.brochure.size ? ` <span class="mute">(PDF, ${l.brochure.size})</span>` : ''}</a>` : ''}</div>
+        <div class="pcta rv d3">${visit('btn', 'Book a site visit')}${open ? `<button class="lk" data-lead="price" ${pj}>Get the price sheet</button>` : ''}${l.brochure ? `<a class="lk" href="${esc(l.brochure.dl)}" download="${esc(l.brochure.name)}" target="_blank" rel="noopener">Download the brochure${l.brochure.size ? ` <span class="mute">(PDF, ${l.brochure.size})</span>` : ''}</a>` : ''}</div>
       </div>
       <div style="padding:0 var(--pad)">${cover ? `<div class="frame photo" data-grow><img src="${esc(cover.src)}"${srcset(cover)} sizes="100vw" alt="${esc(cover.cap || 'Cover photo of ' + l.name)}" fetchpriority="high" decoding="async"></div>` : `<div class="frame plate gold" data-grow>${S.wide(l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type, 1600, 760)}</div>`}</div>
     </section>
@@ -222,17 +224,7 @@
         <p class="lede rv d1">${n === 1 ? 'One photo' : n + ' photos'}. Tap a photo to see it full screen.</p>
       </div>
       <div class="wrap"><div class="gal photos" tabindex="0" aria-label="Photos of ${esc(l.name)}">${ph.map((p, i) => `<figure class="rv${i < 3 && i ? ' d' + i : ''}"><button type="button" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen"><img src="${esc(p.thumb)}"${srcset(p)} sizes="(max-width:1200px) 86vw, 1040px" alt="${esc(p.cap || 'Photo ' + (i + 1) + ' of ' + l.name)}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></button>${p.cap ? `<figcaption>${esc(p.cap)}</figcaption>` : ''}</figure>`).join('')}</div></div>
-    </section>` : `<section class="sec dark">
-      <div class="wrap center">
-        <h2 class="h-xl rv">See it from every side.</h2>
-        <p class="lede rv d1">The same sample home at three times of day.</p>
-      </div>
-      <div class="wrap"><div class="gal" tabindex="0" aria-label="Gallery">
-        <figure class="rv"><div class="plate dawn">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Morning.</b> The home in its street.</figcaption></figure>
-        <figure class="rv d1"><div class="plate gold">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Golden hour.</b> Late light on the front.</figcaption></figure>
-        <figure class="rv d2"><div class="plate dusk">${S.wide(l.type, 1600, 900)}</div><figcaption><b>Evening.</b> Lights on, as the street might feel.</figcaption></figure>
-      </div></div>
-    </section>`}
+    </section>` : ''}
 
     <section class="sec ivory" id="p-homes">
       <div class="wrap">
@@ -255,7 +247,7 @@
           ['Price against nearby homes', 'All-in cost compared with recent deals'],
           ['Water, access and flooding', 'Checked at the address, in season'],
         ].map(([a, b]) => `<div class="r rv"><div><h3>${a}</h3><p>${b}</p></div><span class="pend">PENDING</span></div>`).join('')}</div>
-        <div class="why"><div class="rv"><h3>Reasons to proceed</h3><p>Published after review.</p></div><div class="rv d1"><h3>Reasons to pause</h3><p>Published after review.</p></div></div>
+        ${open ? `<div class="acta rv"><p>Want our view before you visit or pay a booking amount?</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
       </div>
     </section>
 
@@ -264,8 +256,8 @@
         <div class="center"><h2 class="h-xl rv">Where it sits.</h2><p class="lede rv d1">${esc(l.loc)}, ${esc(l.mm)}.</p></div>
         <div class="locs">
           <div class="mapbox rv">${map(l)}<span class="illus">Schematic, not to scale</span></div>
-          <div class="rv d1"><h3 class="h-m">Distances to be measured, not guessed.</h3><p class="mute">Until they are checked at the address:</p>
-            <table class="dist"><tbody>${['Nearest metro station', 'Kempegowda International Airport', 'Your workplace', 'Schools within 3 km'].map(t => `<tr><td>${t}</td><td><span class="tbc">To be confirmed</span></td></tr>`).join('')}</tbody></table>
+          <div class="rv d1 commute"><h3 class="h-m">How far is it, really?</h3><p>Tell us where you work or study. An advisor times the drive at 9 am on a weekday and tells you what it takes.</p>
+            <button class="lk" data-lead="callback" ${pj} data-title="Time my commute" data-msg="Please time the weekday morning commute from this home to my workplace.">Time my commute</button>
           </div>
         </div>
       </div>
@@ -273,14 +265,9 @@
 
     <section class="sec ivory" id="p-ask">
       <div class="wrap center">
-        <h2 class="h-xl rv">Ask about ${esc(l.name)}.</h2>
-        <p class="lede rv d1">Get a second opinion before making one of life's biggest property decisions.</p>
-        <form class="form rv d2" data-form novalidate>
-          <div class="two"><label class="inp"><span>Your name</span><input name="name" autocomplete="name" required></label><label class="inp"><span>Mobile number</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ ]{10,15}"></label></div>
-          <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may call or message me about this home. <span class="ph">[Consent wording to be approved]</span></span></label>
-          <button class="btn" type="submit">Speak to an Advisor</button>
-          <p class="done" role="status" hidden></p>
-        </form>
+        <h2 class="h-xl rv">See ${esc(l.name)} <em>in person.</em></h2>
+        <p class="lede rv d1">${open ? 'Book a site visit. An advisor confirms the time by phone and comes along to ask the hard questions with you.' : 'This home is not taking enquiries right now. Tell us what you liked about it and we will find similar homes.'}</p>
+        ${window.BLLead ? window.BLLead.form(open ? 'site_visit' : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
       </div>
     </section>
 
@@ -289,15 +276,12 @@
     </section>`;
 
     const drawUnit = i => {
+      const open = l.enquiries !== false;
       const [nm, n, kind = 'flat'] = l.units[i];
       $$('.cfg-tabs button', v).forEach(b => b.setAttribute('aria-pressed', +b.dataset.u === i));
       $('#cfg').innerHTML = `<div class="planbox">${plan(nm, n, kind)}</div>
-        <div><h3>${esc(nm)}.</h3><table><tbody>
-          <tr><th>Carpet area</th><td><span class="tbc">To be confirmed</span></td></tr>
-          <tr><th>Indicative price</th><td><span class="tbc">To be confirmed</span></td></tr>
-          <tr><th>${kind === 'plot' ? 'Facing and frontage' : 'Facing options'}</th><td><span class="tbc">To be confirmed</span></td></tr>
-          <tr><th>${kind === 'plot' ? 'Khata and approvals' : 'Car parking'}</th><td><span class="tbc">To be confirmed</span></td></tr>
-        </tbody></table><div class="links" style="justify-content:flex-start"><button class="lk" data-to="p-ask">Ask about this home</button></div></div>`;
+        <div class="unitcta"><h3>${esc(nm)}.</h3><p>${kind === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} come from the developer's current price sheet. We send it with every extra charge listed.</p>
+        ${open ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}">Get the price for this home</button>` : ''}</div>`;
     };
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
     drawUnit(0);
@@ -386,14 +370,6 @@
     p.disabled = rail.scrollLeft < 4; n.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;
   }, { passive: true });
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
-  document.addEventListener('submit', e => {
-    const fm = e.target.closest('[data-form]'); if (!fm) return;
-    e.preventDefault();
-    const done = $('.done', fm), bad = [...fm.elements].find(x => x.willValidate && !x.checkValidity());
-    done.hidden = false;
-    if (bad) { done.textContent = bad.type === 'checkbox' ? 'Please tick the consent box to continue.' : bad.name === 'mobile' ? 'Please enter a 10-digit mobile number.' : 'Please add your name.'; bad.focus(); return; }
-    done.textContent = 'Prototype only: nothing was sent. On the live site this request reaches a Brickloop advisor.';
-  });
   addEventListener('hashchange', route);
 
   window.BLUI = { L, byId, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
