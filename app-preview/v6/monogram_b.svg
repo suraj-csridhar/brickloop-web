@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 92 100"
+   version="1.1"
+   id="svg14"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs18" />
+  <path
+     fill="#C6A15B"
+     d="M22 0H54C73 0 85 10 85 28C85 37 81 44 74 48C86 52 92 60 92 73C92 91 79 100 59 100H22V86H58C71 86 78 82 78 73C78 63 71 57 58 57H22V43H54C65 43 71 38 71 28C71 19 65 14 54 14H22Z"
+     id="path48" />
+  <path
+     fill="#C6A15B"
+     d="M0 0h15v14H0Z"
+     id="path45" />
+  <path
+     fill="#C6A15B"
+     d="M0 21.5h44v14H0Z"
+     id="path42" />
+  <path
+     fill="#C6A15B"
+     d="M0 43h15v14H0Z"
+     id="path39" />
+  <path
+     fill="#C6A15B"
+     d="M0 64.5h44v14H0Z"
+     id="path36" />
+  <path
+     fill="#C6A15B"
+     d="M0 86h15v14H0Z"
+     id="path33" />
+</svg>
