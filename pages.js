@@ -58,13 +58,34 @@
   }
 
   /* ================= Homes ================= */
-  const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid', list: 'all' };
+  const H = {};
   // Brickloop's shortlist: four sample homes picked for a closer look. It lives here only, as a view of the Homes page.
   const SHORT = ['p02', 'p03', 'p04', 'p05'].filter(id => byId(id));
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
   const stats = [['', 'Any stage'], ['launch', 'New launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
   const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
   const sorts = [['featured', 'Featured'], ['plo', 'Price, low to high'], ['phi', 'Price, high to low'], ['poss', 'Earliest possession']];
+  const areas = [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])];
+  const homeFilters = [
+    ['type', 'type', types], ['mm', 'area', areas], ['band', 'budget', bands], ['status', 'stage', stats],
+    ['sort', 'sort', sorts], ['view', 'view', [['grid'], ['list']]], ['list', 'list', [['all'], ['short']]],
+  ];
+  const homeSelects = { hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' };
+  function readHomeFilters(query) {
+    const params = new URLSearchParams(query);
+    homeFilters.forEach(([key, name, options]) => {
+      const value = params.get(name);
+      H[key] = options.some(([option]) => option === value) ? value : options[0][0];
+    });
+  }
+  function updateHomeFilters(change) {
+    Object.assign(H, change);
+    const params = new URLSearchParams();
+    homeFilters.forEach(([key, name, options]) => { if (H[key] !== options[0][0]) params.set(name, H[key]); });
+    const query = params.toString();
+    history.replaceState(history.state, '', '#/homes' + (query ? '?' + query : ''));
+    drawHomes();
+  }
   const sel = (id, label, opts, v) => `<label class="sel"><span>${label}</span><select id="${id}">${opts.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   function homesList() {
     let list = L.filter(l => (H.list === 'all' || SHORT.includes(l.id)) && (H.type === 'all' || l.type === H.type) && (!H.mm || l.mm === H.mm));
@@ -79,6 +100,7 @@
   }
   function drawHomes() {
     const list = homesList(), box = $('#hres');
+    Object.entries(homeSelects).forEach(([id, key]) => { $('#' + id).value = H[key]; });
     $$('#htype button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ht === H.type));
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
     $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
@@ -88,15 +110,16 @@
     box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
     observe(box); tray();
   }
-  function homes(v) {
+  function homes(v, query) {
     if (catalog.message) return catalogPage(v, 'All homes');
+    readHomeFilters(query);
     v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
     <div class="hbar"><div class="wrap">
       <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>
       <div class="filters" id="htype" role="group" aria-label="Type">${types.map(([k, t]) => `<button data-ht="${k}" aria-pressed="${k === H.type}">${t}</button>`).join('')}</div>
       <div class="hsel">
-        ${sel('hmm', 'Area', [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])], H.mm)}
+        ${sel('hmm', 'Area', areas, H.mm)}
         ${sel('hband', 'Budget', bands, H.band)}
         ${sel('hstat', 'Stage', stats, H.status)}
         ${sel('hsort', 'Sort', sorts, H.sort)}
@@ -105,7 +128,7 @@
       <p class="hcount"><span id="hcount"></span> · Prices are indicative.</p>
     </div></div>
     <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
-    ['hmm', 'hband', 'hstat', 'hsort'].forEach(id => $('#' + id).addEventListener('change', e => { H[{ hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' }[id]] = e.target.value; drawHomes(); }));
+    Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
     return 'All homes';
   }
@@ -269,11 +292,26 @@
   function drawCost() {
     const val = id => +($('#tc-' + id).value || 0);
     const base = val('base'), ready = $('#tcready').checked;
+    $('#tc-gst').disabled = ready;
+    const errors = [];
+    TC.forEach(([id, label, kind]) => {
+      const input = $('#tc-' + id);
+      const invalid = !input.disabled && !input.validity.valid;
+      input.setAttribute('aria-invalid', invalid);
+      if (invalid) errors.push(id === 'base' ? 'Enter a quoted price greater than zero.' : kind === 'pct' ? `${label} must be between 0% and 100%.` : `${label} must be zero or greater.`);
+    });
+    if (errors.length) {
+      $('#tcout').innerHTML = `<p class="eyebrow">Check your inputs</p><ul>${errors.map(message => `<li>${message}</li>`).join('')}</ul>`;
+      return;
+    }
     const parts = TC.slice(1).map(([id, t, kind]) => [id, t, id === 'gst' && ready ? 0 : kind === 'pct' ? base * val(id) / 100 : val(id)]);
     const total = base + parts.reduce((s, p) => s + p[2], 0);
-    $('#tc-gst').disabled = ready;
+    if (!Number.isFinite(total)) {
+      $('#tcout').innerHTML = '<p class="eyebrow">Check your inputs</p><p>The total is too large to calculate.</p>';
+      return;
+    }
     $('#tcout').innerHTML = `<p class="eyebrow">All-in cost</p><p class="tcbig">${fmt(total)}</p>
-      <p class="tcd">${base ? `${fmt(total - base)} more than the quoted ${fmt(base)}, or ${Math.round((total - base) / base * 100)}% on top.` : 'Enter the quoted price.'}</p>
+      <p class="tcd">${`${fmt(total - base)} more than the quoted ${fmt(base)}, or ${Math.round((total - base) / base * 100)}% on top.`}</p>
       <div class="tcbar" aria-hidden="true"><i style="flex:${base}" class="b0"></i>${parts.map(([, , a], i) => a ? `<i style="flex:${a}" class="b${(i % 4) + 1}"></i>` : '').join('')}</div>
       <ul class="tcl"><li><span><i class="b0"></i>Quoted price</span><b>${fmt(base)}</b></li>${parts.map(([, t, a], i) => `<li><span><i class="b${(i % 4) + 1}"></i>${t}</span><b>${a ? fmt(a) : '—'}</b></li>`).join('')}</ul>`;
   }
@@ -282,7 +320,7 @@
     <section class="sec tcsec"><div class="wrap"><div class="tcgrid">
       <form class="tcin rv" onsubmit="return false">
         <label class="tcchk"><input type="checkbox" id="tcready"> The home is ready to move, with an occupancy certificate</label>
-        ${TC.map(([id, t, kind, d, note]) => `<label class="tcf" ${id === 'gst' ? 'id="tcgst"' : ''}><span>${t}${note ? `<small>${note}</small>` : ''}</span><div><input id="tc-${id}" type="number" inputmode="decimal" min="0" step="${kind === 'pct' ? '0.1' : '10000'}" value="${d}"><em>${kind === 'pct' ? '%' : '₹'}</em></div></label>`).join('')}
+        ${TC.map(([id, t, kind, d, note]) => `<label class="tcf" ${id === 'gst' ? 'id="tcgst"' : ''}><span>${t}${note ? `<small>${note}</small>` : ''}</span><div><input id="tc-${id}" type="number" inputmode="decimal" ${id === 'base' ? 'required min="0.01"' : 'min="0"'} ${kind === 'pct' ? 'max="100"' : ''} step="any" value="${d}"><em>${kind === 'pct' ? '%' : '₹'}</em></div></label>`).join('')}
       </form>
       <div class="tcout dark rv d1" id="tcout" aria-live="polite"></div>
     </div>
@@ -390,13 +428,13 @@
 
   const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
   window.BLPages = {
-    filterHomes(o) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }, o); },
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },
     parts: { hero, draft, sel, cta },
     render(path, v) {
-      const [k, arg, ...rest] = path.split('/');
-      const t = (routes[k] || nf)(v, arg, rest);
+      const [pathname, query] = path.split('?');
+      const [k, arg, ...rest] = pathname.split('/');
+      const t = k === 'homes' ? homes(v, query) : (routes[k] || nf)(v, arg, rest);
       observe(v); grow(); tray();
       // Pages that load data return a promise; the title follows once it settles.
       if (t && t.then) { t.then(x => { document.title = x + ' · Brickloop'; observe(v); }); return 'Loading'; }
@@ -411,14 +449,12 @@
     if (c) { e.preventDefault(); const id = c.dataset.cmp, i = cmp.indexOf(id); if (i > -1) cmp.splice(i, 1); else if (cmp.length < 3) cmp.push(id); tray(); return; }
     const u = t.closest('[data-uncmp]'); if (u) { cmp.splice(cmp.indexOf(u.dataset.uncmp), 1); tray(); return; }
     if (t.closest('[data-off]')) { e.preventDefault(); return; }
-    const hc = t.closest('[data-hcat]');
-    if (hc) { const k = hc.dataset.hcat; Object.assign(H, { list: 'all', type: ['launch', 'ready'].includes(k) ? 'all' : k, status: ['launch', 'ready'].includes(k) ? k : '', mm: '', band: '' }); if (location.hash === '#/homes') window.BLRoute(); }
     const zn = t.closest('[data-zone]');
     if (zn) { zone = zn.dataset.zone; if (location.hash === '#/zones' || location.hash === '#/neighbourhoods') window.BLRoute(); }
-    const ht = t.closest('[data-ht]'); if (ht) { H.type = ht.dataset.ht; drawHomes(); }
-    const hv = t.closest('[data-hv]'); if (hv) { H.view = hv.dataset.hv; drawHomes(); }
-    const hl = t.closest('[data-hl]'); if (hl) { H.list = hl.dataset.hl; drawHomes(); }
-    if (t.closest('[data-hreset]')) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }); homes($('#page-view')); observe($('#page-view')); }
+    const ht = t.closest('[data-ht]'); if (ht) updateHomeFilters({ type: ht.dataset.ht });
+    const hv = t.closest('[data-hv]'); if (hv) updateHomeFilters({ view: hv.dataset.hv });
+    const hl = t.closest('[data-hl]'); if (hl) updateHomeFilters({ list: hl.dataset.hl });
+    if (t.closest('[data-hreset]')) updateHomeFilters({ type: 'all', mm: '', band: '', status: '', list: 'all' });
     const y = t.closest('[data-yt]'); if (y) { yt.a[yt.i] = y.dataset.yt; yt.i++; drawYes(); $('.yt').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
     if (t.closest('[data-ytback]')) { yt.i = Math.max(0, yt.i - 1); drawYes(); }
     if (t.closest('[data-ytagain]')) { yt = { i: 0, a: [] }; drawYes(); }

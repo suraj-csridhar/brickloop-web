@@ -99,11 +99,12 @@
 
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
+  const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
   function renderHome() {
 
     $('#rail').innerHTML = catalog.message ? '' : BL.categories.map((c, ci) => {
       const homes = L.filter(l => match(l, c.id));
-      return `<a class="tile" href="#/homes" data-hcat="${c.id}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
+      return `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
     }).join('');
 
     const steps = [
@@ -125,7 +126,7 @@
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
-    $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="#/homes" data-hcat="${c.id}">${esc(c.name)}</a></li>`).join('');
+    $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('');
     $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
 
@@ -161,7 +162,7 @@
     box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { items[+b.dataset.k].go(); close(); } });
     document.addEventListener('click', e => { if (!e.target.closest('.box')) close(); });
   }
-  function showMarket(m) { window.BLPages && window.BLPages.filterHomes({ mm: m }); location.hash = '#/homes'; }
+  function showMarket(m) { location.hash = '#/homes?' + new URLSearchParams({ area: m }); }
 
   /* ---------- Property view drawings ---------- */
   function plan(name, n, kind) {
