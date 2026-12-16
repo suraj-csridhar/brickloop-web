@@ -58,7 +58,7 @@
   const observe = root => {
     const els = $$('.rv:not(.in)', root);
     if (reduce || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
-    io = io || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    io = io || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px 12% 0px' });
     els.forEach(e => io.observe(e));
   };
 
@@ -208,7 +208,7 @@
     <div class="wrap xp">
       <div class="xp-main">
         <section class="xp-top" id="p-over" aria-labelledby="p-h">
-          <a class="back" href="#/homes">All homes</a>
+          <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">All homes</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
           <div class="xp-head">
             <div><p class="eyebrow dk">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
               <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
@@ -329,6 +329,8 @@
 
   /* ---------- Router: #home/p01 opens a property; any other hash is a place on the homepage ---------- */
   let current = '';
+  // Moving between views jumps straight to the top; the page's own fade does the rest.
+  const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
   function route() {
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
@@ -337,20 +339,21 @@
     if (pg) {
       home.hidden = true; prop.hidden = true; page.hidden = false; current = '';
       document.title = window.BLPages.render(location.hash.slice(2), page) + ' · Brickloop prototype';
-      scrollTo(0, 0);
+      jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
       if (current !== l.id) { renderProp(l); current = l.id; }
       home.hidden = true; prop.hidden = false;
       document.title = `${l.name}${l.sample === false ? '' : ', sample listing'} · Brickloop`;
-      scrollTo(0, 0);
+      jump(() => scrollTo(0, 0));
     } else {
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
       document.title = 'Brickloop homepage, Apple-style prototype';
       const id = location.hash.slice(1), el = id && document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: wasProp || reduce ? 'auto' : 'smooth' });
-      else if (wasProp) scrollTo(0, 0);
+      if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
+      else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      else if (wasProp) jump(() => scrollTo(0, 0));
     }
     $('#mainnav').classList.remove('open'); $('.menu').setAttribute('aria-expanded', 'false');
     grow();

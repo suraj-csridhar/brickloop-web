@@ -25,7 +25,7 @@
 
   /* ================= Shared bits ================= */
   const hero = (eyebrow, title, lede, cls = '') => `<section class="phero ${cls}"><div class="wrap">
-      <p class="eyebrow dk rv">${eyebrow}</p><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
+      <nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   const hcard = (l, i) => `<article class="card m hc rv">
     ${U.pic(l, PAL[i % 3])}
     <div class="body">
