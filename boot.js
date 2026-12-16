@@ -51,6 +51,7 @@
   const h = location.hash, now = /^#\/(account|console|brief|for|work-with-us)/.test(h) || /access_token|error_code|error=/.test(h);
   const later = () => LATER.forEach(add);
   listings().then(() => {
+    if (window.BLLoad) window.BLLoad.done('data');
     const tag = document.getElementById('blSource'); // only in the test copy
     if (tag) tag.textContent = BL.source === 'live' ? ' Listings: from the database.' : ' Listings: built-in copy (' + (BL.sourceError || 'no answer') + ').';
     return 0;

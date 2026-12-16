@@ -8,15 +8,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts/fonts.css?v=20261216p2">
-<link rel="stylesheet" href="site.css?v=20261216p2">
-<link rel="stylesheet" href="pages.css?v=20261216p2">
-<link rel="stylesheet" href="account.css?v=20261216p2">
-<link rel="stylesheet" href="v4.css?v=20261216p2">
-<link rel="stylesheet" href="v5.css?v=20261216p2">
+<link rel="stylesheet" href="fonts/fonts.css?v=20261216r4">
+<link rel="stylesheet" href="site.css?v=20261216r4">
+<link rel="stylesheet" href="pages.css?v=20261216r4">
+<link rel="stylesheet" href="account.css?v=20261216r4">
+<link rel="stylesheet" href="v4.css?v=20261216r4">
+<link rel="stylesheet" href="v5.css?v=20261216r4">
+<style>
+/* Loading screen: shown only when the page takes more than a moment, with real progress from 0 to 100 */
+.bl-load{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#0B0B0B;color:#fff;transition:opacity .5s ease-out,visibility 0s linear .5s}
+.bl-load.out{opacity:0;visibility:hidden}
+.bl-load img{width:150px;height:auto}
+.bl-num{font:300 clamp(56px,9vw,112px)/1 var(--serif,Georgia,serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bl-num small{font:600 13px/1 var(--sans,Arial,sans-serif);letter-spacing:.14em;color:#C6A15B;margin-left:6px;vertical-align:super}
+.bl-track{position:relative;width:min(240px,60vw);height:1px;background:rgba(255,255,255,.2)}
+.bl-track i{position:absolute;inset:0;background:#C6A15B;transform:scaleX(0);transform-origin:left}
+@media (prefers-reduced-motion:reduce){.bl-load{transition:none}}
+</style>
 <script>(function(d,h){d.classList.add('js','arrive');/^#(\/|home\/)/.test(h)?d.classList.add('deep'):d.classList.add('over')})(document.documentElement,location.hash)</script>
 </head>
 <body>
+<script>
+/* Real progress: the page structure, the fonts, the listings, the site's scripts and, on the homepage, the first photograph.
+   The screen appears only if loading takes longer than 0.4 seconds, never holds the page longer than 8 seconds, and lets clicks through. */
+(function (d) {
+  var home = !/^#(\/|home\/)/.test(location.hash), W = { dom: 15, fonts: 15, data: 25, app: 20 }, total = 0, got = 0, seen = {}, k;
+  if (home) W.hero = 25;
+  for (k in W) total += W[k];
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var el = null, num, bar, val = 0, said = -1, raf = 0, gone = false;
+  function finish() {
+    if (gone) return; gone = true; clearTimeout(wait);
+    if (!el) return;
+    el.classList.add('out');
+    setTimeout(function () { el.parentNode && el.parentNode.removeChild(el); }, reduce ? 0 : 520);
+  }
+  function paint() {
+    raf = 0;
+    var t = Math.round(got / total * 100);
+    val = reduce ? t : Math.min(t, val + Math.max(1, (t - val) * 0.16));
+    var v = Math.floor(val);
+    num.textContent = v; bar.style.transform = 'scaleX(' + v / 100 + ')';
+    if (Math.floor(v / 10) !== Math.floor(said / 10) || v === 100) { el.setAttribute('aria-valuenow', v); said = v; }
+    if (v < t) raf = requestAnimationFrame(paint); else if (v >= 100) setTimeout(finish, reduce ? 0 : 180);
+  }
+  function show() {
+    if (gone || got >= total) return finish();
+    el = d.createElement('div');
+    el.className = 'bl-load';
+    el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading Brickloop');
+    el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', '100'); el.setAttribute('aria-valuenow', '0');
+    el.style.pointerEvents = 'none';
+    el.innerHTML = '<img src="horizontal_white.svg" alt="" width="150" height="42"><span class="bl-num" aria-hidden="true"><b>0</b><small>%</small></span><span class="bl-track" aria-hidden="true"><i></i></span>';
+    d.body.appendChild(el);
+    num = el.querySelector('b'); bar = el.querySelector('i');
+    paint();
+  }
+  function done(n) {
+    if (!(n in W) || seen[n]) return;
+    seen[n] = true; got += W[n];
+    if (el) { if (!raf) raf = requestAnimationFrame(paint); } else if (got >= total) finish();
+  }
+  window.BLLoad = { done: done };
+  var wait = setTimeout(show, 400);
+  setTimeout(function () { for (k in W) done(k); }, 8000);
+  if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { done('fonts'); }, function () { done('fonts'); }); else done('fonts');
+  d.addEventListener('DOMContentLoaded', function () {
+    done('dom');
+    if (!home) return;
+    var img = d.querySelector('#heroPlate img.on');
+    if (!img || (img.complete && img.naturalWidth)) return done('hero');
+    var ok = function () { done('hero'); };
+    img.addEventListener('load', ok); img.addEventListener('error', ok);
+  });
+})(document);
+</script>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
 <aside class="proto" aria-label="Preview notice"><b>Preview site.</b> Every home, developer and price is an invented sample. Enquiries sent here reach the Brickloop team.</aside>
 
@@ -159,9 +225,9 @@
   </div>
 </footer>
 
-<script src="config.js?v=20261216p2"></script>
-<script src="data.js?v=20261216p2"></script>
-<script src="plates.js?v=20261216p2"></script>
-<script src="boot.js?v=20261216p2"></script>
+<script src="config.js?v=20261216r4"></script>
+<script src="data.js?v=20261216r4"></script>
+<script src="plates.js?v=20261216r4"></script>
+<script src="boot.js?v=20261216r4"></script>
 </body>
 </html>

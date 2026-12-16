@@ -5,7 +5,9 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hero = $('.vh'), media = $('#heroPlate'), tod = $('#vhTod'), pause = $('#vhPause');
   const notice = $('.proto');
+  const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
   root.classList.remove('deep'); // the first page has been drawn by now
+  if (window.BLLoad) window.BLLoad.done('app');
 
   /* Header: clear over the photograph, solid once the page moves on */
   const setNotice = () => root.style.setProperty('--nh', (notice ? notice.offsetHeight : 0) + 'px');
@@ -38,6 +40,7 @@
   if (!hero || !media || !tod) return;
   const SLIDE = 7000, order = ['gold', 'dusk', 'dawn'];
   let at = 'gold', timer = 0, playing = false, stopped = reduce, inView = true;
+  let gl = null, glAsked = false, begun = false;
   hero.style.setProperty('--slide', SLIDE / 1000 + 's');
 
   const wake = img => {
@@ -51,11 +54,12 @@
     await wake(img);
     if (at !== k) return;
     $$('img', media).forEach(i => i.classList.toggle('on', i === img));
+    hero.dispatchEvent(new CustomEvent('bl:tod', { detail: { k } }));
   };
   const schedule = () => {
     clearTimeout(timer);
     const run = !stopped && inView && !document.hidden;
-    if (run !== playing) { playing = run; hero.classList.toggle('playing', run); }
+    if (run !== playing) { playing = run; hero.classList.toggle('playing', run); hero.dispatchEvent(new CustomEvent('bl:play', { detail: { run } })); }
     if (!run) return;
     // restart the progress line for the photo now showing
     const cur = $(`[data-tod="${at}"]`, tod); cur.setAttribute('aria-pressed', 'false'); void cur.offsetWidth; cur.setAttribute('aria-pressed', 'true');
@@ -76,11 +80,32 @@
     if (reduce) pause.remove();
     else { pause.hidden = false; pause.setAttribute('aria-label', 'Pause the photos'); }
   }
-  if ('IntersectionObserver' in window) new IntersectionObserver(es => { inView = es[0].isIntersecting && onHome(); schedule(); }).observe(hero);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { inView = es[0].isIntersecting && onHome(); schedule(); if (inView && begun) startGl(); }).observe(hero);
   document.addEventListener('visibilitychange', schedule);
   addEventListener('hashchange', () => setTimeout(() => { inView = onHome(); schedule(); }, 0));
 
+  /* A finer layer over the photographs, drawn with three.js (about 120 KB, loaded last).
+     Only where it can run smoothly: motion allowed, no data saver, a capable device and a real graphics chip.
+     Without it, or if it fails, the photographs above simply carry on. */
+  const conn = navigator.connection || {};
+  const force = /[?&]gl=force(&|$)/.test(location.search); // for testing on machines without a graphics chip
+  const capable = () => force || !reduce && !conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || '') &&
+    (navigator.deviceMemory || 8) >= 4 && (navigator.hardwareConcurrency || 8) >= 4 &&
+    !!window.WebGLRenderingContext && !!window.ResizeObserver && 'noModule' in document.createElement('script');
+  const startGl = () => {
+    if (glAsked || !capable() || !onHome()) return;
+    glAsked = true;
+    import(new URL('vendor/hero-gl.js' + ver, document.baseURI).href)
+      .then(m => { gl = m.start(hero, media, { at, playing, force }); })
+      .catch(() => { /* the photographs stay as they are */ });
+  };
+
   // Bring the other two photos in once the page has settled, then start
-  const begin = () => setTimeout(() => { $$('img[data-src]', media).forEach(wake); schedule(); }, 1800);
+  const begin = () => setTimeout(() => {
+    $$('img[data-src]', media).forEach(wake); schedule(); begun = true;
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
+    idle(() => { if (inView) startGl(); }, { timeout: 3000 });
+  }, 1800);
+  addEventListener('hashchange', () => setTimeout(() => { if (!glAsked && onHome() && document.readyState === 'complete') startGl(); }, 400));
   document.readyState === 'complete' ? begin() : addEventListener('load', begin, { once: true });
 })();

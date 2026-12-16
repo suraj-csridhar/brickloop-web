@@ -157,3 +157,8 @@ main.pt .phero .wrap>:nth-child(n+4){animation-delay:.5s}
   .vh-scroll::after{transform:none}
   .gnav,.gnav .logo img,.gnav nav a::after,.vh-cta,.vf-quick a::after{transition:none}
 }
+
+/* Round 4: the three.js layer over the homepage photographs */
+.vh-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s ease-out;pointer-events:none}
+.vh.gl .vh-gl{opacity:1}
+.vh.gl-on .vh-media img{animation:none;transition:none}
