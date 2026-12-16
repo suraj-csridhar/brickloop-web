@@ -2,136 +2,142 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<title>Brickloop website, Apple-style prototype</title>
-<meta name="claude:search" content="Brickloop website prototype: Apple-style full site for Bengaluru homes with sample listings, neighbourhoods, assessment method, Yes Test, true cost tool and journal">
+<title>Brickloop Advisors</title>
+<meta name="claude:search" content="Brickloop website prototype: Apple-style full site for Bengaluru homes with sample listings, zones, assessment method, Yes Test, true cost tool and journal">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="pages.css">
-<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="fonts/fonts.css?v=20261216p1">
+<link rel="stylesheet" href="site.css?v=20261216p1">
+<link rel="stylesheet" href="pages.css?v=20261216p1">
+<link rel="stylesheet" href="account.css?v=20261216p1">
+<link rel="stylesheet" href="v4.css?v=20261216p1">
+<link rel="stylesheet" href="v5.css?v=20261216p1">
+<script>(function(d,h){d.classList.add('js','arrive');/^#(\/|home\/)/.test(h)?d.classList.add('deep'):d.classList.add('over')})(document.documentElement,location.hash)</script>
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
-<aside class="proto" aria-label="Prototype notice"><b>Prototype for review.</b> Every home, developer and price here is an invented sample. Nothing is live.</aside>
+<aside class="proto" aria-label="Preview notice"><b>Preview site.</b> Every home, developer and price is an invented sample. Enquiries sent here reach the Brickloop team.</aside>
 
 <header class="gnav">
   <div class="in">
-    <a class="logo" href="#top" aria-label="Brickloop Advisors, home"><img src="horizontal_two_color.svg" alt="Brickloop Advisors"></a>
+    <a class="logo" href="#top" aria-label="Brickloop Advisors, home"><img class="lc" src="horizontal_two_color.svg" alt="Brickloop Advisors"><img class="lw" src="horizontal_white.svg" alt=""></a>
     <button class="menu" aria-expanded="false" aria-controls="mainnav">Menu</button>
-    <nav id="mainnav" aria-label="Main">
+    <nav id="mainnav" aria-label="Main"><a class="mhome" href="#top">Home</a>
       <a href="#/homes">Homes</a>
-      <a href="#/neighbourhoods">Neighbourhoods</a>
+      <a href="#/zones">Zones</a>
       <a href="#/how-we-assess">How we assess</a>
       <a href="#/yes-test">The Yes Test</a>
       <a href="#/journal">Journal</a>
       <a href="#/about">About</a>
     </nav>
-    <a class="cta lk" href="#/contact">Speak to an advisor</a>
+    <a class="cta btn" href="#/contact" data-lead="callback">Get a call back</a>
   </div>
 </header>
 
 <main id="home-view">
-  <!-- 01 Masthead -->
-  <section class="hero" id="top">
-    <div class="wrap">
-      <p class="eyebrow rv">Brickloop Advisors · Bengaluru</p>
-      <h1 class="h-hero rv d1"><span>Not every property</span><span>deserves your <em>YES.</em></span></h1>
-      <p class="lede rv d2">Clear, careful advice on Bengaluru homes, so the one you say yes to has earned it.</p>
-      <div class="links rv d3"><a class="lk" href="#/homes">Explore homes</a><a class="lk" href="#/contact">Speak to an advisor</a></div>
+  <!-- 01 First screen: the city at full size, the promise, one way forward -->
+  <section class="vh" id="top" aria-labelledby="vh-h">
+    <div class="vh-media" id="heroPlate">
+      <img class="dawn" data-src="img/hero/morning-1600.webp" data-srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async">
+      <img class="gold on" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" fetchpriority="high" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async">
+      <img class="dusk" data-src="img/hero/night-1600.webp" data-srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async">
     </div>
-    <div class="stage"><div class="frame gold" data-grow id="heroPlate"><img class="dawn" data-src="img/hero/morning-1600.webp" data-srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async"><img class="gold" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async" fetchpriority="high"><img class="dusk" data-src="img/hero/night-1600.webp" data-srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="(max-width:1600px) 100vw, 1600px" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async"><div class="tod" id="tod" role="group" aria-label="Time of day"><button data-tod="dawn" aria-pressed="false">Morning</button><button data-tod="gold" aria-pressed="true">Golden hour</button><button data-tod="dusk" aria-pressed="false">Night</button></div></div></div>
+    <div class="vh-veil" aria-hidden="true"></div>
+    <div class="vh-in">
+      <p class="vh-e">Brickloop Advisors · Bengaluru</p>
+      <h1 class="vh-t" id="vh-h"><span class="ln"><span>Not every property</span></span> <span class="ln"><span>deserves your <em>YES.</em></span></span></h1>
+      <p class="vh-l">Every home is looked into before it reaches you.</p>
+      <a class="vh-cta" href="#find" data-to="find">Find your home</a>
+    </div>
+    <div class="vh-bar">
+      <div class="vh-tod" id="vhTod" role="group" aria-label="Photo: time of day">
+        <button type="button" data-tod="dawn" aria-pressed="false"><span>Morning</span><i aria-hidden="true"></i></button>
+        <button type="button" data-tod="gold" aria-pressed="true"><span>Golden hour</span><i aria-hidden="true"></i></button>
+        <button type="button" data-tod="dusk" aria-pressed="false"><span>Night</span><i aria-hidden="true"></i></button>
+        <button type="button" class="vh-pause" id="vhPause" hidden>Pause</button>
+      </div>
+      <span class="vh-scroll" aria-hidden="true">Scroll</span>
+    </div>
   </section>
 
-  <!-- 02 Discover -->
-  <section class="sec find" id="discover">
-    <div class="wrap center">
-      <h2 class="h-xl rv">Find your place <br>in <em>Bengaluru.</em></h2>
-      <p class="lede rv d1">Search by project, developer, location or micro-market.</p>
+  <!-- 02 Find: the search, given room of its own -->
+  <section class="vf" id="find" aria-labelledby="vf-h">
+    <div class="wrap">
+      <p class="eyebrow dk rv">Find your home</p>
+      <h2 class="vf-t rv d1" id="vf-h">Where would you like <em>to live?</em></h2>
       <div class="box rv d2">
         <label class="sr" for="q">Search homes</label>
         <div class="field">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#0B0B0B" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="#0B0B0B" stroke-width="2"/></svg>
-          <input id="q" type="search" autocomplete="off" placeholder="Try Hebbal, a developer or a project" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.6"/></svg>
+          <input id="q" type="search" autocomplete="off" placeholder="A project, developer or area" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         </div>
         <div class="sugg" id="sugg" role="listbox" hidden></div>
-        <div class="scopes" role="group" aria-label="Search in">
-          <button aria-pressed="true" data-scope="all">All</button>
-          <button aria-pressed="false" data-scope="Projects">Projects</button>
-          <button aria-pressed="false" data-scope="Developers">Developers</button>
-          <button aria-pressed="false" data-scope="Locations">Locations</button>
-          <button aria-pressed="false" data-scope="Micro-markets">Micro-markets</button>
-        </div>
       </div>
+      <p class="vf-quick rv d3"><span>Or browse</span><a href="#/homes" data-hcat="ready">Ready to move</a><a href="#/homes" data-hcat="launch">New launches</a><a href="#/homes" data-hcat="villa">Villas</a><a href="#/homes" data-hcat="plot">Plots</a></p>
     </div>
+  </section>
+
+  <!-- 02 What you get, in one line each -->
+  <section class="xtrust" aria-label="What Brickloop does for you">
+    <div class="wrap"><ul>
+      <li><b>Four hard questions</b><span>asked of every home before we show it to you</span></li>
+      <li><b>An advisor on your visit</b><span>to ask the hard questions with you on site</span></li>
+      <li><b>No sign-up</b><span>call, WhatsApp or leave your number</span></li>
+    </ul></div>
+  </section>
+
+  <!-- 03 Browse by kind of home -->
+  <section class="sec xb" id="discover">
     <div class="wrap">
-      <div class="rail-head">
-        <h3 class="h-m rv">Every kind of home. <em class="mute">Seven ways in.</em></h3>
-        <div class="arrows"><button data-rail="-1" aria-label="Previous">‹</button><button data-rail="1" aria-label="Next">›</button></div>
+      <div class="xhead">
+        <div><p class="eyebrow dk rv">Browse</p><h2 class="h-l rv d1">Every kind of home, <em>one place to start.</em></h2></div>
+        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">See all homes</a><div class="arrows"><button data-rail="-1" aria-label="Previous kinds of home">‹</button><button data-rail="1" aria-label="Next kinds of home">›</button></div></div>
       </div>
-      <div class="rail" id="rail" tabindex="0" aria-label="Property types"></div>
+      <div class="rail" id="rail" tabindex="0" role="region" aria-label="Kinds of home"></div>
     </div>
   </section>
 
-  <!-- 04 Intelligence behind the address -->
-  <section class="sec ivory on-light" id="intelligence">
-    <div class="wrap qgrid">
-      <div class="qintro">
-        <p class="eyebrow dk rv">Intelligence behind the address</p>
-        <h2 class="h-xl rv d1">One home.<br><em>Four hard questions.</em></h2>
-        <p class="lede rv d2">Before a home reaches you, we ask what the brochure doesn't answer. Scores appear only after a real review.</p>
-        <div class="links rv d3"><a class="lk" href="#/how-we-assess">See how we assess, in full</a></div>
-      </div>
-      <div class="qcards" id="steps"></div>
-    </div>
-  </section>
-
-  <!-- 05 Beyond the brochure -->
-  <section class="sec dark" id="brochure">
+  <!-- 04 The method -->
+  <section class="sec dark xm" id="intelligence">
     <div class="wrap">
-      <div class="center">
-        <p class="eyebrow rv">Beyond the brochure</p>
-        <h2 class="h-xl rv d1">The brochure talks. <br><em>We ask.</em></h2>
+      <div class="xm-head">
+        <p class="eyebrow rv">How we assess</p>
+        <h2 class="h-xl rv d1">The brochure tells you what the developer wants you to know. <em>We find out the rest.</em></h2>
       </div>
-      <div class="vs rv" id="vs">
-        <div class="cap"><span>The brochure says</span><span>We ask</span></div>
-      </div>
-      <p class="fine" style="padding-bottom:0">These brochure lines are generic examples, not quotes from any developer.</p>
-      <div class="links rv" style="margin-top:40px"><a class="lk" href="#/journal/read-a-brochure">Read all seven in the brochure guide</a></div>
+      <ol class="xm-q" id="steps"><li class="rv"><span class="n">01</span><span class="k">Developer</span><h3>Who is building it?</h3><p>Their delivery record, past projects and how they handled delays.</p></li><li class="rv d1"><span class="n">02</span><span class="k">Approvals</span><h3>Is the paperwork clean?</h3><p>Title, approvals and the K-RERA registration, read line by line.</p></li><li class="rv d2"><span class="n">03</span><span class="k">Value</span><h3>What will it really cost?</h3><p>The price after charges, parking, GST and the payment plan, set against nearby homes.</p></li><li class="rv d3"><span class="n">04</span><span class="k">Neighbourhood</span><h3>Will the neighbourhood hold up?</h3><p>Water, roads, flooding, schools and the commute, checked at the address.</p></li></ol>
+      <div class="xm-foot rv"><p>Scores appear only after a real review. Until then, every finding is marked pending.</p><a class="lk" href="#/how-we-assess">See the full method</a></div>
     </div>
   </section>
 
-  <!-- Tools band (new) -->
-  <section class="sec toolsband">
-    <div class="wrap">
-      <div class="center"><p class="eyebrow dk rv">Before you say yes</p><h2 class="h-xl rv d1">Two tools. <em>No sign-up.</em></h2></div>
-      <div class="tools big">
-        <a class="tool rv" href="#/yes-test"><span class="eyebrow dk">12 questions</span><h3>The Yes Test</h3><p>Answer twelve questions and get the list of things to settle before you sign.</p><span class="lk">Take the test</span></a>
-        <a class="tool rv d1" href="#/true-cost"><span class="eyebrow dk">Calculator</span><h3>The true cost</h3><p>See everything that comes after the quoted price, from GST to the parking spot.</p><span class="lk">Work it out</span></a>
-      </div>
+  <!-- 05 Two tools -->
+  <section class="sec xt">
+    <div class="wrap xt-grid">
+      <div class="xt-intro"><p class="eyebrow dk rv">Before you say yes</p><h2 class="h-l rv d1">Two tools. <em>No sign-up.</em></h2><p class="lede rv d2">Work out what to settle before you sign, and what the home really costs.</p></div>
+      <a class="xtool rv" href="#/yes-test"><span class="n">12 questions</span><h3>The Yes Test</h3><p>Answer twelve questions and get the list of things to settle before you sign.</p><span class="lk">Take the test</span></a>
+      <a class="xtool rv d1" href="#/true-cost"><span class="n">Calculator</span><h3>The true cost</h3><p>See everything that comes after the quoted price, from GST to the parking spot.</p><span class="lk">Work it out</span></a>
     </div>
   </section>
 
-  <!-- 06 Customer stories: hidden until approved testimonials exist -->
+  <!-- Customer stories: hidden until approved testimonials exist -->
   <section id="stories" hidden aria-hidden="true"></section>
 
-  <!-- 07 Still deciding -->
-  <section class="sec ivory" id="advisor">
-    <div class="wrap center">
-      <p class="note rv" style="margin-bottom:36px">Customer stories sit here once approved testimonials exist. Until then the section stays hidden on the live site.</p>
-      <h2 class="h-xl rv">Still <em>deciding?</em></h2>
-      <p class="lede rv d1">Get a second opinion before making one of life's biggest property decisions.</p>
-      <form class="form rv d2" data-form novalidate>
-        <div class="two">
-          <label class="inp"><span>Your name</span><input name="name" autocomplete="name" required></label>
-          <label class="inp"><span>Mobile number</span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+ ]{10,15}"></label>
-        </div>
-        <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may call or message me about my enquiry. <span class="ph">[Consent wording to be approved]</span></span></label>
-        <button class="btn" type="submit">Speak to an Advisor</button>
-        <p class="done" role="status" hidden></p>
-      </form>
-      <p class="alt">Or call <a class="lk" href="tel:+916362880197">+91 63628 80197</a></p>
+  <!-- 06 Talk to an advisor: the homepage's one enquiry form -->
+  <section class="xc" id="advisor" aria-labelledby="xc-h">
+    <div class="wrap xc-grid">
+      <div class="xc-side dark">
+        <p class="eyebrow rv">Not sure where to start?</p>
+        <h2 class="h-l rv d1" id="xc-h">Tell us what you need. <em>We do the legwork.</em></h2>
+        <ol class="xc-steps rv d2"><li><b>A call back</b><span>An advisor calls to understand what you need.</span></li><li><b>A shortlist</b><span>Homes that fit, with what we know about each and what we do not yet.</span></li><li><b>Visits together</b><span>We come along and ask the questions with you.</span></li></ol>
+        <p class="xc-direct rv d3"><a class="lk" href="tel:+916362880197">Call +91 63628 80197</a><a class="lk" href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp us</a></p>
+        <p class="draftnote"><span>Draft copy</span>Response steps for Brickloop to confirm.</p>
+      </div>
+      <div class="xc-form">
+        <h3 class="xc-fh">Get a shortlist</h3>
+        <p class="xc-fp">Your budget and area are enough to start.</p>
+        <div id="homeLead"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -145,17 +151,17 @@
     <div class="top"><img src="horizontal_gold_on_black.svg" alt="Brickloop Advisors"><span class="tag">Not Every Property Deserves Your YES.</span></div>
     <div class="cols">
       <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
-      <div><h2 class="fh">Neighbourhoods</h2><ul id="fMarkets"></ul></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li></ul></div>
+      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></li><li><span class="ph">[Office address to be verified]</span></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop Advisors. <span class="ph">[Registered company details to be verified]</span></span><span>K-RERA registration <span class="ph">[to be added]</span> · Privacy <span class="ph">[policy to be written]</span></span></div>
   </div>
 </footer>
 
-<script src="data.js"></script>
-<script src="plates.js"></script>
-<script src="app.js"></script>
-<script src="pages.js"></script>
+<script src="config.js?v=20261216p1"></script>
+<script src="data.js?v=20261216p1"></script>
+<script src="plates.js?v=20261216p1"></script>
+<script src="boot.js?v=20261216p1"></script>
 </body>
 </html>

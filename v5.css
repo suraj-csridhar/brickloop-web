@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Brickloop design round 3 (v5 preview).
+   A calmer, cinematic first screen and slower, quieter movement throughout.
+   Loaded last. Square corners; no gradients, glass or pills.
+   ========================================================================== */
+:root{--ease-x:cubic-bezier(.19,1,.22,1);--hh:64px}
+
+/* ---------- Header: quiet capitals, and clear of the photograph on the homepage ---------- */
+.gnav{transition:background-color .7s var(--ease-x),border-color .7s var(--ease-x)}
+.gnav .logo{position:relative}
+.gnav .logo img{transition:opacity .7s var(--ease-x)}
+.gnav .logo .lw{position:absolute;left:0;top:0;opacity:0}
+.gnav nav{gap:clamp(16px,1.7vw,26px)}
+.gnav nav a{white-space:nowrap}
+.gnav nav a{position:relative;font-size:11.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:#2b2b2b;transition:color .5s var(--ease-x)}
+.gnav nav a::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease-x)}
+.gnav nav a:hover::after,.gnav nav a.on::after{transform:scaleX(1);transform-origin:left}
+.gnav nav a.on{box-shadow:none;color:var(--black)}
+.gnav nav a.on::after{background:var(--gold);height:2px}
+.gnav .cta.btn{font-size:12px;letter-spacing:.15em;text-transform:uppercase;min-height:42px;padding:0 20px;transition:background-color .6s var(--ease-x),color .6s var(--ease-x),border-color .6s var(--ease-x)}
+@media (min-width:901px){
+  html.over .gnav{background:transparent;border-bottom-color:transparent}
+  html.over .gnav .logo .lc{opacity:0}
+  html.over .gnav .logo .lw{opacity:1}
+  html.over .gnav nav a,html.over .gnav nav a.acct{color:var(--white)}
+  html.over .gnav .cta.btn{background:transparent;border-color:rgba(255,255,255,.75);color:var(--white)}
+  html.over .gnav .cta.btn:hover{background:var(--white);border-color:var(--white);color:var(--black)}
+  html.over .gnav :focus-visible{outline-color:var(--hi)}
+}
+@media (max-width:900px){
+  html.over:not(.menu-open) .gnav{background:transparent;border-bottom-color:transparent}
+  html.over:not(.menu-open) .gnav .logo .lc{opacity:0}
+  html.over:not(.menu-open) .gnav .logo .lw{opacity:1}
+  html.over:not(.menu-open) .gnav .menu{color:var(--white)}
+  html.over:not(.menu-open) .gnav :focus-visible{outline-color:var(--hi)}
+  .gnav nav a{font-size:15px;letter-spacing:.14em;font-weight:500}
+  .gnav nav a::after{display:none}
+}
+@media (min-width:901px) and (max-width:1260px){.gnav .logo,.gnav .logo img{width:150px}.gnav nav a{letter-spacing:.07em;font-size:11px}.gnav .in{gap:20px}.gnav .cta.btn{letter-spacing:.08em;padding:0 14px;font-size:11px}}
+.gnav .menu{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:500}
+
+/* A link straight to a page shows that page, not a glimpse of the homepage first */
+html.deep #home-view,html.deep footer{display:none}
+
+/* ---------- The way home: Home in the phone menu, and Home / page at the top of every page ---------- */
+.gnav nav .mhome{display:none}
+@media (max-width:900px){.gnav nav .mhome{display:flex}}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:0 0 18px;font:600 12px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
+.crumb a{display:inline-flex;align-items:center;min-height:32px;color:#5f5f5f;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;transition:color .4s var(--ease-x)}
+.crumb a:hover{color:var(--black)}
+.crumb span[aria-hidden]{color:#9a9a9a}
+.xp .crumb{margin-bottom:18px}
+@media (max-width:760px){.crumb a{min-height:44px}}
+
+/* ---------- 01 First screen: the city at full size ---------- */
+.vh{position:relative;isolation:isolate;margin-top:calc(-1 * var(--hh));height:calc(100svh - var(--nh,36px));min-height:560px;max-height:1200px;overflow:hidden;background:#0b0b0b;color:var(--white);display:grid;grid-template-rows:1fr auto}
+.vh-media{position:absolute;inset:0;z-index:-2}
+.vh-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%;opacity:0;transition:opacity 2.2s var(--ease-x)}
+.vh-media img.on{opacity:1;animation:vhkb 10s cubic-bezier(.3,.1,.3,1) both}
+.vh-veil{position:absolute;inset:0;z-index:-1;background:rgba(8,8,8,.44);animation:vhveil 2.4s var(--ease-x) both}
+.vh-in{grid-row:1;align-self:center;justify-self:center;text-align:center;max-width:1040px;padding:calc(var(--hh) + 24px) var(--pad) 12px}
+.vh-e{margin:0 0 clamp(18px,3.2vh,32px);font:500 11.5px/1.4 var(--sans);letter-spacing:.34em;text-transform:uppercase;color:var(--hi)}
+.vh-t{margin:0;font:400 min(clamp(2.9rem,1.1rem + 5.6vw,6.8rem),12.5vh)/1.02 var(--serif);letter-spacing:-.032em;font-optical-sizing:auto}
+.vh-t .ln{display:block;overflow:hidden;padding:0 .04em .1em;margin-bottom:-.1em}
+.vh-t .ln>span{display:inline-block}
+.vh-t em{font-style:italic;color:var(--hi)}
+.vh-l{margin:clamp(18px,3vh,30px) auto 0;max-width:40ch;font-size:clamp(1rem,.94rem + .3vw,1.2rem);line-height:1.55;color:rgba(255,255,255,.9);letter-spacing:.005em}
+.vh-cta{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 38px;margin-top:clamp(26px,4.6vh,46px);border:1px solid rgba(255,255,255,.8);color:var(--white);font:500 12px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;transition:background-color .7s var(--ease-x),color .7s var(--ease-x),border-color .7s var(--ease-x)}
+.vh-cta:hover{background:var(--white);border-color:var(--white);color:var(--black)}
+.vh :focus-visible{outline-color:var(--hi)}
+.vh-bar{grid-row:2;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:0 var(--padL) clamp(16px,3.2vh,30px)}
+.vh-tod{display:flex;align-items:flex-end;gap:clamp(16px,2.4vw,34px)}
+.vh-tod button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;min-height:44px;padding:0;background:none;border:0;cursor:pointer;color:rgba(255,255,255,.82);font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;transition:color .6s var(--ease-x)}
+.vh-tod button:hover,.vh-tod button[aria-pressed="true"]{color:var(--white)}
+.vh-tod button i{position:relative;display:block;width:clamp(52px,6.4vw,96px);height:1px;overflow:hidden;background:rgba(255,255,255,.38)}
+.vh-tod button i::after{content:"";position:absolute;inset:0;background:var(--white);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease-x)}
+.vh-tod button[aria-pressed="true"] i::after{transform:scaleX(1)}
+.vh.playing .vh-tod button[aria-pressed="true"] i::after{animation:vhbar var(--slide,7s) linear both}
+.vh-tod .vh-pause{justify-content:flex-end;padding-bottom:11px;padding-left:clamp(16px,2.4vw,34px);border-left:1px solid rgba(255,255,255,.38);min-width:44px}
+.vh-scroll{display:flex;flex-direction:column;align-items:center;gap:12px;font:500 10.5px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.82)}
+.vh-scroll::after{content:"";width:1px;height:44px;background:var(--white);transform-origin:top;animation:vhdrop 2.6s var(--ease-x) 2.2s infinite both}
+
+/* The arrival: the photograph comes up from black, then the words, one line at a time */
+.js .vh-e{animation:vhfade 1.6s var(--ease-x) .45s both}
+.js .vh-t .ln>span{animation:vhrise 1.7s var(--ease-x) .6s both}
+.js .vh-t .ln + .ln>span{animation-delay:.76s}
+.js .vh-l{animation:vhfade 1.6s var(--ease-x) 1.05s both}
+.js .vh-cta{animation:vhfade 1.6s var(--ease-x) 1.25s both}
+.js .vh-bar{animation:vhfade 1.6s var(--ease-x) 1.5s both}
+.js.arrive.over .gnav .in{animation:vhfade 1.4s var(--ease-x) .25s both}
+@keyframes vhkb{from{transform:scale(1.09)}to{transform:scale(1)}}
+@keyframes vhveil{from{background-color:#080808}}
+@keyframes vhrise{from{transform:translateY(108%)}}
+@keyframes vhfade{from{opacity:0;transform:translateY(16px)}}
+@keyframes vhbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes vhdrop{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+@media (max-width:760px){
+  .vh{height:calc(100svh - var(--nh,64px) - 56px - env(safe-area-inset-bottom));min-height:540px}
+  .vh-media img{object-position:20% 40%}
+  .vh-in{align-self:end;padding-bottom:4px}
+  .vh-t{font-size:clamp(2.55rem,1rem + 8.4vw,3.6rem)}
+  .vh-e{letter-spacing:.26em}
+  .vh-bar{padding:0 var(--pad) 18px;justify-content:center}
+  .vh-tod{gap:16px}
+  .vh-tod button i{width:52px}
+  .vh-tod .vh-pause{padding-left:16px}
+  .vh-scroll{display:none}
+}
+
+/* ---------- 02 Find: the search, given room of its own ---------- */
+.vf{scroll-margin-top:var(--hh);background:var(--white);text-align:center;padding:clamp(64px,8vw,120px) 0 clamp(48px,6vw,96px)}
+.vf .eyebrow{margin-bottom:clamp(16px,2vw,24px)}
+.vf-t{margin:0 auto;max-width:15ch;font:400 clamp(2.3rem,1.2rem + 3.6vw,4.6rem)/1.04 var(--serif);letter-spacing:-.028em}
+.vf-t em{font-style:italic;color:var(--accent-ink)}
+.vf .box{position:relative;max-width:640px;margin:clamp(34px,5vw,60px) auto 0;text-align:left}
+.vf .field{display:flex;align-items:center;gap:14px;height:64px;padding:0 4px;border-bottom:1px solid var(--black);color:var(--black);transition:border-color .5s var(--ease-x)}
+.vf .field:focus-within{outline:3px solid #7D5F26;outline-offset:6px}
+.vf .field svg{flex:0 0 20px}
+.vf .field input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--black);font:400 clamp(1.2rem,1.05rem + .6vw,1.5rem)/1.2 var(--serif);letter-spacing:-.01em}
+.vf .field input::placeholder{color:#6a6a6a}
+.vf .sugg{top:100%;border:1px solid var(--black);z-index:20}
+.vf-quick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px clamp(18px,2.6vw,32px);margin:clamp(24px,3vw,36px) 0 0;font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.vf-quick a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--black)}
+.vf-quick a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(.25);transform-origin:left;transition:transform .7s var(--ease-x)}
+.vf-quick a:hover::after{transform:scaleX(1)}
+
+/* ---------- The rest of the homepage: more air, calmer type ---------- */
+.xtrust{border-top:1px solid var(--line)}
+.xtrust li{align-items:center;text-align:center}
+.xtrust li:first-child{padding-left:clamp(16px,2vw,28px)}
+.xm-head{text-align:center}
+.xm-head .h-xl{margin:0 auto;max-width:21ch;font-weight:400;font-size:clamp(2rem,1.1rem + 2.6vw,3.5rem);line-height:1.08}
+.xm .xm-head .eyebrow{margin-bottom:22px}
+.xhead .h-l,.xt .h-l,.xc .h-l{font-weight:400}
+
+/* ---------- Movement everywhere: slower, softer ---------- */
+.js .rv{transform:translateY(16px);transition:opacity .6s ease-out,transform .9s var(--ease-x)}
+.js .rv.d1{transition-delay:.08s}.js .rv.d2{transition-delay:.16s}.js .rv.d3{transition-delay:.24s}
+/* Hold the space for the kinds of home while they load, so nothing below moves */
+.rail:empty{min-height:calc(clamp(250px,26vw,320px) * 1.1 + 140px)}
+.tile .plate svg,.hcard svg,.story .plate svg{transition:transform 1.6s var(--ease-x)}
+
+/* Moving between pages: each page settles in, its heading a moment after */
+main.pt{animation:ptin 1.1s var(--ease-x) both}
+main.pt .phero .wrap>*{animation:vhfade 1.5s var(--ease-x) both}
+main.pt .phero .wrap>:nth-child(1){animation-delay:.12s}
+main.pt .phero .wrap>:nth-child(2){animation-delay:.24s}
+main.pt .phero .wrap>:nth-child(3){animation-delay:.38s}
+main.pt .phero .wrap>:nth-child(n+4){animation-delay:.5s}
+@keyframes ptin{from{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .vh-media img{transition:none}
+  .vh-media img.on,.vh-veil,.js .vh-e,.js .vh-t .ln>span,.js .vh-l,.js .vh-cta,.js .vh-bar,.js.arrive .gnav .in,
+  main.pt,main.pt .phero .wrap>*,.vh-scroll::after,.vh.playing .vh-tod button[aria-pressed="true"] i::after{animation:none}
+  .vh-scroll::after{transform:none}
+  .gnav,.gnav .logo img,.gnav nav a::after,.vh-cta,.vf-quick a::after{transition:none}
+}
