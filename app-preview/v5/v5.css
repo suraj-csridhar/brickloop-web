@@ -39,6 +39,9 @@
 @media (min-width:901px) and (max-width:1260px){.gnav .logo,.gnav .logo img{width:150px}.gnav nav a{letter-spacing:.07em;font-size:11px}.gnav .in{gap:20px}.gnav .cta.btn{letter-spacing:.08em;padding:0 14px;font-size:11px}}
 .gnav .menu{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:500}
 
+/* A link straight to a page shows that page, not a glimpse of the homepage first */
+html.deep #home-view{display:none}
+
 /* ---------- The way home: Home in the phone menu, and Home / page at the top of every page ---------- */
 .gnav nav .mhome{display:none}
 @media (max-width:900px){.gnav nav .mhome{display:flex}}

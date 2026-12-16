@@ -5,6 +5,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hero = $('.vh'), media = $('#heroPlate'), tod = $('#vhTod'), pause = $('#vhPause');
   const notice = $('.proto');
+  root.classList.remove('deep'); // the first page has been drawn by now
 
   /* Header: clear over the photograph, solid once the page moves on */
   const setNotice = () => root.style.setProperty('--nh', (notice ? notice.offsetHeight : 0) + 'px');
