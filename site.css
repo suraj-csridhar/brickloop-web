@@ -254,9 +254,13 @@ footer .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding:3
 footer h4{color:var(--white);font-size:13px;font-weight:600;margin:0 0 12px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 footer a:hover{color:var(--white)}
-footer .legal{border-top:1px solid var(--line-d);padding-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer .legal{overflow-wrap:anywhere;border-top:1px solid var(--line-d);padding-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer .ph{background:transparent;color:var(--hi);padding:0}
-footer .mail{overflow-wrap:anywhere}
+footer .mail,.facts b{overflow-wrap:anywhere}
+.privacy-copy{max-width:760px;overflow-wrap:anywhere}
+.privacy-copy h2{margin:1.5em 0 .45em;font:600 1.25rem/1.3 var(--sans)}
+.privacy-copy h2:first-child{margin-top:0}
+.privacy-copy p{line-height:1.65;margin:0 0 1em}
 @media (max-width:760px){footer .cols{grid-template-columns:1fr 1fr}}
 
 /* ---------- Property view ---------- */

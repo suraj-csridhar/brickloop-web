@@ -73,11 +73,10 @@
     contact_phone: 'Brickloop may call me about my requests.',
     contact_whatsapp: 'Brickloop may message me on WhatsApp about my requests.',
     contact_email: 'Brickloop may email me about my requests.',
-    share_with_developer: 'Brickloop may share my name and contact details with a developer when I register an EOI or ask for a visit.',
+    share_with_developer: 'Brickloop may share the details needed to submit my EOI with the developer named on the project.',
     updates: 'Brickloop may send me occasional updates on homes and neighbourhoods.',
   };
-  const PH = ' [Consent wording to be approved]';
-  const consentRow = (purpose, granted) => ({ purpose, granted, wording: CONSENT[purpose] + PH, wording_version: C.consentVersion });
+  const consentRow = (purpose, granted, wording = CONSENT[purpose]) => ({ purpose, granted, wording, wording_version: '2026-12-16-v1' });
 
   /* ================= Requests: one form per kind of client or partner ================= */
   const budgets = [['Under ₹1 Cr', 'Under ₹1 Cr'], ['₹1 to 2 Cr', '₹1 to 2 Cr'], ['₹2 to 4 Cr', '₹2 to 4 Cr'], ['Above ₹4 Cr', 'Above ₹4 Cr']];
@@ -279,14 +278,16 @@
     const bar = $('.lnav .in', v);
     bar.insertAdjacentHTML('beforeend', `<button class="lk save" data-save="${esc(l.id)}" aria-pressed="false">Save</button>`);
     drawSave(l.id);
-    if (l.eoi) {
+    if (l.eoi && C.eoiIntakeEnabled === true) {
+      const shareWording = 'I agree that Brickloop may share the information needed to submit my EOI with ' + l.dev + '.';
       $('#p-ask', v).insertAdjacentHTML('beforebegin', `<section class="sec eoisec" id="p-eoi"><div class="wrap center">
         <p class="eyebrow dk rv">Expression of interest</p>
         <h2 class="h-xl rv d1">Register your <em>interest.</em></h2>
         <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here.</p>
         <form class="form eoiform rv d2" novalidate>
-          ${sel('eoich', 'How should we reach you?', CHANNELS, 'phone')}
-          <label class="consent"><input type="checkbox" name="share" required><span>${esc(CONSENT.share_with_developer)} <span class="ph">${PH.trim()}</span></span></label>
+          ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
+          <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>
+          <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
           <div class="gatebox" hidden></div>
           <button class="btn" type="submit">Register interest</button>
           <p class="done" role="status" hidden></p>
@@ -301,7 +302,7 @@
         const ch = $('#eoich', fm).value;
         say('Registering…');
         try {
-          const c = await sb.from('consents').insert([consentRow('share_with_developer', true), consentRow('contact_' + ch, true)]);
+          const c = await sb.from('consents').insert([consentRow('share_with_developer', true, shareWording), consentRow('contact_' + ch, true)]);
           if (c.error) throw c.error;
           const { data, error } = await sb.from('eois').insert({ project_id: l.id, contact_channel: ch }).select('ref').single();
           if (error) throw error;
@@ -448,8 +449,9 @@
         ${K.f.map(field).join('')}
         <div class="two"><label class="inp"><span>Your name <i class="req" aria-hidden="true">*</i></span><input name="name" autocomplete="name" required value="${esc(p.full_name || '')}"></label>
         <label class="inp"><span>Mobile number <i class="req" aria-hidden="true">*</i></span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(p.phone || '')}"></label></div>
-        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, 'phone')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
-        <label class="consent"><input type="checkbox" name="consent" required><span>Brickloop may contact me about this request, the way I chose above. <span class="ph">${PH.trim()}</span></span></label>
+        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, 'whatsapp')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
+        <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may contact me about this request using the method I selected.</span></label>
+        <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
         <p class="fine dk">Your answers stay with Brickloop. Only your name, contact details and the kind of request go to our advisors' call list.</p>
         <div class="gatebox" hidden></div>
         <button class="btn" type="submit">Send</button>
@@ -589,7 +591,7 @@
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       return b.join(' ');
     };
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Changes reach the public site the next time a page loads.</p><button class="btn" data-new>New listing</button></div>
+    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add projects as drafts, then upload photos and a brochure before publishing.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + x).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
@@ -609,7 +611,7 @@
         <div class="lgrid">${LF.map(inp).join('')}</div>
         <div class="checks">
           <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
-          <label class="consent"><input type="checkbox" id="lf-eoi_open" ${r.eoi_open ? 'checked' : ''}><span>Taking EOIs (only while published)</span></label>
+          <label class="consent"><input type="checkbox" id="lf-eoi_open" ${r.eoi_open ? 'checked' : ''}><span>EOI eligible once online intake is enabled</span></label>
           <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
         </div>
         <p class="fine dk">A real listing needs at least one source and a checked-on date before it can be published.</p>
@@ -652,7 +654,7 @@
         m.textContent = error ? nice(error) : 'Sent for approval.';
       });
     };
-    $('[data-new]', box).addEventListener('click', () => editor(null));
+    $('[data-new]', box)?.addEventListener('click', () => editor(null));
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => cMedia($('#cdetail'), rows.find(r => r.id === b.dataset.media))));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
@@ -788,6 +790,7 @@
     const mode = st.data ? st.data.value : 'held';
     box.innerHTML = `<div class="cpanel"><h2 class="h-s">Sending to the CRM is ${mode === 'on' ? '<b>on</b>' : '<b>held</b>'}.</h2>
       <p class="mute">${mode === 'on' ? 'New leads go to the CRM automatically.' : 'Leads wait here. Nothing is sent to the CRM until you turn sending on.'}</p>
+      <p class="mute">The CRM team owns intake. Assign requests with no owner to the founder. Call a buyer only when the request records their opt-in.</p>
       <button class="btn" data-mode="${mode === 'on' ? 'held' : 'on'}">${mode === 'on' ? 'Hold sending' : 'Turn sending on'}</button>
       <p class="done" role="status" hidden></p></div>
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>#</th><th>State</th><th>Lead</th><th>Kind</th><th>Tries</th><th>Last error</th><th>Created</th><th></th></tr></thead><tbody>

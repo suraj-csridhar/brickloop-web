@@ -402,7 +402,7 @@
     <section class="sec"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Our promises</p><h2 class="h-xl rv d1">What you can <em>hold us to.</em></h2></div>
       <div class="three">${[['No pressure', 'No countdown timers, no “last few units” lines, no pop-ups.'], ['Labels on everything', 'Every finding says whether we checked it, were told it, or estimated it.'], ['Reasons in writing', 'When we say proceed, hold or decline, you get the reasons on paper.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
-    <section class="sec"><div class="wrap"><div class="facts">${[['Company', '[Registered company details to be verified]'], ['K-RERA', '[Agent registration number to be added]'], ['Office', '[Office address to be verified]'], ['Contact', '+91 63628 80197 · brickloopadvisors@gmail.com']].map(([k, d]) => `<div><span>${k}</span><b>${d.startsWith('[') ? `<span class="ph">${d}</span>` : d}</b></div>`).join('')}</div></div></section>` + cta();
+    <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
 
@@ -414,11 +414,24 @@
       <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
         <div class="cblock"><span class="eyebrow dk">Call</span><a href="tel:+916362880197">+91 63628 80197</a></div>
         <div class="cblock"><span class="eyebrow dk">WhatsApp</span><a href="https://wa.me/916362880197" target="_blank" rel="noopener">Message us on WhatsApp</a></div>
-        <div class="cblock"><span class="eyebrow dk">Email</span><a href="mailto:brickloopadvisors@gmail.com">brickloopadvisors@gmail.com</a></div>
-        <div class="cblock"><span class="eyebrow dk">Office</span><span class="ph">[Office address to be verified]</span></div>
+        <div class="cblock"><span class="eyebrow dk">Email</span><a href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></div>
+        <div class="cblock"><span class="eyebrow dk">Registered address</span><span>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</span></div>
       </aside>
     </div></div></section>`;
     return 'Speak to an advisor';
+  }
+
+  function privacy(v) {
+    v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
+    <section class="sec"><div class="wrap narrow privacy-copy">
+      <h2>What we collect</h2><p>When you contact Brickloop, we collect your name, mobile number, the details you submit, and your contact choices. If you use an account, we also collect your email address.</p>
+      <h2>How we respond</h2><p>Brickloop’s authorised team and CRM team use your details to handle your request. We call only when you opt in. Ordinary enquiries go to Brickloop for follow-up.</p>
+      <h2>Expressions of interest</h2><p>For an EOI you choose to submit, we share the information needed to file it with the developer named on that project. We send a WhatsApp reminder before the EOI date. If you do not reply and you opted in to calls, an authorised Brickloop team member may call once to confirm your interest.</p>
+      <p>For offline or paid EOIs, a Brickloop EOI Coordinator can guide you through the developer’s payment portal or arrange an in-person handover of the official application. Brickloop does not collect EOI payment, KYC documents, or cheque images through this website.</p>
+      <h2>How long we keep your information</h2><p>Brickloop’s retention policy for enquiry and EOI data is six months from collection, except where records must be retained by law. The developer is responsible for its copies after receiving an EOI.</p>
+      <h2>Contact us about your data</h2><p>To ask about your data, request a correction or deletion, or withdraw permission for future contact, email <a class="lk" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a>.</p>
+    </div></section>`;
+    return 'Privacy notice';
   }
 
   /* ================= Not found ================= */
@@ -426,7 +439,7 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact, privacy };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },

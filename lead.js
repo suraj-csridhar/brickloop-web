@@ -10,8 +10,9 @@
 
   const TEL = '+916362880197', TEL_TXT = '+91 63628 80197';
   const wa = t => 'https://wa.me/916362880197?text=' + encodeURIComponent(t || 'Hi Brickloop, I am looking for a home in Bengaluru.');
-  const CONSENT = 'I agree that Brickloop may call or WhatsApp me about this request.';
-  const PH = '[Consent wording to be approved]';
+  const CONSENT_VERSION = '2026-12-16-v1';
+  const PHONE_CONSENT = 'I agree that Brickloop may call me about this request.';
+  const WHATSAPP_CONSENT = 'I agree that Brickloop may message me on WhatsApp about this request.';
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
   const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
@@ -20,8 +21,8 @@
   const INTENT = {
     site_visit: {
       h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
-      p: 'Pick a time that suits you. An advisor confirms it by phone and comes along with you.',
-      b: 'Request the visit', ok: 'Your visit request is in.', then: ' to confirm the time',
+      p: 'Pick a time that suits you. An advisor will follow up to confirm it.',
+      b: 'Request the visit', ok: 'Your visit request is in.',
     },
     callback: {
       h: () => 'Get a call back',
@@ -58,6 +59,7 @@
   // o: project, unit, units (list), area, home (names), msg, open (Yes Test items), full (contact page), title, page
   function form(intent, o = {}) {
     const I = INTENT[intent] || INTENT.callback, l = home(o.project), id = 'lf' + (++n), m = me();
+    const callback = intent === 'callback';
     const units = o.units || (l && l.units ? l.units.map(u => u[0]) : []);
     let extra = '';
     if (intent === 'site_visit') extra = chips(id, 'visit_day', 'When would you like to visit? <i>Optional</i>', ['This weekend', 'A weekday', 'Not sure yet'])
@@ -80,7 +82,9 @@
       </div>
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${CONSENT} <span class="ph">${PH}</span></span></label>
+      <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
+      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${callback ? PHONE_CONSENT : WHATSAPP_CONSENT}</span></label>
+      ${callback ? '' : `<label class="consent"><input type="checkbox" name="allow_call"><span>${PHONE_CONSENT} (optional)</span></label>`}
       <p class="err" id="${id}-consent-e"></p>
       <button class="btn" type="submit" id="${id}-b">${esc(o.button || I.b)}</button>
       <p class="done" role="status"></p>
@@ -95,9 +99,9 @@
   const nice = m => {
     m = String(m || '');
     if (/phone/.test(m)) return 'Please check the mobile number.';
-    if (/too many/.test(m)) return 'We already have your request from this number. An advisor will call you soon. To add anything, WhatsApp us.';
+    if (/too many/.test(m)) return 'We already have your request from this number. To add anything, WhatsApp us.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
-    if (/consent/.test(m)) return 'Please tick the box so we can call you.';
+    if (/consent/.test(m)) return 'Please confirm how Brickloop may contact you about this request.';
     if (/name/.test(m)) return 'Please add your name.';
     return '';
   };
@@ -129,12 +133,15 @@
     const bad = [];
     mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
     mark(fm, 'phone', !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : ''); if (!phoneOk(phone)) bad.push(f.phone);
-    mark(fm, 'consent', !f.consent.checked ? 'Please tick the box so an advisor can call you.' : ''); if (!f.consent.checked) bad.push(f.consent);
+    mark(fm, 'consent', !f.consent.checked ? 'Please tick the box to send this request.' : ''); if (!f.consent.checked) bad.push(f.consent);
     if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
     st.textContent = '';
     const val = k => (f[k] && f[k].value || '').trim();
     const picked = k => $$(`input[name="${k}"]:checked`, fm).map(x => x.value);
-    const details = {};
+    const callback = d.intent === 'callback', allowCall = callback || f.allow_call?.checked === true;
+    const consent = [callback ? PHONE_CONSENT : WHATSAPP_CONSENT];
+    if (!callback && allowCall) consent.push(PHONE_CONSENT);
+    const details = { contact_channel: callback ? 'phone' : 'whatsapp', call_opt_in: allowCall, consent_version: CONSENT_VERSION };
     if (picked('visit_day')[0]) details.visit_day = picked('visit_day')[0];
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
@@ -142,7 +149,7 @@
     ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' ? d.area : ''); if (v) details[k] = v; });
     if (d.open) details.open_items = d.open.slice(0, 200);
     const args = {
-      full_name: name, phone, intent: d.intent, consent: true, consent_wording: `${CONSENT} ${PH}`,
+      full_name: name, phone, intent: d.intent, consent: true, consent_wording: consent.join(' '),
       project: d.project || null, preferred_time: picked('time')[0] || null,
       message: val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };
@@ -167,7 +174,7 @@
     const box = document.createElement('div');
     box.className = 'lok';
     box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
-      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. An advisor will call you on ${esc(phone)}${I.then || ''}.</p>
+      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${fm.dataset.intent === 'callback' ? 'call' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
       <p class="lalt"><a class="lk" href="${esc(wa(`Hi Brickloop, my reference is ${ref}.${l ? ' It is about ' + l.name + '.' : ''}`))}" target="_blank" rel="noopener">Message us on WhatsApp</a> <a class="lk" href="tel:${TEL}">Call ${TEL_TXT}</a></p>`;
     fm.replaceWith(box);
     // Other forms on the page start with the name and number filled in; the consent box is ticked each time
@@ -183,6 +190,7 @@
         <div class="lshead"><h2 id="lsh-h"></h2><button type="button" class="lsx">Close</button></div><div class="lsbody"></div></dialog>`);
       dlg = $('.lsheet');
       $('.lsx', dlg).addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', e => { if (e.target.closest('a[href="#/privacy"]')) dlg.close(); });
       dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed page
       dlg.addEventListener('close', () => { document.documentElement.classList.remove('lsopen'); from && from.isConnected && from.focus(); });
     }
