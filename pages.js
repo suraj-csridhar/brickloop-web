@@ -2,7 +2,7 @@
    Routes start with #/ (for example #/homes). All listings are invented samples;
    every page marks draft copy and placeholders that need Brickloop's verified text. */
 (() => {
-  const U = window.BLUI, { L, byId, esc, observe, grow, S, single, $, $$, reduce } = U;
+  const U = window.BLUI, { L, byId, catalog, esc, observe, grow, S, single, $, $$, reduce } = U;
   const PAL = ['gold', 'dawn', 'dusk'];
   const draft = t => `<p class="draftnote"><span>Draft copy</span>${t || 'Wording for Brickloop to review before launch.'}</p>`;
 
@@ -40,7 +40,7 @@
   </article>`;
   const hrow = (l, i) => `<article class="hrow rv">
     ${U.pic(l, PAL[i % 3])}
-    <div class="nm"><span class="label">Sample · ${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
+    <div class="nm"><span class="label">${l.sample === false ? '' : 'Sample · '}${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
@@ -49,6 +49,13 @@
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
       <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
+
+  function catalogPage(v, name, message = catalog.message, actions = catalog.retry) {
+    v.innerHTML = hero(name, message, '') +
+      (actions ? `<section class="sec"><div class="wrap center">${actions}</div></section>` : '') +
+      cta('Tell us what you’re looking for.', { intent: 'shortlist', button: 'Get a shortlist' });
+    return name;
+  }
 
   /* ================= Homes ================= */
   const H = { type: 'all', mm: '', band: '', status: '', sort: 'featured', view: 'grid', list: 'all' };
@@ -76,13 +83,14 @@
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
     $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
     $('#hshort').hidden = H.list !== 'short';
-    $('#hcount').textContent = `${list.length} sample ${list.length === 1 ? 'home' : 'homes'}`;
+    $('#hcount').textContent = catalog.count(list);
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
-    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No sample homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
+    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
     observe(box); tray();
   }
   function homes(v) {
-    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Start with our shortlist, or filter all ${L.length} by type, area, budget and stage. Pick up to three to compare side by side. Every home here is an invented sample.`) + `
+    if (catalog.message) return catalogPage(v, 'All homes');
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
     <div class="hbar"><div class="wrap">
       <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>
@@ -94,9 +102,9 @@
         ${sel('hsort', 'Sort', sorts, H.sort)}
         <div class="hview" id="hview" role="group" aria-label="View"><button data-hv="grid" aria-pressed="true">Grid</button><button data-hv="list" aria-pressed="false">List</button></div>
       </div>
-      <p class="hcount"><span id="hcount"></span> · Prices are indicative sample figures.</p>
+      <p class="hcount"><span id="hcount"></span> · Prices are indicative.</p>
     </div></div>
-    <section class="sec hsec"><div class="wrap"><h2 class="sr">Sample homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
+    <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
     ['hmm', 'hband', 'hstat', 'hsort'].forEach(id => $('#' + id).addEventListener('change', e => { H[{ hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' }[id]] = e.target.value; drawHomes(); }));
     drawHomes();
     return 'All homes';
@@ -104,6 +112,7 @@
 
   /* ================= Compare ================= */
   function compare(v, arg) {
+    if (catalog.message) return catalogPage(v, 'Compare homes');
     const ids = (arg || '').split(',').filter(id => byId(id)).slice(0, 3);
     cmp.splice(0, cmp.length, ...ids);
     const ls = ids.map(byId);
@@ -113,7 +122,7 @@
     ];
     const checks = ['Title and land records', 'Approvals and K-RERA registration', 'Developer delivery record', 'Construction and quality', 'All-in cost against nearby homes', 'Water, access and flooding'];
     const pick = L.filter(l => !ids.includes(l.id));
-    v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home. Sample figures only.' : 'Choose two or three sample homes to compare.', 'tight') + `
+    v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home.' : 'Choose two or three homes to compare.', 'tight') + `
     <section class="sec cmpsec"><div class="wrap">
       ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
       ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
@@ -151,7 +160,7 @@
       <circle class="ringl" cx="300" cy="300" r="180"/>
       ${Object.entries(lab).map(([k, [x, y]]) => `<text class="zl" x="${x}" y="${y}" text-anchor="middle">${Z.find(z => z.k === k).id.split(' ')[0]}</text>`).join('')}
       <text class="zl" x="300" y="306" text-anchor="middle">Central</text>${dots}
-      <text class="zs" x="16" y="590">Schematic, not to scale. Dots are sample homes.</text></svg>`;
+      <text class="zs" x="16" y="590">Schematic, not to scale.${dots ? ' Dots show listed homes.' : ''}</text></svg>`;
   }
   function drawZone() {
     const z = Z.find(x => x.id === zone), hs = L.filter(l => l.mm === zone);
@@ -160,7 +169,7 @@
       <p class="eyebrow dk">${esc(z.areas)}</p><h2 class="h-l">${esc(z.id.replace(' Bengaluru', ''))}. <em>${esc(z.t)}</em></h2>
       <p class="zd">${esc(z.d)}</p>
       <h3 class="zq">What we check here</h3><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
-      <p class="zh">${hs.length ? `${hs.length} sample ${hs.length === 1 ? 'home' : 'homes'}: ${hs.map(l => `<a class="lk" href="#home/${l.id}">${esc(l.name)}</a>`).join(', ')}` : 'No sample homes here yet.'}</p>
+      <p class="zh">${hs.length ? `${catalog.count(hs)}: ${hs.map(l => `<a class="lk" href="#home/${l.id}">${esc(l.name)}</a>`).join(', ')}` : catalog.message || 'No homes are currently listed in this zone.'} ${catalog.retry}</p>
       <button class="btn" data-lead="shortlist" data-area="${esc(z.id)}" data-title="${esc('A shortlist in ' + z.id)}">Get a shortlist here</button>`;
   }
   function hoods(v) {
@@ -376,8 +385,10 @@
 
   /* ================= Not found ================= */
   const nf = v => { v.innerHTML = hero('Page not found', 'This page <em>does not exist.</em>', '') + `<section class="sec"><div class="wrap center"><a class="lk" href="#top">Back to the homepage</a></div></section>`; return 'Not found'; };
+  const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
+    catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact };
   window.BLPages = {
     filterHomes(o) { Object.assign(H, { type: 'all', mm: '', band: '', status: '', list: 'all' }, o); },
     // Other scripts (account.js) add their pages here and reuse the page parts.

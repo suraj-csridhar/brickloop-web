@@ -52,6 +52,11 @@
     return withMedia({ ...l, ...(extra[l.id] || derive(l)), pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
   });
   const byId = id => L.find(l => l.id === id);
+  const catalog = {
+    message: BL.source === 'unavailable' ? 'Homes are temporarily unavailable.' : L.length ? '' : 'No homes are currently listed.',
+    retry: BL.source === 'unavailable' ? '<button type="button" class="lk" data-catalog-retry>Retry</button>' : '',
+    count(homes) { return `${homes.length} ${homes.length && homes.every(l => l.sample !== false) ? 'sample ' : ''}${homes.length === 1 ? 'home' : 'homes'}`; },
+  };
 
   /* ---------- Reveal ---------- */
   let io;
@@ -95,9 +100,9 @@
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
   function renderHome() {
 
-    $('#rail').innerHTML = BL.categories.map((c, ci) => {
-      const n = L.filter(l => match(l, c.id)).length;
-      return `<a class="tile" href="#/homes" data-hcat="${c.id}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${n ? `${n} sample ${n === 1 ? 'home' : 'homes'}` : 'No sample homes yet'}</span></div></a>`;
+    $('#rail').innerHTML = catalog.message ? '' : BL.categories.map((c, ci) => {
+      const homes = L.filter(l => match(l, c.id));
+      return `<a class="tile" href="#/homes" data-hcat="${c.id}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
     }).join('');
 
     const steps = [
@@ -108,6 +113,13 @@
     ];
     $('#steps').innerHTML = steps.map((s, i) => `<li class="rv${i ? ' d' + i : ''}"><span class="n">0${i + 1}</span><span class="k">${s[2]}</span><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
     const ah = $('#allHomes'); if (ah) ah.textContent = `See all ${L.length} homes`;
+    if (catalog.message) {
+      $('#find .box').hidden = true;
+      $('.vf-quick').hidden = true;
+      $('#discover').hidden = true;
+      $('#catalog-status').innerHTML = `${catalog.message} ${catalog.retry}`;
+      $('#catalog-status').hidden = false;
+    }
 
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
@@ -122,9 +134,9 @@
     let items = [], act = -1;
     const index = [
       ...L.map(l => ({ g: 'Projects', t: l.name, s: l.loc, go: () => (location.hash = 'home/' + l.id) })),
-      ...[...new Set(L.map(l => l.dev))].map(d => ({ g: 'Developers', t: d, s: L.filter(l => l.dev === d).length + ' sample', go: () => (location.hash = 'home/' + L.find(l => l.dev === d).id) })),
+      ...[...new Set(L.map(l => l.dev))].map(d => ({ g: 'Developers', t: d, s: catalog.count(L.filter(l => l.dev === d)), go: () => (location.hash = 'home/' + L.find(l => l.dev === d).id) })),
       ...[...new Set(L.map(l => l.loc))].map(c => ({ g: 'Locations', t: c, s: L.find(l => l.loc === c).mm, go: () => (location.hash = 'home/' + L.find(l => l.loc === c).id) })),
-      ...BL.markets.map(m => ({ g: 'Micro-markets', t: m, s: `${L.filter(l => l.mm === m).length} sample`, go: () => showMarket(m) })),
+      ...BL.markets.map(m => ({ g: 'Micro-markets', t: m, s: catalog.count(L.filter(l => l.mm === m)), go: () => showMarket(m) })),
     ];
     const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); act = -1; };
     const draw = () => {
@@ -336,9 +348,9 @@
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
     const pg = location.hash.startsWith('#/') && window.BLPages;
     $$('#mainnav a').forEach(a => a.classList.toggle('on', !!pg && location.hash.startsWith(a.getAttribute('href').split('/').slice(0, 2).join('/'))));
-    if (pg) {
+    if (pg || (m && !l && window.BLPages)) {
       home.hidden = true; prop.hidden = true; page.hidden = false; current = '';
-      document.title = window.BLPages.render(location.hash.slice(2), page) + ' · Brickloop Advisors';
+      document.title = window.BLPages.render(pg ? location.hash.slice(2) : 'missing-home', page) + ' · Brickloop Advisors';
       jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
@@ -362,6 +374,8 @@
   /* ---------- Events ---------- */
   document.addEventListener('click', e => {
     const t = e.target;
+    const retry = t.closest('[data-catalog-retry]');
+    if (retry) { retry.disabled = true; location.reload(); return; }
     const to = t.closest('[data-to]');
     if (to) { e.preventDefault(); const el = document.getElementById(to.dataset.to); el && el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
     const r = t.closest('[data-rail]');
@@ -374,10 +388,10 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, catalog, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
-  setupSearch();
+  if (!catalog.message) setupSearch();
   observe(document);
   $('[data-rail="-1"]').disabled = true;
   route();

@@ -1,7 +1,7 @@
-/* Loads published listings from the Brickloop database, then starts the site.
-   If the database cannot be reached within a moment, the site starts with the built-in samples. */
+/* Loads published listings before starting the site. Bundled listings are
+   only displayed when the deployment explicitly enables preview mode. */
 (() => {
-  const C = window.BL_CONFIG, BL = window.BL;
+  const C = window.BL_CONFIG || {}, BL = window.BL;
   window.BLHooks = window.BLHooks || {};
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
@@ -23,19 +23,22 @@
   };
 
   async function listings() {
+    if (C.previewOnly === true) { BL.source = 'preview'; return; }
+    const samples = BL.listings;
+    BL.listings = [];
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
     try {
       // The public key goes in the address, so the browser makes a plain request with no preflight.
       const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`,
-        { signal: ctl.signal });
+        { signal: ctl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);
-      const rows = await res.json(), known = new Map(BL.listings.map(l => [l.id, l]));
-      const kept = BL.listings.filter(l => rows.some(r => r.id === l.id)).map(l => fromDb(rows.find(r => r.id === l.id), l));
+      const rows = await res.json(), known = new Map(samples.map(l => [l.id, l]));
+      const kept = samples.filter(l => rows.some(r => r.id === l.id)).map(l => fromDb(rows.find(r => r.id === l.id), l));
       const added = rows.filter(r => !known.has(r.id)).map(r => fromDb(r));
       BL.listings = [...kept, ...added];
       BL.source = 'live';
     } catch (e) {
-      BL.source = 'offline'; BL.sourceError = String(e && e.message || e);
+      BL.source = 'unavailable';
     } finally { clearTimeout(timer); }
   }
 
@@ -53,7 +56,7 @@
   listings().then(() => {
     if (window.BLLoad) window.BLLoad.done('data');
     const tag = document.getElementById('blSource'); // only in the test copy
-    if (tag) tag.textContent = BL.source === 'live' ? ' Listings: from the database.' : ' Listings: built-in copy (' + (BL.sourceError || 'no answer') + ').';
+    if (tag) tag.textContent = { live: ' Listings: from the database.', preview: ' Listings: bundled samples.', unavailable: ' Listings: temporarily unavailable.' }[BL.source];
     return 0;
   }).then(() => {
     FIRST.forEach(add);
