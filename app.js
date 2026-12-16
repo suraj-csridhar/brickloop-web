@@ -49,7 +49,8 @@
   };
   const L = BL.listings.map(l => {
     const pb = /Possession (.+)/.exec(l.poss);
-    return withMedia({ ...l, ...(extra[l.id] || derive(l)), pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
+    const units = l.sample === false ? derive(l) : extra[l.id] || derive(l);
+    return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
   });
   const byId = id => L.find(l => l.id === id);
   const catalog = {

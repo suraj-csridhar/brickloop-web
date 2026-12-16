@@ -6,17 +6,16 @@
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
-  const fromDb = (r, old) => {
+  const fromDb = r => {
     const type = TYPES.includes(r.home_type) ? r.home_type : 'apartment';
     const st = r.construction_status || '';
-    const tags = old ? old.tags : [/launch/i.test(st) ? 'launch' : '', /ready/i.test(st) ? 'ready' : ''].filter(Boolean);
+    const tags = [/launch/i.test(st) ? 'launch' : '', /ready/i.test(st) ? 'ready' : ''].filter(Boolean);
     return {
-      ...(old || {}),
       id: r.id, name: r.name, dev: r.developer, loc: r.locality, mm: r.micro_market, type,
       cfg: r.configuration || '', price: r.price_label || 'Price on request', status: st || 'Status to be confirmed',
       poss: r.possession || '', tags,
-      scene: old ? old.scene : type === 'apartment' ? (tags[0] || 'apartment') : type,
-      size: old ? old.size : 'm',
+      scene: type === 'apartment' ? (tags[0] || 'apartment') : type,
+      size: 'm',
       sample: r.is_sample, eoi: r.eoi_open, eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
       rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [],
     };
@@ -24,18 +23,15 @@
 
   async function listings() {
     if (C.previewOnly === true) { BL.source = 'preview'; return; }
-    const samples = BL.listings;
     BL.listings = [];
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
     try {
       // The public key goes in the address, so the browser makes a plain request with no preflight.
-      const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`,
+      const res = await fetch(`${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&is_sample=eq.false&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`,
         { signal: ctl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);
-      const rows = await res.json(), known = new Map(samples.map(l => [l.id, l]));
-      const kept = samples.filter(l => rows.some(r => r.id === l.id)).map(l => fromDb(rows.find(r => r.id === l.id), l));
-      const added = rows.filter(r => !known.has(r.id)).map(r => fromDb(r));
-      BL.listings = [...kept, ...added];
+      const rows = await res.json();
+      BL.listings = rows.filter(r => r.is_sample === false).map(fromDb);
       BL.source = 'live';
     } catch (e) {
       BL.source = 'unavailable';
