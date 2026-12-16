@@ -338,7 +338,7 @@
     $$('#mainnav a').forEach(a => a.classList.toggle('on', !!pg && location.hash.startsWith(a.getAttribute('href').split('/').slice(0, 2).join('/'))));
     if (pg) {
       home.hidden = true; prop.hidden = true; page.hidden = false; current = '';
-      document.title = window.BLPages.render(location.hash.slice(2), page) + ' · Brickloop prototype';
+      document.title = window.BLPages.render(location.hash.slice(2), page) + ' · Brickloop Advisors';
       jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
@@ -349,7 +349,7 @@
     } else {
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
-      document.title = 'Brickloop homepage, Apple-style prototype';
+      document.title = 'Brickloop Advisors · Bengaluru homes';
       const id = location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
