@@ -88,14 +88,15 @@
      Only where it can run smoothly: motion allowed, no data saver, a capable device and a real graphics chip.
      Without it, or if it fails, the photographs above simply carry on. */
   const conn = navigator.connection || {};
-  const capable = () => !reduce && !conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || '') &&
+  const force = /[?&]gl=force(&|$)/.test(location.search); // for testing on machines without a graphics chip
+  const capable = () => force || !reduce && !conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || '') &&
     (navigator.deviceMemory || 8) >= 4 && (navigator.hardwareConcurrency || 8) >= 4 &&
     !!window.WebGLRenderingContext && !!window.ResizeObserver && 'noModule' in document.createElement('script');
   const startGl = () => {
     if (glAsked || !capable() || !onHome()) return;
     glAsked = true;
     import(new URL('vendor/hero-gl.js' + ver, document.baseURI).href)
-      .then(m => { gl = m.start(hero, media, { at, playing }); })
+      .then(m => { gl = m.start(hero, media, { at, playing, force }); })
       .catch(() => { /* the photographs stay as they are */ });
   };
 
