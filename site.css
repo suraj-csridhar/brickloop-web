@@ -249,7 +249,7 @@ section{position:relative}
 footer{background:var(--black);color:#a8a8a8;font-size:13px;padding:56px 0 34px}
 footer .top{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding-bottom:36px;border-bottom:1px solid var(--line-d)}
 footer .top img{width:200px}
-footer .top .tag{color:var(--hi);font-size:15px;font-weight:500;letter-spacing:-.01em}
+footer .footer-tagline{color:var(--hi);font-size:15px;font-weight:500;letter-spacing:-.01em}
 footer .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding:36px 0}
 footer h4{color:var(--white);font-size:13px;font-weight:600;margin:0 0 12px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
@@ -415,7 +415,7 @@ h1 em,h2 em,h3 em,.h-m em,.vs .row p em{font-style:italic;font-weight:400;color:
 .vs .row p{font-size:clamp(1.55rem,1.05rem + 1.35vw,2.3rem);line-height:1.12;letter-spacing:-.015em}
 .vs .row s{font-family:var(--sans);font-weight:400;color:var(--mute)}
 .slot b{font-size:40px}
-footer .top .tag{font:italic 400 24px/1.2 var(--serif);letter-spacing:-.01em}
+footer .footer-tagline{font:italic 400 24px/1.2 var(--serif);letter-spacing:-.01em}
 .mark{font-size:12px}
 .scale div{font-size:clamp(10.5px,.95vw,12px)}
 .ph-hero .h-hero{font-size:clamp(3.2rem,1.2rem + 7vw,9rem)}
