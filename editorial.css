@@ -1,0 +1,155 @@
+/* Brickloop editorial edition. The city plate and the masthead have independent space. */
+:root {
+  --paper: #f7f5ee;
+  --edge: #d8d4c9;
+  --ink-panel: #171815;
+}
+
+html.over .gnav,
+html.over:not(.menu-open) .gnav {
+  background: #10110f;
+  border-bottom-color: #3c3c34;
+}
+
+.vh {
+  margin-top: 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  background: var(--ink-panel);
+  grid-template-columns: 46% 54%;
+  grid-template-rows: minmax(490px, min(64svh, 710px)) auto;
+}
+
+.vh-media {
+  inset: 0 0 0 46%;
+}
+
+.vh-media img {
+  object-position: 48% 45%;
+}
+
+.vh-veil, .vh-scroll {
+  display: none;
+}
+
+.vh-in {
+  grid-area: 1 / 1 / 3 / 2;
+  justify-self: start;
+  align-self: center;
+  padding: clamp(32px, 5vw, 86px);
+  text-align: left;
+}
+
+.vh-e {
+  font-size: .78rem;
+  letter-spacing: .17em;
+  margin: 0 0 24px;
+}
+
+.vh-t {
+  max-width: 11ch;
+  font-size: clamp(3.1rem, 5.3vw, 6.25rem);
+  line-height: 1;
+}
+
+.vh-t .ln, .vh-t .ln > span {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+
+.vh-l {
+  margin: 24px 0 0;
+  max-width: 34ch;
+  color: #e1ded5;
+}
+
+.vh-cta {
+  margin-top: 28px;
+  min-height: 48px;
+  background: var(--hi);
+  color: var(--black);
+  border-color: var(--hi);
+  padding: 0 24px;
+  letter-spacing: .1em;
+}
+
+.vh-bar {
+  grid-area: 2 / 2;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.vh-tod {
+  background: var(--ink-panel);
+  padding: 4px 20px 13px;
+  gap: 20px;
+}
+
+.vh-tod button {
+  font-size: .75rem;
+  letter-spacing: .05em;
+}
+
+.vh-tod button i { width: 100%; }
+.vh-tod button[aria-pressed="true"] i::after { background: var(--hi); }
+
+/* Give visitors a legible first screen even while the catalogue is loading. */
+.js .vh-in *, .js .vh-bar, .js.arrive.over .gnav .in {
+  animation: none;
+}
+
+.vf {
+  background: var(--paper);
+  text-align: left;
+  padding: clamp(32px, 4vw, 64px) 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+.vf .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  column-gap: clamp(24px, 6vw, 90px);
+  align-items: center;
+}
+
+.vf .eyebrow, .vf-t { grid-column: 1; }
+.vf .eyebrow { margin: 0 0 10px; }
+.vf-t { font-size: clamp(2.15rem, 3.6vw, 3.9rem); margin: 0; }
+.vf .box { grid-area: 1 / 2 / 3 / 3; margin: 0; max-width: none; }
+.vf .field { padding: 0 18px; background: white; border: 1px solid var(--edge); }
+.vf-quick { grid-column: 2; justify-content: flex-start; gap: 2px 18px; margin: 6px 0 0; letter-spacing: .03em; }
+.vf #catalog-status { grid-column: 1 / -1; }
+.xtrust li { align-items: flex-start; text-align: left; }
+.xm-head { text-align: left; }
+.xm-head .h-xl { margin-left: 0; }
+.xtool { border: 1px solid var(--edge); border-top: 3px solid var(--gold); }
+.xtool:last-child { background: var(--ink-panel); color: white; }
+.xtool:last-child p { color: #dedbd3; }
+.xtool:last-child .n, .xtool:last-child .lk { color: var(--hi); }
+.phero:not(.dark) { background-color: var(--paper); border-bottom: 1px solid var(--edge); }
+.phero .eyebrow::before { display: none; }
+main.pt, main.pt .phero .wrap > * { animation-duration: .18s; animation-delay: 0s; }
+
+@media (max-width: 760px) {
+  .vh {
+    grid-template-columns: 1fr;
+    grid-template-rows: clamp(164px, 48vw, 300px) auto auto;
+  }
+
+  .vh-media { inset: 0 0 auto; height: clamp(164px, 48vw, 300px); }
+  .vh-media img { object-position: center 42%; }
+  .vh-bar { grid-area: 2 / 1; justify-content: flex-start; }
+  .vh-tod { gap: 16px; padding: 0 var(--pad) 9px; max-width: 100%; }
+  .vh-tod button { font-size: .75rem; }
+  .vh-in { grid-area: 3 / 1; padding: 18px var(--pad) 32px; }
+  .vh-e { margin-bottom: 12px; }
+  .vh-t { font-size: clamp(2.7rem, 9vw, 4rem); max-width: 16ch; }
+  .vh-l { margin-top: 14px; }
+  .vh-cta { margin-top: 20px; }
+  .vf .wrap { display: block; }
+  .vf .box { margin: 20px 0 0; }
+  .vf-quick { gap: 0 14px; }
+}
