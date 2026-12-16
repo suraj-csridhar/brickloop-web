@@ -40,7 +40,7 @@
 .gnav .menu{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:500}
 
 /* A link straight to a page shows that page, not a glimpse of the homepage first */
-html.deep #home-view{display:none}
+html.deep #home-view,html.deep footer{display:none}
 
 /* ---------- The way home: Home in the phone menu, and Home / page at the top of every page ---------- */
 .gnav nav .mhome{display:none}
@@ -135,7 +135,7 @@ html.deep #home-view{display:none}
 .xhead .h-l,.xt .h-l,.xc .h-l{font-weight:400}
 
 /* ---------- Movement everywhere: slower, softer ---------- */
-.js .rv{transform:translateY(16px);transition:opacity .9s var(--ease-x),transform 1.1s var(--ease-x)}
+.js .rv{transform:translateY(16px);transition:opacity .6s ease-out,transform .9s var(--ease-x)}
 .js .rv.d1{transition-delay:.08s}.js .rv.d2{transition-delay:.16s}.js .rv.d3{transition-delay:.24s}
 /* Hold the space for the kinds of home while they load, so nothing below moves */
 .rail:empty{min-height:calc(clamp(250px,26vw,320px) * 1.1 + 140px)}
