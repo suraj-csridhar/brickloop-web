@@ -1,0 +1,226 @@
+/* Brickloop enquiries: book a site visit, get a call back, the price sheet, a shortlist or a second opinion.
+   A visitor gives a name and a mobile number. There is no account and no email step. Each request is saved in
+   the Brickloop database through one public function (submit_lead), which checks it and limits repeats.
+   This file loads before the rest of the site, so pages can draw its forms while they render. */
+(() => {
+  const C = window.BL_CONFIG || {};
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const home = id => (id && window.BLUI && window.BLUI.byId(id)) || null;
+
+  const TEL = '+916362880197', TEL_TXT = '+91 63628 80197';
+  const wa = t => 'https://wa.me/916362880197?text=' + encodeURIComponent(t || 'Hi Brickloop, I am looking for a home in Bengaluru.');
+  const CONSENT = 'I agree that Brickloop may call or WhatsApp me about this request.';
+  const PH = '[Consent wording to be approved]';
+  const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
+  const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
+  const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
+
+  // What each kind of request is called, what it promises, and its button
+  const INTENT = {
+    site_visit: {
+      h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
+      p: 'Pick a time that suits you. An advisor confirms it by phone and comes along with you.',
+      b: 'Request the visit', ok: 'Your visit request is in.', then: ' to confirm the time',
+    },
+    callback: {
+      h: () => 'Get a call back',
+      p: 'An advisor calls you to understand what you need. No pressure, no spam.',
+      b: 'Request a call back', ok: 'Your call back request is in.',
+    },
+    price: {
+      h: l => l ? `Price sheet for ${l.name}` : 'Get the price sheet',
+      p: 'An advisor shares the current price sheet and floor plans, with every extra charge listed.',
+      b: 'Send me the price sheet', ok: 'Your request for the price sheet is in.',
+    },
+    shortlist: {
+      h: () => 'Get a shortlist',
+      p: 'Tell us your budget and area. An advisor sends homes that fit, with what we know about each and what we do not yet.',
+      b: 'Send me a shortlist', ok: 'Your shortlist request is in.',
+    },
+    second_opinion: {
+      h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
+      p: 'Tell us what you are weighing up. An advisor goes through it with you before you commit.',
+      b: 'Ask for a second opinion', ok: 'Your request for a second opinion is in.',
+    },
+  };
+
+  /* ---------- Remember the person for the rest of this visit, so a second request is one tap ---------- */
+  const me = () => { try { return JSON.parse(sessionStorage.getItem('bl-lead') || '{}'); } catch (e) { return {}; } };
+  const keep = o => { try { sessionStorage.setItem('bl-lead', JSON.stringify(o)); } catch (e) { /* fine without it */ } };
+
+  /* ---------- The form ---------- */
+  let n = 0;
+  const chips = (id, name, legend, opts, type = 'radio', pick) => `<fieldset class="chips"><legend>${legend}</legend>${opts.map((t, i) =>
+    `<label><input type="${type}" name="${name}" value="${esc(t)}" id="${id}-${name}-${i}"${t === pick ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</fieldset>`;
+  const select = (id, name, label, opts, pick) => `<label class="sel"><span>${label}</span><select id="${id}-${name}" name="${name}"><option value="">${name === 'area' ? 'Choose an area' : 'Choose one'}</option>${opts.map(t => `<option${t === pick ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+
+  // o: project, unit, units (list), area, home (names), msg, open (Yes Test items), full (contact page), title, page
+  function form(intent, o = {}) {
+    const I = INTENT[intent] || INTENT.callback, l = home(o.project), id = 'lf' + (++n), m = me();
+    const units = o.units || (l && l.units ? l.units.map(u => u[0]) : []);
+    let extra = '';
+    if (intent === 'site_visit') extra = chips(id, 'visit_day', 'When would you like to visit? <i>Optional</i>', ['This weekend', 'A weekday', 'Not sure yet'])
+      + chips(id, 'time', 'Time of day <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
+    if (intent === 'callback' && !o.full) extra = chips(id, 'time', 'Best time to call <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
+    if (intent === 'price' && units.length > 1) extra = chips(id, 'unit', 'Which home? <i>Optional</i>', units, 'radio', o.unit);
+    if (intent === 'shortlist') extra = `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS(), o.area)}</div>`;
+    if (o.full) extra = chips(id, 'home', 'Looking for <i>Optional</i>', KINDS, 'checkbox')
+      + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
+      + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
+    if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>`;
+    const data = { intent, project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
+    return `<form class="form lead" novalidate data-fid="${id}" ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
+      ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
+      ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
+      ${o.open ? `<p class="lp">Your open questions from the Yes Test go with this request, so the advisor can prepare.</p>` : ''}
+      <div class="two">
+        <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
+        <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
+      </div>
+      ${extra}
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${CONSENT} <span class="ph">${PH}</span></span></label>
+      <p class="err" id="${id}-consent-e"></p>
+      <button class="btn" type="submit" id="${id}-b">${esc(o.button || I.b)}</button>
+      <p class="done" role="status"></p>
+      ${o.alt === false ? '' : `<p class="lalt">Or <a class="lk" href="tel:${TEL}">call ${TEL_TXT}</a> <a class="lk" href="${esc(wa(waText(l)))}" target="_blank" rel="noopener">WhatsApp us</a></p>`}
+    </form>`;
+  }
+  const waText = l => l ? `Hi Brickloop, I would like to know more about ${l.name}.` : '';
+
+  /* ---------- Checking and sending ---------- */
+  const digits = p => String(p || '').replace(/[^0-9]/g, '');
+  const phoneOk = p => /^(91|0)?[6-9][0-9]{9}$/.test(digits(p)) || (/^\s*\+/.test(p) && /^[1-9][0-9]{10,14}$/.test(digits(p)));
+  const nice = m => {
+    m = String(m || '');
+    if (/phone/.test(m)) return 'Please check the mobile number.';
+    if (/too many/.test(m)) return 'We already have your request from this number. An advisor will call you soon. To add anything, WhatsApp us.';
+    if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
+    if (/consent/.test(m)) return 'Please tick the box so we can call you.';
+    if (/name/.test(m)) return 'Please add your name.';
+    return '';
+  };
+  async function send(a) {
+    if (window.BLDemoLead) return window.BLDemoLead(a); // the offline walkthrough
+    const h = { apikey: C.key, 'Content-Type': 'application/json' };
+    try { const s = window.BLDB && (await window.BLDB.auth.getSession()).data.session; if (s) h.Authorization = 'Bearer ' + s.access_token; } catch (e) { /* send without the account */ }
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(`${C.url}/rest/v1/rpc/submit_lead`, { method: 'POST', headers: h, body: JSON.stringify(a), signal: ctl.signal });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((j && (j.message || j.hint)) || 'status ' + r.status);
+      return j;
+    } finally { clearTimeout(t); }
+  }
+
+  function mark(fm, name, text) {
+    const el = fm.elements[name], err = $(`#${fm.dataset.fid}-${name}-e`, fm);
+    el.setAttribute('aria-invalid', text ? 'true' : 'false');
+    if (err) err.textContent = text || '';
+  }
+
+  document.addEventListener('submit', async e => {
+    const fm = e.target.closest('form.lead'); if (!fm) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (fm.dataset.busy) return;
+    const f = fm.elements, st = $('.done', fm), d = fm.dataset;
+    const name = f.name.value.trim().replace(/\s+/g, ' '), phone = f.phone.value.trim();
+    const bad = [];
+    mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
+    mark(fm, 'phone', !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : ''); if (!phoneOk(phone)) bad.push(f.phone);
+    mark(fm, 'consent', !f.consent.checked ? 'Please tick the box so an advisor can call you.' : ''); if (!f.consent.checked) bad.push(f.consent);
+    if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
+    st.textContent = '';
+    const val = k => (f[k] && f[k].value || '').trim();
+    const picked = k => $$(`input[name="${k}"]:checked`, fm).map(x => x.value);
+    const details = {};
+    if (picked('visit_day')[0]) details.visit_day = picked('visit_day')[0];
+    if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
+    const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
+    if (homes) details.home = homes;
+    ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' ? d.area : ''); if (v) details[k] = v; });
+    if (d.open) details.open_items = d.open.slice(0, 200);
+    const args = {
+      full_name: name, phone, intent: d.intent, consent: true, consent_wording: `${CONSENT} ${PH}`,
+      project: d.project || null, preferred_time: picked('time')[0] || null,
+      message: val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
+    };
+    keep({ name, phone });
+    if (val('website')) { done(fm, name, 'BL-TEST', phone); return; } // a form-filling robot: say thanks, send nothing
+    fm.dataset.busy = '1';
+    const b = $('button[type=submit]', fm), bt = b.textContent;
+    b.disabled = true; b.textContent = 'Sending…';
+    try {
+      const ref = await send(args);
+      done(fm, name, ref, phone);
+    } catch (err) {
+      const why = nice(err && err.message);
+      st.innerHTML = `${esc(why || 'We could not send that just now.')} ${why ? '' : `Please try again, or <a class="lk" href="tel:${TEL}">call ${TEL_TXT}</a> or <a class="lk" href="${esc(wa(args.project ? waText(home(args.project)) : ''))}" target="_blank" rel="noopener">WhatsApp us</a>.`}`;
+      b.disabled = false; b.textContent = bt;
+    }
+    delete fm.dataset.busy;
+  }, true);
+
+  function done(fm, name, ref, phone) {
+    const I = INTENT[fm.dataset.intent] || INTENT.callback, l = home(fm.dataset.project);
+    const box = document.createElement('div');
+    box.className = 'lok';
+    box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
+      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. An advisor will call you on ${esc(phone)}${I.then || ''}.</p>
+      <p class="lalt"><a class="lk" href="${esc(wa(`Hi Brickloop, my reference is ${ref}.${l ? ' It is about ' + l.name + '.' : ''}`))}" target="_blank" rel="noopener">Message us on WhatsApp</a> <a class="lk" href="tel:${TEL}">Call ${TEL_TXT}</a></p>`;
+    fm.replaceWith(box);
+    // Other forms on the page start with the name and number filled in; the consent box is ticked each time
+    $$('form.lead').forEach(f => { if (!f.elements.name.value) f.elements.name.value = name; if (!f.elements.phone.value) f.elements.phone.value = phone; });
+    $('h3', box).focus();
+  }
+
+  /* ---------- The sheet: the same form over the page, from any button with data-lead ---------- */
+  let dlg, from = null;
+  function open(intent, o = {}, el) {
+    if (!dlg) {
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="lsheet" aria-labelledby="lsh-h">
+        <div class="lshead"><h2 id="lsh-h"></h2><button type="button" class="lsx">Close</button></div><div class="lsbody"></div></dialog>`);
+      dlg = $('.lsheet');
+      $('.lsx', dlg).addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed page
+      dlg.addEventListener('close', () => { document.documentElement.classList.remove('lsopen'); from && from.isConnected && from.focus(); });
+    }
+    from = el || document.activeElement;
+    const I = INTENT[intent] || INTENT.callback;
+    $('#lsh-h', dlg).textContent = o.title || I.h(home(o.project));
+    $('.lsbody', dlg).innerHTML = form(intent, { ...o, title: false });
+    document.documentElement.classList.add('lsopen');
+    dlg.showModal();
+    const first = $('.lsbody input:not([value]), .lsbody input[value=""]', dlg) || $('.lsbody button[type=submit]', dlg);
+    first && first.focus();
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-lead]'); if (!t) return;
+    e.preventDefault();
+    const d = t.dataset;
+    open(d.lead, { project: d.project, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title }, t);
+  });
+
+  /* ---------- Quick contact bar on phones: call, WhatsApp, and the next step for this page ---------- */
+  const hide = ['account', 'console', 'brief', 'work-with-us'];
+  function bar() {
+    let b = $('#abar');
+    if (!b) {
+      document.body.insertAdjacentHTML('beforeend', `<div class="abar" id="abar" role="region" aria-label="Quick contact">
+        <a class="ab" href="tel:${TEL}">Call</a><a class="ab" id="abWa" href="${esc(wa())}" target="_blank" rel="noopener">WhatsApp</a><button class="ab go" type="button" data-lead="callback">Get a call back</button></div>`);
+      b = $('#abar');
+    }
+    const h = location.hash, pm = /^#home\/([a-z0-9-]+)$/.exec(h), l = pm && home(pm[1]);
+    b.hidden = h.startsWith('#/') && hide.includes(h.slice(2).split('/')[0]);
+    const go = $('.go', b);
+    if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
+    else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
+    else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
+    $('#abWa', b).href = wa(waText(l));
+  }
+  addEventListener('hashchange', bar);
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
+
+  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText };
+})();
