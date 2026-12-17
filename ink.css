@@ -197,3 +197,78 @@ footer .legal,footer a { color: var(--mute); }
 }
 .jfeat,.jfeat .jt,.jgrid { background: transparent; margin-block: 0; }
 .jfeat:hover { background: var(--ivory); }
+
+/* Spot illustrations share the paper surface. Keep listing photography independent. */
+.etch {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.plate:has(> .etch) {
+  background: var(--white);
+  isolation: isolate;
+}
+.plate > .etch {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  mix-blend-mode: multiply !important;
+}
+.xb .rail .tile, .xt .xtool, .jgrid .jc, .jfeat {
+  display: grid;
+  grid-template-columns: 112px 16% 26% 1fr auto;
+  align-items: center;
+  gap: 20px;
+}
+.jfeat .jt { display: contents; }
+.jfeat { border-bottom: 1px solid var(--line); padding-block: 24px; }
+.xb .rail .tile .plate, .jfeat .plate, .jc .plate, .xtool .etch {
+  display: block;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  min-height: 0;
+  margin: 0;
+  order: -2;
+}
+.phero .wrap:has(> .etch), .xm-head, .ythead { display: flow-root; }
+.phero .wrap > .etch, .xm-head .etch, .ythead .etch {
+  float: right;
+  width: min(28%, 270px);
+  margin-left: 32px;
+}
+.xm-head .etch { width: 156px; }
+.xc-side .etch { width: min(65%, 245px); margin: 0 0 24px; }
+.art .artplate, .abplate { aspect-ratio: 3/1; transform: none; }
+@media (max-width: 1000px) {
+  .xb .rail .tile, .xt .xtool, .jgrid .jc, .jfeat {
+    grid-template-columns: minmax(0, 1fr) clamp(76px, 22vw, 136px);
+    gap: 8px 14px;
+    padding-block: 22px;
+  }
+  .xb .rail .tile .plate, .jfeat .plate, .jc .plate, .xt .xtool .etch {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .xb .rail .tile::after { display: none; }
+  .jgrid .jc > :not(.plate), .jfeat .jt > *, .xt .xtool > :not(.etch),
+  .xb .rail .tile .tx > * { grid-column: 1; }
+  .art .artplate, .abplate { aspect-ratio: 1.4; }
+}
+@media (max-width: 640px) {
+  .phero .wrap > .etch, .xm-head .etch, .ythead .etch {
+    float: none;
+    width: 120px;
+    margin: 0 0 16px;
+  }
+  .ythead .etch { margin-inline: auto; }
+}
+
+.jfeat .lk, .jgrid .jc .lk, .xt .xtool .lk { align-self: center; }
+.zmap .zone.on { fill: #c9c6bd; }
+.ythead, .xm-head, .xc-side, .phero .wrap, .xt .xtool { background-color: var(--white); }

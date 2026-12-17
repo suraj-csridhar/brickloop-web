@@ -21,11 +21,17 @@
     return l;
   };
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
+  const drawing = (name, alt = '') =>
+    `<img class="etch" loading="lazy" decoding="async" width="512" height="512" src="drawings/${esc(name)}.webp" alt="${esc(alt)}">`;
+  const homeDrawing = l => drawing(
+    BL.categories.some(c => c.scene === l.scene) ? l.scene : 'apartment',
+    'Illustrative sketch, not a photograph of this property'
+  );
   // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
     const c = l.photos && l.photos[0];
     return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
-      : `<div class="plate ${pal}">${draw ? draw() : S[l.scene]()}</div>`;
+      : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
   const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development' };
@@ -104,7 +110,7 @@
 
     $('#rail').innerHTML = catalog.message ? '' : BL.categories.map((c, ci) => {
       const homes = L.filter(l => match(l, c.id));
-      return `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
+      return `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
     }).join('');
 
     const steps = [
@@ -206,12 +212,11 @@
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
     const visit = (cls, t) => open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
-    const plateKind = l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type;
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} photos</button>` : ''}</div>`
-      : `<div class="xg xg-1"><div class="xg-big plate gold">${S.wide(plateKind, 1600, 900)}</div></div>`;
+      : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
     const rera = l.rera ? esc(l.rera) : '<span class="tbc">To be checked</span>';
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
@@ -381,7 +386,7 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, catalog, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   if (!catalog.message) setupSearch();

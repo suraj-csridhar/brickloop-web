@@ -287,7 +287,7 @@
   function how(v) {
     const { hero, cta } = window.BLPages.parts;
     const s = { kind: 'phase', ref: '' };
-    v.innerHTML = hero('How we assess', 'What we check, and <em>how sure we are.</em>', 'Every assessment covers one project phase, the same twelve checks, and a label on each finding.') + `
+    v.innerHTML = hero('How we assess', 'What we check, and <em>how sure we are.</em>', 'Every assessment covers one project phase, the same twelve checks, and a label on each finding.', '', 'review') + `
     <section class="sec"><div class="wrap">
       <div class="hwa-intro">
         <p>We assess a project one phase at a time. Where a tower, building, plot or unit differs, it gets its own finding. A document checked for Tower A is never evidence for Tower B.</p>
@@ -365,7 +365,7 @@
     const { cta } = window.BLPages.parts;
     yt = { i: -1, a: [], home: '', found: null };
     v.innerHTML = `<section class="yt dark"><div class="wrap">
-      <div class="ythead"><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve checks <em>before yes.</em></h1><p class="lede">The same twelve checks Brickloop uses, asked of you, in the order you meet them: before you visit, before you negotiate, and before you pay anything. <a class="lk" href="#/how-we-assess">How we assess</a></p></div>
+      <div class="ythead"><img class="etch" src="drawings/checklist.webp" width="512" height="512" alt=""><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve checks <em>before yes.</em></h1><p class="lede">The same twelve checks Brickloop uses, asked of you, in the order you meet them: before you visit, before you negotiate, and before you pay anything. <a class="lk" href="#/how-we-assess">How we assess</a></p></div>
       <div id="yt" aria-live="polite"></div></div></section>` + cta('Stuck on one of the twelve? An advisor can work through it with you.');
     drawYes();
     return 'The Yes Test';
