@@ -107,7 +107,8 @@
 @media (max-width:760px){.hwa-grid,.hwa-two{grid-template-columns:1fr}}
 
 /* The Yes Test */
-.ytsel{max-width:420px;margin:18px 0}
+.ytsel{max-width:420px;margin:18px 0;min-width:0;flex:none}
+.ytsel span{color:rgba(255,255,255,.6)}
 .ytsel select{width:100%}
 .ytfound{border-left:3px solid var(--gold);padding:8px 0 8px 14px;margin:18px 0;display:grid;gap:8px}
 .ytfound p{margin:0}

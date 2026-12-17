@@ -331,7 +331,7 @@
         <p class="eyebrow">Twelve checks, in the order you need them</p>
         <h2 class="ytt" tabindex="-1">Which home are you thinking about?</h2>
         <p class="yttip">Optional. If Brickloop has published an assessment for it, you see what we found beside each question.</p>
-        <label class="inp ytsel"><span>Home</span><select id="ytHome"><option value="">A home not listed here</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+        <label class="sel ytsel"><span>Home</span><select id="ytHome"><option value="">A home not listed here</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <button class="btn" data-ytgo>Start</button></div>`;
       return;
     }
