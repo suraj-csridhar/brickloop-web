@@ -31,7 +31,7 @@
   const has = r => roles.includes(r) || roles.includes('admin');
   const isStaff = () => roles.some(r => STAFF.includes(r));
   const uid = () => session && session.user.id;
-  const PAGES = ['account', 'work-with-us', 'brief', 'console'];
+  const PAGES = ['account', 'work-with-us', 'brief', 'console', 'opinion'];
   const onOurPage = () => PAGES.includes(location.hash.slice(2).split('/')[0]);
 
   async function loadRoles() {
@@ -377,6 +377,7 @@
     v.innerHTML = hero('Your account', `Hello${p.full_name ? ', <em>' + esc(p.full_name.split(' ')[0]) + '.</em>' : '.'}`, esc(session.user.email || '')) + `
     <section class="sec acsec"><div class="wrap">${strip}</div><div class="wrap acgrid">
       <div class="acmain">
+        <div id="acOpinions"></div>
         <h2 class="h-m">Your requests</h2>
         ${(br.data || []).length ? `<ul class="reqs">${br.data.map(b => item(b, 'brief_id', KIND_NAME(b.kind, b.payload), 'brief')).join('')}</ul>` : `<p class="mute">No requests yet.</p>`}
         <p><a class="lk" href="#/work-with-us">Start a new request</a></p>
@@ -401,6 +402,7 @@
       </aside>
     </div></section>`;
     observe(v);
+    if (window.BLAssessConsole) window.BLAssessConsole.accountList($('#acOpinions'));
     $('#acProfile').addEventListener('submit', async e => {
       e.preventDefault();
       const fm = e.target, done = $('.done', fm), ph = fm.elements.mobile.value.trim();
@@ -540,6 +542,7 @@
       return 'Team console';
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
+      ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')],
       ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
@@ -549,7 +552,9 @@
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
-    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit })[CT.tab]($('#cbody'), rest && rest[0]);
+    const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
+    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit,
+      assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
 
@@ -598,6 +603,7 @@
           <label class="inp"><span>Details</span><input name="note" required></label>
           <label class="consent"><input type="checkbox" name="tell"><span>Show this to the client</span></label>
           <button class="btn" type="submit">Add to timeline</button></form>
+        ${!isEoi && window.BLAssessConsole && (r.kind === 'second_opinion' || (r.payload || {}).intent === 'second_opinion') && (has('advisor') || has('approver')) ? `<p><a class="btn" href="#/console/opinions/${esc(id)}">Open the second opinion</a></p>` : ''}
         ${has('admin') ? `<form class="cform2" data-act="assign">${sel('cadv', 'Assign to', [['', 'Choose an advisor'], ...advIds.map(a => [a, names[a] || a.slice(0, 8)])], r.assigned_advisor || '')}<button class="btn" type="submit">Assign</button></form>` : ''}
         <p class="done" role="status" hidden></p></div>`;
       const msg = $('.done', d);
@@ -639,6 +645,7 @@
       if (canPub || ['draft', 'in_review'].includes(r.listing_state)) b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
       else b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
       if (has('listings_editor')) b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
+      if (has('advisor') || has('listings_editor') || has('approver')) b.push(`<a class="lk" href="#/console/assess/${esc(r.id)}">Assessment</a>`);
       if (r.listing_state === 'draft') b.push(`<button class="lk" data-st="in_review" data-id="${r.id}">Send for review</button>`);
       if (canPub && ['draft', 'in_review', 'delisted'].includes(r.listing_state)) b.push(`<button class="lk" data-st="published" data-id="${r.id}">${r.listing_state === 'delisted' ? 'List again' : 'Publish'}</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
@@ -1018,7 +1025,7 @@
     box.innerHTML = h || '<p class="mute">Nothing to show for your role yet.</p>';
   }
 
-  window.BLAcct = { setView, getView, reload: async () => { session = (await sb.auth.getSession()).data.session; await loadRoles(); saved = null; navLink(); ready = true; } };
+  window.BLAcct = { setView, getView, sb, has, isStaff, uid, nice, when, whenT, sel, hero, isReady: () => ready, signedIn: () => !!session, roles: () => roles.slice(), reload: async () => { session = (await sb.auth.getSession()).data.session; await loadRoles(); saved = null; navLink(); ready = true; } };
 
   /* ================= Wiring ================= */
   P.add('account', account);
