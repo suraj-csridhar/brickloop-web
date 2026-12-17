@@ -226,7 +226,7 @@
       <div class="q4g">${Q4.map(([q, k, items], i) => `<div class="q4c rv d${i}"><span class="n">0${i + 1} · ${k}</span><h3>${q}</h3><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('')}</div></div></section>
     <section class="sec dark"><div class="wrap"><div class="center"><p class="eyebrow rv">Labels</p><h2 class="h-xl rv d1">You always know <em>how sure we are.</em></h2></div>
       <div class="lbls">${[['ver', 'Verified', 'We saw the original document or checked it at the source.'], ['own', 'Owner-provided', 'The developer or seller told us. We say so and do not vouch for it.'], ['est', 'Estimate', 'Our working figure, with the method written beside it.'], ['pen', 'Pending', 'Not checked yet. Nothing is filled in until it is.']].map(([c, t, d], i) => `<div class="lb rv d${i}"><span class="chip ${c}">${t}</span><p>${d}</p></div>`).join('')}</div>
-      <div class="verdict rv"><h3>The verdict</h3><div class="vscale">${['Proceed', 'Proceed with conditions', 'Hold', 'Decline'].map(t => `<span>${t}</span>`).join('')}</div><p>Every verdict comes with its reasons, written out. A home we would decline is never shown as a recommendation.</p></div>
+      <div class="verdict rv"><h3>Your decision</h3><p>For every property we advise you on, we send you our analysis: what we checked and what we found. Whether you go ahead is your decision.</p></div>
       ${draft()}</div></section>` + cta();
     return 'How we assess';
   }
@@ -282,9 +282,11 @@
   /* ================= True cost ================= */
   const TC = [
     ['base', 'Quoted price', 'amt', 16000000, ''],
+    ['guide', 'Government guidance value', 'amt', '', 'Only if it is higher than the quoted price'],
     ['gst', 'GST', 'pct', 5, 'Applies to homes under construction'],
-    ['stamp', 'Stamp duty', 'pct', 5, ''],
-    ['reg', 'Registration', 'pct', 1, ''],
+    ['stamp', 'Stamp duty', 'pct', 5, 'On the higher of price or guidance value'],
+    ['reg', 'Registration', 'pct', 2, 'Raised from 1% on 31 Aug 2025'],
+    ['cess', 'Cess and surcharge', 'pct', 0.6, 'On the higher of price or guidance value'],
     ['park', 'Car parking', 'amt', 500000, ''],
     ['club', 'Clubhouse and amenities', 'amt', 300000, ''],
     ['dep', 'Maintenance deposit', 'amt', 200000, ''],
@@ -307,7 +309,9 @@
       $('#tcout').innerHTML = `<p class="eyebrow">Check your inputs</p><ul>${errors.map(message => `<li>${message}</li>`).join('')}</ul>`;
       return;
     }
-    const parts = TC.slice(1).map(([id, t, kind]) => [id, t, id === 'gst' && ready ? 0 : kind === 'pct' ? base * val(id) / 100 : val(id)]);
+    // Stamp duty, registration and cess are charged on the higher of the price or the guidance value; GST on the price.
+    const duty = Math.max(base, val('guide')), onDuty = ['stamp', 'reg', 'cess'];
+    const parts = TC.filter(([id]) => id !== 'base' && id !== 'guide').map(([id, t, kind]) => [id, t, id === 'gst' && ready ? 0 : kind === 'pct' ? (onDuty.includes(id) ? duty : base) * val(id) / 100 : val(id)]);
     const total = base + parts.reduce((s, p) => s + p[2], 0);
     if (!Number.isFinite(total)) {
       $('#tcout').innerHTML = '<p class="eyebrow">Check your inputs</p><p>The total is too large to calculate.</p>';
@@ -327,7 +331,7 @@
       </form>
       <div class="tcout dark rv d1" id="tcout" aria-live="polite"></div>
     </div>
-    <p class="draftnote"><span>To verify</span>Starting values are for illustration only. Brickloop to confirm current GST, stamp duty and registration rates in Karnataka before launch. This is arithmetic, not advice.</p>
+    <p class="tcnote">Stamp duty, registration, and cess and surcharge are charged on the higher of the sale price or the government guidance value. The rates are Karnataka’s for homes above ₹45 lakh; older agreements and some exemptions can change them. This is arithmetic, not advice.</p>
     </div></section>` + cta('Have a real quote? We will list every charge in it.', { intent: 'second_opinion', button: 'Check my quote', title: 'Check the charges in my quote', msg: 'Please check the charges in a quote I have.' });
     $('.tcin').addEventListener('input', drawCost);
     drawCost();
@@ -403,7 +407,7 @@
       ${['A home is the biggest yes most people ever say.', 'It should be <em>earned</em>, not sold.', 'So we ask the hard questions first,', 'and we tell you when the answer is <em>no.</em>'].map((t, i) => `<p class="mline rv d${i % 4}">${t}</p>`).join('')}
     </div></section>
     <section class="sec"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Our promises</p><h2 class="h-xl rv d1">What you can <em>hold us to.</em></h2></div>
-      <div class="three">${[['No pressure', 'No countdown timers, no “last few units” lines, no pop-ups.'], ['Labels on everything', 'Every finding says whether we checked it, were told it, or estimated it.'], ['Reasons in writing', 'When we say proceed, hold or decline, you get the reasons on paper.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+      <div class="three two">${[['No pressure', 'No countdown timers, no “last few units” lines, no pop-ups.'], ['An analysis, then your decision', 'For every property we advise you on, we send you our analysis of it. What you do next is your decision.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
     <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
@@ -428,9 +432,9 @@
     v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
     <section class="sec"><div class="wrap narrow privacy-copy">
       <h2>What we collect</h2><p>When you contact Brickloop, we collect your name, mobile number, the details you submit, and your contact choices. If you use an account, we also collect your email address.</p>
-      <h2>How we respond</h2><p>Brickloop’s authorised team uses your details to handle your request. Your request is stored in Brickloop’s database and may be copied to Brickloop’s customer records so the team can follow up. We contact you the way you choose, on WhatsApp or by phone. We call only when you ask for a call or tick the box that allows calls.</p>
-      <h2>Expressions of interest</h2><p>For an EOI you choose to submit, we share the information needed to file it with the developer named on that project. We share it only after you agree on the EOI form.</p>
-      <p>For offline or paid EOIs, a Brickloop EOI Coordinator can guide you through the developer’s payment portal or arrange an in-person handover of the official application. Brickloop does not collect EOI payment, KYC documents, or cheque images through this website.</p>
+      <h2>How we respond</h2><p>Brickloop’s authorised team uses your details to handle your request. Your request is stored in Brickloop’s database and may be copied to Brickloop’s customer records so the team can follow up. We contact you on WhatsApp or by phone, starting with the way you choose. The one box you tick on a form allows both. We never send spam.</p>
+      <h2>Expressions of interest</h2><p>To complete an EOI, online or offline, a Brickloop advisor calls you. For an online EOI, the developer sends you an OTP, and a payment link if the EOI is paid. For an offline EOI, an advisor visits you to fill in the developer’s form and collect a cheque made out to the developer. We share your details with the developer named on the project only after you agree.</p>
+      <p>Payments and bankable cheques always go to the developer, never to Brickloop or an advisor. This website never takes payment, KYC documents or cheque images. If you tell us at any stage that you are not interested, we close your EOI and do not contact you about it again.</p>
       <h2>How long we keep your information</h2><p>We keep your request while we handle it, and afterwards for as long as Brickloop needs it for its records or the law requires. You can ask us to delete it at any time. The developer is responsible for its copies after receiving an EOI.</p>
       <h2>Contact us about your data</h2><p>To ask about your data, request a correction or deletion, or withdraw permission for future contact, email <a class="lk" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a>.</p>
       ${draft('Privacy wording for Brickloop to approve before launch.')}

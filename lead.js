@@ -11,8 +11,8 @@
   const TEL = '+916362880197', TEL_TXT = '+91 63628 80197';
   const wa = t => 'https://wa.me/916362880197?text=' + encodeURIComponent(t || 'Hi Brickloop, I am looking for a home in Bengaluru.');
   const consentVersion = () => (window.BL_CONFIG && window.BL_CONFIG.consentVersion) || 'draft-1';
-  const PHONE_CONSENT = 'I agree that Brickloop may call me about this request.';
-  const WHATSAPP_CONSENT = 'I agree that Brickloop may message me on WhatsApp about this request.';
+  // One consent line covers both ways of reaching someone. The WhatsApp or call choice only says which comes first.
+  const CONSENT = 'I agree that Brickloop may contact me about this request on WhatsApp or by phone. We never send spam.';
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
   const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
@@ -83,9 +83,8 @@
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
-      ${callback ? '' : `<fieldset class="chips reach"><legend>How should we reach you?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
-      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span data-consent-text>${callback ? PHONE_CONSENT : WHATSAPP_CONSENT}</span></label>
-      ${callback ? '' : `<label class="consent" data-allow-call><input type="checkbox" name="allow_call"><span>${PHONE_CONSENT} (optional)</span></label>`}
+      ${callback ? '' : `<fieldset class="chips reach"><legend>How should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
+      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${CONSENT}</span></label>
       <p class="err" id="${id}-consent-e"></p>
       <button class="btn" type="submit" id="${id}-b">${esc(o.button || I.b)}</button>
       <p class="done" role="status"></p>
@@ -121,13 +120,6 @@
 
   // The way to reach someone: a call back is always a call; other forms let the person pick WhatsApp or a call.
   const reachOf = fm => fm.dataset.intent === 'callback' ? 'phone' : (($('input[name="reach"]:checked', fm) || {}).value === 'phone' ? 'phone' : 'whatsapp');
-  document.addEventListener('change', e => {
-    const fm = e.target.name === 'reach' && e.target.closest('form.lead'); if (!fm) return;
-    const phone = reachOf(fm) === 'phone';
-    $('[data-consent-text]', fm).textContent = phone ? PHONE_CONSENT : WHATSAPP_CONSENT;
-    const extra = $('[data-allow-call]', fm);
-    if (extra) { extra.hidden = phone; if (phone) extra.querySelector('input').checked = false; }
-  });
 
   function mark(fm, name, text) {
     const el = fm.elements[name], err = $(`#${fm.dataset.fid}-${name}-e`, fm);
@@ -149,10 +141,9 @@
     st.textContent = '';
     const val = k => (f[k] && f[k].value || '').trim();
     const picked = k => $$(`input[name="${k}"]:checked`, fm).map(x => x.value);
-    const channel = reachOf(fm), allowCall = channel === 'phone' || f.allow_call?.checked === true;
-    const consent = [channel === 'phone' ? PHONE_CONSENT : WHATSAPP_CONSENT];
-    if (channel !== 'phone' && allowCall) consent.push(PHONE_CONSENT);
-    const details = { contact_channel: channel, call_opt_in: allowCall, consent_version: consentVersion() };
+    // The one box agrees to both WhatsApp and calls, so calls are always allowed once it is ticked.
+    const channel = reachOf(fm);
+    const details = { contact_channel: channel, call_opt_in: true, consent_version: consentVersion() };
     if (picked('visit_day')[0]) details.visit_day = picked('visit_day')[0];
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
@@ -160,7 +151,7 @@
     ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' ? d.area : ''); if (v) details[k] = v; });
     if (d.open) details.open_items = d.open.slice(0, 200);
     const args = {
-      full_name: name, phone, intent: d.intent, consent: true, consent_wording: consent.join(' '),
+      full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
       project: d.project || null, preferred_time: picked('time')[0] || null,
       message: val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };

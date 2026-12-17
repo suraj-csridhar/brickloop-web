@@ -248,10 +248,9 @@
 
         <section class="xp-sec xp-assess dark" id="p-assess" aria-labelledby="p-assess-h">
           <p class="eyebrow">Brickloop assessment</p>
-          <h2 class="h-m" id="p-assess-h">Our view, once the review is done</h2>
+          <h2 class="h-m" id="p-assess-h">Our analysis, once the review is done</h2>
           <p class="xp-note">Six checks, each published with its label. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-          <div class="scale" aria-label="Recommendation scale, no recommendation yet"><div>PROCEED</div><div>PROCEED WITH CONDITIONS</div><div>HOLD</div><div>DECLINE</div></div>
-          <p class="scale-cap">No recommendation yet. It is published after review.</p>
+          <p class="scale-cap">No analysis yet. Once the review is done we send it to you, and the decision stays yours.</p>
           <div class="ev">${[
             ['Title and land records', 'Ownership chain and encumbrances'],
             ['Approvals and K-RERA registration', 'Plan sanction, registration and filed dates'],
@@ -260,7 +259,7 @@
             ['Price against nearby homes', 'All-in cost compared with recent deals'],
             ['Water, access and flooding', 'Checked at the address, in season'],
           ].map(([a, b]) => `<div class="r"><div><h3>${a}</h3><p>${b}</p></div><span class="pend">PENDING</span></div>`).join('')}</div>
-          ${open ? `<div class="acta"><p>Want our view before you pay a booking amount?</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
+          ${open ? `<div class="acta"><p>Want our analysis before you pay a booking amount?</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
 
         <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">

@@ -25,13 +25,13 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 
 ## Before launch
 - Text in [square brackets], and text marked Draft copy or To verify, needs Brickloop's verified wording.
-- The true cost rates (GST, stamp duty, registration) are starting values to verify.
+- The true cost rates were confirmed by Brickloop on 17 Dec 2026: stamp duty 5%, registration 2% (from 31 Aug 2025), cess and surcharge 0.6%, all on the higher of the price or the guidance value; GST 5% for homes under construction.
 - The pages carry a noindex tag while the site is under review.
 
 ## Launch operations
 
 - To add inventory, sign in as a listings editor or admin and open **Team console → Listings → Add project manually**. Save a draft, add its photos and brochure, then have an approver review and publish it. Only published non-sample listings appear in the normal catalog.
-- The CRM team owns incoming enquiries. Use the real CRM owner's identifier to configure founder fallback for unassigned requests at the destination. Until that rule is configured, a staff admin must assign them in the queue or CRM. Verify that WhatsApp is the default for ordinary enquiries and that CRM automation uses the captured call opt-in before placing a call.
-- Online EOI intake requires a configured developer destination for each project, a confirmed receipt, and a WhatsApp reminder workflow tied to the EOI date. A reminder with no reply allows a follow-up call only when the buyer opted in. The EOI Coordinator can help with a developer-hosted payment or in-person handover. Keep online intake disabled until the developer handoff, reminder, consent, and withdrawal behavior are verified.
+- The CRM team owns incoming enquiries. Use the real CRM owner's identifier to configure founder fallback for unassigned requests at the destination. Until that rule is configured, a staff admin must assign them in the queue or CRM. Forms carry one consent line that allows WhatsApp and calls, plus the buyer's first choice of the two; verify the CRM shows that first choice.
+- Online EOI intake requires a configured developer destination for each project and a confirmed receipt. An advisor calls every EOI applicant to complete it: an OTP and, for paid EOIs, the developer's payment link online, or an advisor visit with the developer's form and a cheque in the developer's name offline. A buyer who says they are not interested is closed as Not interested and not contacted again about it. Keep online intake disabled until the developer handoff, consent and withdrawal behaviour are verified.
 - Decide, set up and verify an enquiry and EOI retention policy (the draft privacy notice does not promise a fixed period yet) in Supabase and the connected CRM, including delivery queues and other copies the team controls. Decide how to handle copies held by developers and records that must be retained by law. The privacy notice alone does not run deletions.
 - Before switching the domain from Lovable, approve the privacy copy, confirm CRM delivery and handling of contact preferences, verify a publish and delist cycle, and check the production domain and HTTPS. Keep the existing site available for rollback until the new site's enquiries are verified.

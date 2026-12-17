@@ -16,6 +16,7 @@
 .draftnote{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:40px 0 0;font-size:13px;color:var(--mute)}
 .draftnote span{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--pend);background:var(--pend-bg);padding:5px 7px}
 .dark .draftnote{color:#9a9a9a}
+.tcnote{margin:40px 0 0;max-width:72ch;font-size:13px;line-height:1.55;color:var(--mute)}
 .fine.dk{color:#777;padding-bottom:0}
 .center .draftnote{justify-content:center}
 
@@ -47,7 +48,8 @@
 .tc h3{font-size:clamp(1.8rem,1.3rem + 1.2vw,2.5rem);line-height:1.02;margin:18px 0 10px}
 .tc p{margin:0;color:var(--mute)}
 .dark .tc p{color:#a8a8a8}
-@media (max-width:760px){.three{grid-template-columns:1fr}}
+.three.two{grid-template-columns:repeat(2,1fr)}
+@media (max-width:760px){.three,.three.two{grid-template-columns:1fr}}
 
 /* Homes */
 .hbar{position:sticky;top:64px;z-index:20;background:var(--white);border-bottom:1px solid var(--line)}
