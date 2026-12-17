@@ -394,10 +394,10 @@
         </form>
         <fieldset class="prefs"><legend class="h-s">How we may contact you</legend>
           ${Object.keys(CONSENT).map(k => `<label class="consent"><input type="checkbox" data-consent="${k}" ${con[k] ? 'checked' : ''}><span>${esc(CONSENT[k])}</span></label>`).join('')}
-          <p class="fine dk">Each change is recorded with the date. <span class="ph">${PH.trim()}</span></p>
+          <p class="fine dk">Each change is recorded with the date.</p>
           <p class="done" id="prefMsg" role="status" hidden></p>
         </fieldset>
-        <div class="acfoot">${isStaff() ? '<a class="btn" href="#/console">Open the team console</a>' : ''}<button class="lk" data-signout>Sign out</button></div>
+        <div class="acfoot">${isStaff() ? `<a class="btn" href="#/console">Open the ${has('admin') ? 'admin' : 'team'} console</a>` : ''}<button class="lk" data-signout>Sign out</button></div>
       </aside>
     </div></section>`;
     observe(v);
@@ -491,6 +491,39 @@
     return K.t;
   }
 
+  /* ---------- Admin helpers: filter a table in place, export what is shown ---------- */
+  const fbar = (k, ph, sels) => `<div class="fbar" role="search" aria-label="Filter this list">
+      <label class="inp fq"><span>Search</span><input type="search" id="${k}-q" placeholder="${esc(ph)}" autocomplete="off"></label>
+      ${sels.map(([id, t, opts]) => sel(`${k}-${id}`, t, [['', 'All'], ...opts], '')).join('')}
+      <p class="mute fcount" id="${k}-n" role="status" aria-live="polite"></p></div>`;
+  const wireFilter = (box, k, noun) => {
+    const trs = $$('tbody tr[data-s]', box), sels = $$(`select[id^="${k}-"]`, box);
+    const run = () => {
+      const q = $(`#${k}-q`, box).value.trim().toLowerCase(); let n = 0;
+      trs.forEach(tr => {
+        const ok = (!q || tr.dataset.s.includes(q)) && sels.every(x => !x.value || (tr.getAttribute('data-f-' + x.id.slice(k.length + 1)) || '').split(' ').includes(x.value));
+        tr.hidden = !ok; if (ok) n++;
+      });
+      $(`#${k}-n`, box).textContent = n === trs.length ? `${n} ${noun}.` : `Showing ${n} of ${trs.length} ${noun}.`;
+    };
+    $(`#${k}-q`, box).addEventListener('input', run); sels.forEach(x => x.addEventListener('change', run)); run();
+    return () => trs.filter(t => !t.hidden);
+  };
+  const srch = (...a) => esc(a.filter(Boolean).join(' ').toLowerCase());
+  // A spreadsheet-safe CSV: cells that start like a formula are made plain text
+  const csv = (name, head, rows) => {
+    const q = v => { let x = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+    const blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+  const today = () => new Date().toISOString().slice(0, 10);
+  let PEOPLE = null; // admin's list of everyone, kept for names in other tabs
+  const people = async () => { if (!PEOPLE) { const { data } = await sb.rpc('admin_users'); PEOPLE = data || []; } return PEOPLE; };
+  const whoName = (id, list) => { if (!id) return 'System'; const p = list.find(x => x.id === id); return p ? (p.full_name || p.email || id.slice(0, 8)) : id.slice(0, 8); };
+  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Advisor', listings_editor: 'Listings editor', approver: 'Approver', admin: 'Admin' };
+  const ROLE_SAYS = { partner: 'Sends partner requests', advisor: 'Handles enquiries assigned to them', listings_editor: 'Adds and edits draft listings, photos and brochures', approver: 'Publishes, delists and approves changes', admin: 'Controls everything, including people and roles' };
+
   /* ================= Team console ================= */
   const CT = { tab: '' };
   const cell = t => `<td>${t == null || t === '' ? '<span class="mute">·</span>' : t}</td>`;
@@ -507,30 +540,42 @@
       return 'Team console';
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
-      ['crm', 'CRM queue', has('admin')], ['people', 'People and roles', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+    const title = has('admin') ? 'Admin console' : 'Team console';
+    if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     v.innerHTML = `<section class="console"><div class="wrap">
-      <div class="chead"><h1 class="h-l">Team console</h1><a class="lk" href="#/account">Your account</a></div>
+      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit })[CT.tab]($('#cbody'), rest && rest[0]);
-    return 'Team console';
+    return title;
   }
 
   async function cEnq(box, openId) {
     const [inb, adv] = await Promise.all([
-      sb.from('advisor_inbox').select('*').order('created_at', { ascending: false }).limit(200),
+      sb.from('advisor_inbox').select('*').order('created_at', { ascending: false }).limit(has('admin') ? 2000 : 300),
       has('admin') ? sb.from('user_roles').select('user_id, role').in('role', ['advisor', 'admin']) : Promise.resolve({ data: [] }),
     ]);
     if (inb.error) { box.innerHTML = `<p>${esc(nice(inb.error))}</p>`; return; }
     const rows = inb.data, advIds = [...new Set((adv.data || []).map(a => a.user_id))];
     let names = {};
     if (advIds.length) { const { data } = await sb.from('profiles').select('id, full_name').in('id', advIds); names = Object.fromEntries((data || []).map(x => [x.id, x.full_name || x.id.slice(0, 8)])); }
-    box.innerHTML = `<p class="mute">${rows.length} ${rows.length === 1 ? 'enquiry' : 'enquiries'}${has('admin') ? '' : ' assigned to you'}.</p>
+    const kindOf = r => r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload), advOf = r => r.assigned_advisor ? (names[r.assigned_advisor] || 'Advisor') : '';
+    const sts = [...new Set(rows.map(r => r.status))], kinds = [...new Set(rows.map(kindOf))];
+    box.innerHTML = `<div class="crow"><p class="mute">${has('admin') ? 'Every enquiry from the website and signed-in clients.' : 'Enquiries assigned to you.'}</p>${has('admin') && rows.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
+      ${rows.length ? fbar('fe', 'Ref, name, mobile or home', [['status', 'Status', sts.map(x => [x, STATUS[x] || x])], ['kind', 'Kind', kinds.map((x, i) => ['k' + i, x])],
+        ...(has('admin') ? [['adv', 'Advisor', [['none', 'Not assigned'], ...advIds.map(a => [a, esc(names[a] || 'Advisor')])]]] : [])]) : ''}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
-      </tbody></table></div><div id="cdetail"></div>`;
+      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
+      </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<div id="cdetail"></div>`;
+    if (rows.length) {
+      const shown = wireFilter(box, 'fe', 'enquiries'), byId = Object.fromEntries(rows.map(r => [r.id, r]));
+      const b = $('[data-csv]', box);
+      if (b) b.addEventListener('click', () => csv(`brickloop-enquiries-${today()}.csv`, ['Ref', 'Kind', 'Home', 'Client', 'Mobile', 'Status', 'Advisor', 'Source', 'Received'],
+        shown().map(tr => byId[$('[data-open]', tr).dataset.open]).map(r => [r.ref, kindOf(r), r.project_name, r.full_name, r.phone, STATUS[r.status] || r.status, advOf(r), r.source, r.created_at])));
+    }
     const open = async id => {
       const r = rows.find(x => x.id === id); if (!r) return;
       const isEoi = r.item === 'eoi';
@@ -601,10 +646,12 @@
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add projects as drafts, then upload photos and a brochure before publishing.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
+      ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
+    wireFilter(box, 'fl', 'listings');
     const editor = r => {
       const d = $('#cdetail'), isNew = !r;
       r = r || { listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sales_stage: '', sources: [] };
@@ -838,28 +885,90 @@
   }
 
   async function cPeople(box) {
-    const [pf, rl] = await Promise.all([sb.from('profiles').select('id, full_name, phone, created_at').order('created_at', { ascending: false }).limit(500), sb.from('user_roles').select('user_id, role')]);
-    const byU = {};
-    (rl.data || []).forEach(r => { (byU[r.user_id] = byU[r.user_id] || []).push(r.role); });
-    const ROLES = ['partner', 'advisor', 'listings_editor', 'approver', 'admin'];
-    const label = r => ({ member: 'Member', partner: 'Partner', advisor: 'Advisor', listings_editor: 'Listings editor', approver: 'Approver', admin: 'Admin' })[r] || r;
-    box.innerHTML = `<p class="mute">People appear here after they sign in once. Admins can do everything, including listing and delisting.</p>
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Person</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
-      ${(pf.data || []).map(p => `<tr><td><b>${esc(p.full_name || 'No name yet')}</b><br><span class="mute">${esc(p.phone || '')} · joined ${when(p.created_at)}</span></td>
-        <td class="roles">${(byU[p.id] || []).map(r => r === 'member' ? `<span class="label">${label(r)}</span>` : `<button class="chip" data-rev="${r}" data-u="${p.id}" aria-label="Remove ${label(r)} from ${esc(p.full_name || 'this person')}">${label(r)} <i aria-hidden="true">×</i></button>`).join(' ')}</td>
-        <td><label class="sr" for="g-${p.id}">Role to add</label><select id="g-${p.id}" class="mini"><option value="">Choose</option>${ROLES.filter(r => !(byU[p.id] || []).includes(r)).map(r => `<option value="${r}">${label(r)}</option>`).join('')}</select> <button class="lk" data-grant="${p.id}">Add</button></td></tr>`).join('')}
-      </tbody></table></div><p class="done" role="status" hidden></p>`;
-    const msg = $('.done', box);
-    $$('[data-grant]', box).forEach(b => b.addEventListener('click', async () => { const r = $('#g-' + b.dataset.grant).value; if (r && await rpc('grant_role', { target: b.dataset.grant, r }, msg)) cPeople(box); }));
-    $$('[data-rev]', box).forEach(b => b.addEventListener('click', async () => { if (confirm(`Remove the ${label(b.dataset.rev)} role?`) && await rpc('revoke_role', { target: b.dataset.u, r: b.dataset.rev }, msg)) cPeople(box); }));
+    PEOPLE = null;
+    const [list, pend] = await Promise.all([people(), sb.from('pending_roles').select('email, role, added_at').order('added_at', { ascending: false })]);
+    const me = session.user.id, ROLES = ['partner', 'advisor', 'listings_editor', 'approver', 'admin'];
+    const team = list.filter(p => p.roles.some(r => r !== 'member'));
+    box.innerHTML = `<div class="ttiles">
+        <div class="ttile st"><b>${list.length}</b><span>People with an account</span></div>
+        <div class="ttile st"><b>${team.length}</b><span>On the Brickloop team</span></div>
+        <div class="ttile st"><b>${list.filter(p => p.roles.includes('admin')).length}</b><span>Admins</span></div>
+        <div class="ttile st"><b>${(pend.data || []).length}</b><span>Waiting for first sign-in</span></div></div>
+      <form class="cpanel cform2 padd" novalidate aria-labelledby="padh"><h2 class="h-s" id="padh">Add someone to the team</h2>
+        <p class="mute">Enter the email they will sign in with. If they already have an account the role applies now. If not, it applies the first time they sign in from their email link. Nobody gets a password.</p>
+        <label class="inp"><span>Email</span><input type="email" id="pa-email" autocomplete="off" required></label>
+        ${sel('pa-role', 'Role', ROLES.map(r => [r, ROLE_NAME[r]]), 'advisor')}
+        <button class="btn" type="submit">Add</button><p class="done" role="status" hidden></p></form>
+      ${(pend.data || []).length ? `<h2 class="h-s">Waiting for their first sign-in</h2><ul class="pend">${pend.data.map(x => `<li><b>${esc(x.email)}</b> <span class="mute">${esc(ROLE_NAME[x.role])} · added ${when(x.added_at)}</span> <button class="lk" data-cancel="${esc(x.email)}" data-r="${esc(x.role)}">Cancel</button></li>`).join('')}</ul>` : ''}
+      <h2 class="h-s">Everyone</h2>
+      <details class="rkey"><summary>What each role can do</summary><dl class="kv">${ROLES.map(r => `<div><dt>${ROLE_NAME[r]}</dt><dd>${esc(ROLE_SAYS[r])}</dd></div>`).join('')}<div><dt>Member</dt><dd>Every signed-in person: saved homes, requests and EOIs</dd></div></dl></details>
+      ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]])]]])}
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
+      ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : ''].join(' '))}">
+        <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></td>
+        ${cell(p.last_sign_in_at ? whenT(p.last_sign_in_at) : '<span class="mute">Never</span>')}
+        <td class="roles">${p.roles.map(r => r === 'member' || (r === 'admin' && p.id === me) ? `<span class="label">${ROLE_NAME[r] || esc(r)}</span>` : `<button class="chip" data-rev="${esc(r)}" data-u="${p.id}" aria-label="Remove ${ROLE_NAME[r] || esc(r)} from ${esc(p.full_name || p.email || 'this person')}">${ROLE_NAME[r] || esc(r)} <i aria-hidden="true">×</i></button>`).join(' ')}</td>
+        <td><label class="sr" for="g-${p.id}">Role to add for ${esc(p.full_name || p.email || 'this person')}</label><select id="g-${p.id}" class="mini"><option value="">Choose</option>${ROLES.filter(r => !p.roles.includes(r)).map(r => `<option value="${r}">${ROLE_NAME[r]}</option>`).join('')}</select> <button class="lk" data-grant="${p.id}">Add</button></td></tr>`; }).join('')}
+      </tbody></table></div><p class="done" id="pmsg" role="status" hidden></p>`;
+    const msg = $('#pmsg'), nameOf = id => whoName(id, list);
+    wireFilter(box, 'fp', 'people');
+    const f = $('.padd', box), fm = $('.done', f);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const em = $('#pa-email', f).value.trim().toLowerCase(), r = $('#pa-role', f).value;
+      fm.hidden = false;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { fm.textContent = 'Please enter a full email address.'; return; }
+      if (r === 'admin' && !confirm(`Make ${em} an admin? Admins control everything, including people and roles.`)) return;
+      const { data, error } = await sb.rpc('admin_add_person', { person_email: em, r });
+      if (error) { fm.textContent = nice(error); return; }
+      await cPeople(box);
+      const m2 = $('#pmsg'); m2.hidden = false;
+      m2.textContent = data === 'granted' ? `${ROLE_NAME[r]} role added for ${em}.` : `${em} gets the ${ROLE_NAME[r]} role the first time they sign in.`;
+    });
+    $$('[data-cancel]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('admin_cancel_pending', { person_email: b.dataset.cancel, r: b.dataset.r }, msg)) cPeople(box); }));
+    $$('[data-grant]', box).forEach(b => b.addEventListener('click', async () => {
+      const r = $('#g-' + b.dataset.grant).value; if (!r) return;
+      if (r === 'admin' && !confirm(`Make ${nameOf(b.dataset.grant)} an admin? Admins control everything, including people and roles.`)) return;
+      if (await rpc('grant_role', { target: b.dataset.grant, r }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${ROLE_NAME[r]} role added for ${nameOf(b.dataset.grant)}.`; }
+    }));
+    $$('[data-rev]', box).forEach(b => b.addEventListener('click', async () => {
+      const r = b.dataset.rev;
+      if (!confirm(`Remove the ${ROLE_NAME[r] || r} role from ${nameOf(b.dataset.u)}?`)) return;
+      if (await rpc('revoke_role', { target: b.dataset.u, r }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${ROLE_NAME[r] || r} role removed from ${nameOf(b.dataset.u)}.`; }
+    }));
   }
 
+  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', settings: 'Setting' };
+  const auditSays = a => {
+    const t = a.table_name, x = a.after || {}, b = a.before || {};
+    if (t === 'user_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role given` : `${ROLE_NAME[b.role] || b.role} role removed`;
+    if (t === 'pending_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role kept for ${x.email}` : `Waiting ${ROLE_NAME[b.role] || b.role} role cleared for ${b.email}`;
+    if (t === 'settings') return `${String(x.key || '').replace(/_/g, ' ')} set to ${JSON.stringify(x.value)}`;
+    if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) return `${x.name || a.row_id}: ${STATUS[b.listing_state] || b.listing_state} to ${STATUS[x.listing_state] || x.listing_state}${x.delist_reason && x.listing_state === 'delisted' ? ' (' + x.delist_reason + ')' : ''}`;
+    if (t === 'projects') return `${x.name || b.name || a.row_id}: ${a.action === 'insert' ? 'created' : a.action === 'delete' ? 'deleted' : 'edited'}`;
+    if ((t === 'briefs' || t === 'eois') && a.action === 'update') {
+      if (b.status !== x.status) return `Status ${STATUS[b.status] || b.status} to ${STATUS[x.status] || x.status}`;
+      if (b.assigned_advisor !== x.assigned_advisor) return 'Advisor assigned';
+    }
+    if (t === 'briefs' && a.action === 'insert') return `New enquiry${x.source ? ' from ' + x.source : ''}`;
+    if (t === 'listing_media') return `${x.kind || b.kind || 'File'} ${a.action === 'insert' ? 'added' : a.action === 'delete' ? 'removed' : 'changed'}`;
+    if (t === 'project_changes') return a.action === 'insert' ? 'Change proposed' : `Change ${x.state || 'updated'}`;
+    return `${a.action} ${t}`;
+  };
   async function cAudit(box) {
-    const { data, error } = await sb.from('audit_log').select('at, actor, action, table_name, row_id, after').order('at', { ascending: false }).limit(150);
-    if (error) { box.innerHTML = `<p>${esc(nice(error))}</p>`; return; }
-    box.innerHTML = `<p class="mute">The latest 150 changes. Request answers are never copied here.</p><div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Detail</th></tr></thead><tbody>
-      ${data.map(a => `<tr>${cell(whenT(a.at))}${cell(esc((a.actor || 'system').slice(0, 8)))}${cell(esc(a.action + ' ' + a.table_name))}${cell(esc(a.row_id || ''))}${cell('<span class="mute">' + esc(JSON.stringify(a.after || {}).slice(0, 140)) + '</span>')}</tr>`).join('')}
+    const [lg, list] = await Promise.all([sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(1000), people()]);
+    if (lg.error) { box.innerHTML = `<p>${esc(nice(lg.error))}</p>`; return; }
+    const data = lg.data, actors = [...new Set(data.map(a => a.actor || 'system'))];
+    const subject = a => a.table_name === 'user_roles' ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
+    box.innerHTML = `<div class="crow"><p class="mute">Every change to listings, enquiries, roles and settings, newest first. What clients wrote in their requests is never copied here.</p>${data.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
+      ${fbar('fa', 'Listing, person or change', [['area', 'Area', Object.entries(AREA).filter(([k]) => data.some(a => a.table_name === k))], ['who', 'Who', actors.map(x => [x, esc(x === 'system' ? 'System or website' : whoName(x, list))])]])}
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th><th>Record</th></tr></thead><tbody>
+      ${data.map(a => `<tr data-s="${srch(auditSays(a), subject(a), whoName(a.actor, list))}" data-f-area="${esc(a.table_name)}" data-f-who="${esc(a.actor || 'system')}" data-id="${a.id}">${cell(whenT(a.at))}${cell(esc(a.actor ? whoName(a.actor, list) : 'System or website'))}${cell(esc(AREA[a.table_name] || a.table_name))}${cell(esc(auditSays(a)))}${cell('<span class="mute">' + esc(subject(a)) + '</span>')}</tr>`).join('') || '<tr><td colspan="5" class="mute">No changes yet.</td></tr>'}
       </tbody></table></div>`;
+    if (!data.length) return;
+    const shown = wireFilter(box, 'fa', 'changes'), byId = Object.fromEntries(data.map(a => [String(a.id), a]));
+    $('[data-csv]', box).addEventListener('click', () => csv(`brickloop-audit-${today()}.csv`, ['When', 'Who', 'Area', 'What changed', 'Record'],
+      shown().map(tr => byId[tr.dataset.id]).map(a => [a.at, a.actor ? whoName(a.actor, list) : 'System or website', AREA[a.table_name] || a.table_name, auditSays(a), subject(a)])));
   }
 
   /* ================= Today: what needs the team next, by role ================= */
@@ -896,6 +1005,15 @@
       h += `<h2 class="h-s">CRM queue</h2><div class="ttiles">
         ${tile(count(O, o => o.state === 'held'), 'Leads held', '#/console/crm')}
         ${tile(count(O, o => ['failed', 'uncertain', 'duplicate'].includes(o.state)), 'Need a retry', '#/console/crm')}</div>`;
+      const [list, pend, lg] = await Promise.all([people(), sb.from('pending_roles').select('email'), sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(5)]);
+      const wk = Date.now() - 7 * 864e5;
+      h += `<h2 class="h-s">People</h2><div class="ttiles">
+        ${tile(list.length, 'People with an account', '#/console/people')}
+        ${tile(count(list, p => new Date(p.created_at).getTime() > wk), 'Joined this week', '#/console/people')}
+        ${tile(count(list, p => p.roles.some(r => r !== 'member')), 'On the Brickloop team', '#/console/people')}
+        ${tile((pend.data || []).length, 'Waiting for first sign-in', '#/console/people')}</div>
+        <h3 class="h-s">Latest changes</h3>
+        ${(lg.data || []).length ? `<ul class="reqs">${lg.data.map(a => `<li class="req"><div class="rh"><span>${esc(auditSays(a))}</span><span class="mute">${whenT(a.at)}</span></div><p class="mute">${esc(AREA[a.table_name] || a.table_name)} · ${esc(a.actor ? whoName(a.actor, list) : 'System or website')}</p></li>`).join('')}</ul><p><a class="lk" href="#/console/audit">See the full audit log</a></p>` : '<p class="mute">No changes yet.</p>'}`;
     }
     box.innerHTML = h || '<p class="mute">Nothing to show for your role yet.</p>';
   }

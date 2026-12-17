@@ -40,10 +40,10 @@ i.req{font-style:normal;color:var(--pend)}
 .req .rh{display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap}
 .req p{margin:6px 0 0;font-size:14px}
 .req .lk{margin-top:10px;font-size:14px}
-.tag{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;background:var(--ivory);border:1px solid var(--line);white-space:nowrap}
-.tag.withdrawn,.tag.closed,.tag.delisted,.tag.failed{color:var(--mute)}
-.tag.needs_info,.tag.held,.tag.in_review,.tag.uncertain{color:var(--pend);background:var(--pend-bg);border-color:transparent}
-.tag.published,.tag.matched,.tag.delivered,.tag.receipt_confirmed{background:var(--black);color:var(--white);border-color:var(--black)}
+:is(.req,.ct) .tag{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;background:var(--ivory);border:1px solid var(--line);white-space:nowrap}
+:is(.req,.ct) .tag.withdrawn,:is(.req,.ct) .tag.closed,:is(.req,.ct) .tag.delisted,:is(.req,.ct) .tag.failed{color:var(--mute)}
+:is(.req,.ct) .tag.needs_info,:is(.req,.ct) .tag.held,:is(.req,.ct) .tag.in_review,:is(.req,.ct) .tag.uncertain{color:var(--pend);background:var(--pend-bg);border-color:transparent}
+:is(.req,.ct) .tag.published,:is(.req,.ct) .tag.matched,:is(.req,.ct) .tag.delivered,:is(.req,.ct) .tag.receipt_confirmed{background:var(--black);color:var(--white);border-color:var(--black)}
 .tl{list-style:none;margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid var(--gold);font-size:14px;display:grid;gap:6px}
 .tl span{display:inline-block;min-width:118px;color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
 .savedl li{display:grid;grid-template-columns:1fr auto auto;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
@@ -137,6 +137,23 @@ select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8
 .mbro{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
 .mbro p{margin:0}
 @media (max-width:560px){.mlist li{grid-template-columns:1fr}}
+/* Admin console: filter bar, people form, role key */
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.chead .lk{margin-left:auto}
+.fbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:4px 0 14px}
+.fbar .fq{flex:1 1 260px}
+.fbar .sel{flex:0 1 200px}
+.fbar .fcount{flex-basis:100%;margin:0;font-size:13px}
+.ttile.st{cursor:default}
+.ttile.st:hover{border-color:var(--line)}
+.padd{flex-wrap:wrap;align-items:flex-end}
+.padd h2,.padd>p{flex-basis:100%;margin:0}
+.padd .inp{flex:1 1 260px}
+.pend{list-style:none;padding:0;margin:0 0 24px}
+.pend li{padding:10px 0;border-bottom:1px solid var(--line)}
+.rkey{margin:0 0 14px}
+.rkey summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}
+.ct tr[hidden]{display:none}
 
 /* Listing editor: EOI option, only before launch */
 .eoiopt{border:1px solid var(--line,#ddd);padding:14px 16px 4px;margin:18px 0 8px;min-width:0}
