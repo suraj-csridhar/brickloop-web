@@ -8,16 +8,16 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 ## Pages
 - Homepage: `index.html`
 - Property pages: `#home/<project-id>`
-- Team console: `#/console/assess`, `#/console/opinions`; a buyer's second opinion: `#/opinion/<id>`
+- Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`; a buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
 - Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
 
 ## Files
 - `index.html` page structure; `site.css`, `pages.css` styles
 - `app.js` homepage, search and property pages; `pages.js` all other pages
-- `assess.js`, `assess.css` the twelve-check homebuyer assessment on property pages, Compare, How we assess and the Yes Test (approved findings only); `assess-console.js` the team console screens for assessments and second opinions, and the buyer's `#/opinion/<id>` page
-- `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions, with `supabase/rollback/` to undo it, `supabase/tests/assessment_test.sql` its tests and `supabase/seed/qa_assessments.sql` two labelled QA cases kept off the public site
-- `app-preview/assess/` a preview that shows the two QA cases on Raintree Court and Tabebuia Heights without the database
+- `assess.js`, `assess.css` the 32-check Bangalore assessment (a colour per check, the Brickloop Score from checks 1 to 25 and a separate Growth outlook from checks 26 to 32) on property pages, Compare, How we assess and the Yes Test (approved assessments only); `assess-console.js` the team console screens for assessments, corridors (market figures and metro, roads and job hubs) and second opinions, and the buyer's `#/opinion/<id>` page. `hideScore` and `hideGrowth` in `config.js` hide either number and keep the colours
+- `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions; `20261217160000_bangalore_assessment.sql` the 32 checks, colours, stored scores and corridor data (not yet applied to the live database). `supabase/rollback/` undoes each, `supabase/tests/assessment_test.sql` tests them and `supabase/seed/qa_assessments.sql` adds labelled QA cases kept off the public site
+- `app-preview/assess/` a preview that shows the QA cases (an under-construction apartment scored 85 on Raintree Court, a B-khata plot capped at 29 on Gulmohar Plots) without the database
 - `plates.js` drawn SVG illustrations; `data.js` eight invented sample listings
 - `*.svg` original Brickloop logo files, unchanged
 - `fonts/` Newsreader and Geist (SIL Open Font License)

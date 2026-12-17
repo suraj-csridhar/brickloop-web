@@ -1,6 +1,68 @@
 /* Homebuyer assessment: property page, Compare, How we assess, The Yes Test, team console and second opinions.
    Square corners, flat colour, Newsreader headings and Geist text, as across the site. */
 
+/* Colours: one per check. Square marks, never rounded. */
+:root{--g:#1F5130;--y:#E0B23A;--r:#7A2418;--nc:#E3E3E3}
+.rt{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border:1px solid transparent}
+.rt-green{background:var(--g);color:#fff}
+.rt-yellow{background:var(--y);color:var(--black)}
+.rt-red{background:var(--r);color:#fff}
+.rt-na{color:var(--mute);border-color:var(--line)}
+.rt-none{background:var(--nc);color:#3d3d3d}
+.mk{display:inline-block;width:14px;height:14px;flex:none;border:1px solid transparent}
+.mk-green{background:var(--g)}.mk-yellow{background:var(--y)}.mk-red{background:var(--r)}
+.mk-none{background:var(--nc)}.mk-na{background:transparent;border-color:rgba(11,11,11,.28)}
+.chip.mkt{background:#E6E1F0;color:#3E2F63}
+.gate{display:inline-block;margin-left:8px;font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);padding:4px 6px;vertical-align:2px}
+
+/* The two numbers */
+.ahead{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.ahead.one{grid-template-columns:1fr}
+.ascore{background:var(--white);padding:clamp(16px,2.2vw,24px);display:grid;gap:6px;align-content:start}
+.ascore .eyebrow{margin:0}
+.anum{margin:0;font:400 clamp(44px,6vw,64px)/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.anum small{font:500 14px/1 var(--sans);color:var(--mute);margin-left:4px;letter-spacing:0}
+.anum.pend{font:600 18px/1.3 var(--sans);color:var(--pend)}
+.aband{display:inline-block;justify-self:start;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;margin:0}
+.b-strong{background:var(--g);color:#fff}.b-workable,.b-mixed{background:var(--y);color:var(--black)}
+.b-resolve,.b-weak{background:#F6E1DD;color:var(--r)}.b-hold,.b-warning{background:var(--r);color:#fff}
+.asub{margin:0;font-size:14px;color:var(--mute)}
+.acap{margin:0;font-weight:600;color:var(--r);font-size:14px}
+.ascore .fine{margin:4px 0 0}
+.anext .eyebrow{margin:0 0 6px}
+.akey.red h3{color:var(--r)}
+.acrit{margin:0;border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.acrit span{display:block;font:500 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}
+.acheck[data-rate="green"] .acrit{border-left-color:var(--g)}.acheck[data-rate="yellow"] .acrit{border-left-color:var(--y)}.acheck[data-rate="red"] .acrit{border-left-color:var(--r)}
+.amarks{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.amr{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;align-items:center}
+.amt{font-size:14px;font-weight:500}
+.amk{display:flex;flex-wrap:wrap;gap:4px}
+.amkey{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+.amkey span{display:inline-flex;align-items:center;gap:6px}
+.amkey .mk{width:11px;height:11px}
+
+/* The corridor */
+.acorr{margin-top:clamp(26px,3.5vw,40px);background:var(--white);padding:clamp(18px,2.5vw,28px);display:grid;gap:12px}
+.acorr .eyebrow,.acorr h3,.acorr h4,.acorr p{margin:0}
+.acorr h4{font:600 15px/1.3 var(--sans);margin-top:8px}
+.acfig{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:0}
+.acfig div{background:var(--white);padding:12px}
+.acfig dt{font:500 10.5px/1.25 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.acfig dd{margin:6px 0 0;font:600 18px/1.2 var(--sans)}
+.acfig small{display:block;font:400 12.5px/1.35 var(--sans);color:var(--mute);margin-top:4px}
+.ainfra{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.ainfra li{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.ainfra p{margin:4px 0 0;font-size:13.5px}
+.ist{display:inline-block;justify-self:start;align-self:start;font:600 10px/1.15 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 7px;border:1px solid currentColor}
+.ist-operating,.ist-under_construction{color:var(--g)}.ist-sanctioned{color:#6A4A12}.ist-proposed,.ist-announced{color:var(--mute)}
+.apast{margin:0;font-weight:600}
+@media (max-width:640px){
+  .ahead{grid-template-columns:1fr}
+  .amr{grid-template-columns:1fr;gap:6px}
+  .ainfra li{grid-template-columns:1fr;gap:6px}
+}
+
 /* Labels */
 .chip.obs{background:#E2ECEF;color:#1E4752}
 .fd{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border:1px solid currentColor}
@@ -85,6 +147,9 @@
 .acmp{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
 .acmp .fd{white-space:normal;line-height:1.25}
 .cr .cv .rk{display:block}
+.cnum{font:400 34px/1 var(--serif);font-variant-numeric:tabular-nums}
+.cr .cv .aband{font-size:10.5px}
+.cpast{grid-column:1/-1;margin-top:10px}
 
 /* How we assess */
 .hwa-intro{display:grid;gap:10px;max-width:68ch;margin-bottom:clamp(36px,5vw,64px);font-size:17px;line-height:1.55}
@@ -104,7 +169,29 @@
 .hwa-recs p{margin:6px 0 0;font-size:15px;color:#333;line-height:1.45}
 .hwa-ex{background:var(--white);padding:clamp(18px,2.5vw,30px);margin-top:22px;display:grid;gap:12px;max-width:820px}
 .hwa-ex .label{color:var(--pend)}
-@media (max-width:760px){.hwa-grid,.hwa-two{grid-template-columns:1fr}}
+.hwa-why{margin:0;padding:0 0 0 18px;display:grid;gap:8px}
+.hwa-lede{margin:0 0 8px;max-width:64ch;text-align:left}
+.tts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px!important}
+.tt{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);padding:4px 6px}
+.tt.gate{color:var(--black);border-color:var(--black)}
+.hwa-rates{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:22px 0}
+.hwa-rates > div{background:var(--white);padding:16px;display:grid;gap:8px;align-content:start}
+.hwa-rates p{margin:0;font-size:15px;line-height:1.45}
+.hwa-how ul{margin:0;padding:0 0 0 18px;display:grid;gap:10px;font-size:15.5px;line-height:1.5}
+.hwa-bands{list-style:none;margin:16px 0 0;padding:0!important;display:grid;gap:0!important}
+.hwa-bands li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hwa-bands li p{grid-column:1/-1;margin:0;font-size:15px;color:#333}
+.hwa-ladder{list-style:none;margin:0;padding:0;display:grid}
+.hwa-ladder li{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.hwa-ladder p{margin:0;font-size:15px}
+.hwa-ev{margin-top:20px}
+.hwa-gap{margin-top:clamp(40px,6vw,72px)}
+.hwa-neg{font-size:17px;font-weight:500;border-left:3px solid var(--gold);padding:4px 0 4px 14px;max-width:62ch}
+.hwa-exs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,2vw,28px);margin-top:22px}
+.hwa-exs .hwa-ex{margin:0;align-content:start}
+.hwa-exs .h-s{margin:0;font:600 var(--t-s)/1.25 var(--sans)}
+.hwa-rules{margin:16px 0 0;padding:0 0 0 18px;display:grid;gap:10px;max-width:76ch;font-size:15.5px;line-height:1.5}
+@media (max-width:760px){.hwa-grid,.hwa-two,.hwa-exs{grid-template-columns:1fr}}
 
 /* The Yes Test */
 .ytsel{max-width:420px;margin:18px 0;min-width:0;flex:none}
@@ -115,6 +202,14 @@
 .ytfound .eyebrow{color:var(--hi)}
 .ytnone{color:#cfcfcf}
 .yt .fd-acceptable{color:#9fd5ac}.yt .fd-trade_off{color:var(--hi)}.yt .fd-not_applicable{color:#bbb}
+.yt .rt-na{color:#bbb;border-color:var(--line-d)}
+.ytsels{display:flex;flex-wrap:wrap;gap:0 14px}
+.ytcrit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;max-width:900px}
+.ytcrit div{border-top:3px solid;padding-top:8px}
+.ytcrit .g{border-color:#4E9B67}.ytcrit .y{border-color:var(--y)}.ytcrit .r{border-color:#C0503F}
+.ytcrit dt{font:600 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#bdbdbd}
+.ytcrit dd{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#e6e6e6}
+@media (max-width:640px){.ytcrit{grid-template-columns:1fr}}
 
 /* Team console: assessment editor */
 .aed{display:grid;gap:18px}
@@ -159,3 +254,13 @@
 .so-you{font:600 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#7d5f26}
 .so-sec{grid-column:1/-1;border-top:0!important;padding-top:26px!important}
 @media (max-width:640px){.so-grid{grid-template-columns:100px repeat(var(--n),minmax(200px,1fr));gap:0 12px}}
+
+/* Console: what each colour means, the draft score, colours that moved */
+.aed-crit{display:grid;gap:6px;margin:8px 0 14px;padding:12px;border:1px solid var(--line);background:var(--white)}
+.aed-crit div{display:grid;grid-template-columns:90px 1fr;gap:10px;font-size:13.5px}
+.aed-crit dt{display:flex;align-items:center;gap:6px;font-weight:600} .aed-crit dd{margin:0}
+.aed-crit .mk{width:11px;height:11px}
+.aed-score{display:grid;gap:10px} .aed-score p{margin:0}
+.aed-moved{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.aed-moved li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+@media (max-width:640px){.aed-crit div{grid-template-columns:1fr;gap:2px}}

@@ -158,7 +158,7 @@
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
         <div id="cmpAssess" class="cmpa"><div class="cr sub"><span>Brickloop assessment</span>${ls.map(() => '<small class="mute">Loading…</small>').join('')}</div></div>
       </div>
-      <p class="fine dk">Only approved findings appear here. A home we have not reviewed says Assessment pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      <p class="fine dk">Only approved assessments appear here. A home we have not reviewed says Score pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
       ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
     </div></section>` + cta();
     const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
@@ -212,7 +212,7 @@
   }
 
   /* ================= How we assess ================= */
-  /* How we assess and The Yes Test are drawn by assess.js, from the same twelve checks. */
+  /* How we assess and The Yes Test are drawn by assess.js, from the same 32 checks. */
 
   /* ================= True cost ================= */
   const TC = [
@@ -345,8 +345,8 @@
       <div class="three two">${[['No pressure', 'You set the pace. We never use countdown timers, scarcity claims or pop-ups to hurry a decision.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
     <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Who does the work</p><h2 class="h-xl rv d1">Three roles, <em>every time.</em></h2></div>
-      <div class="three">${[['Advisor', 'Prepares the assessment of a project phase and each buyer’s second opinion: reads the documents, visits the site and records how each finding is known.'], ['Specialist', 'A qualified lawyer or engineer, brought in when a check needs one. A legal finding records who reviewed it, when, and what the review covered.'], ['Approver', 'A second person at Brickloop who reads the evidence before an assessment is published or a second opinion is shared. Nothing goes out on one person’s word.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
-      <p class="center"><a class="lk" href="#/how-we-assess">How we assess: the twelve checks and their labels</a></p>
+      <div class="three">${[['Advisor', 'Prepares the assessment of a project phase and each buyer’s second opinion: reads the documents, visits the site and gives each check its colour, with how it is known.'], ['Specialist', 'A qualified lawyer or engineer, brought in when a check needs one. Title is never Green without a lawyer’s written opinion on record.'], ['Approver', 'A second person at Brickloop who reads the evidence before an assessment is published or a second opinion is shared. Nothing goes out on one person’s word.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+      <p class="center"><a class="lk" href="#/how-we-assess">How we assess: the 32 checks, the Brickloop Score and the Growth outlook</a></p>
       ${draft('Role descriptions for Brickloop to confirm.')}</div></section>
     <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
