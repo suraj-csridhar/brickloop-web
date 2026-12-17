@@ -175,3 +175,5 @@ main.pt .phero .wrap>:nth-child(n+4){animation-delay:.5s}
 .lmore[open] summary::after{content:"\2212"}
 .lmore[open]{padding-bottom:14px}
 .lmore > *:not(summary){margin-top:12px}
+/* The phone bar's Get a shortlist lands on the homepage form, clear of the fixed header */
+#advisor .xc-form{scroll-margin-top:72px}

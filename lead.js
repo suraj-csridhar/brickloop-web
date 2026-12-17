@@ -234,11 +234,23 @@
     const h = location.hash, pm = /^#home\/([a-z0-9-]+)$/.exec(h), l = pm && home(pm[1]);
     b.hidden = h.startsWith('#/') && hide.includes(h.slice(2).split('/')[0]);
     const go = $('.go', b);
-    if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
+    const onHome = !h.startsWith('#/') && !pm && $('#homeLead');
+    go.toggleAttribute('data-jump', !!onHome);
+    if (onHome) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
+    else if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
     else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
     $('#abWa', b).href = wa(waText(l));
   }
+  /* On the homepage the bar's main button takes you to the homepage form, so there is one form, not two. */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#abar [data-jump]'); if (!t) return;
+    const sec = $('#advisor .xc-form') || $('#advisor'), f = $('#homeLead input:not([type=hidden]):not([type=checkbox]), #homeLead select, #homeLead textarea');
+    if (!sec) return;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' });
+    f && setTimeout(() => f.focus({ preventScroll: true }), rm ? 0 : 450);
+  });
   addEventListener('hashchange', bar);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
 
