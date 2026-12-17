@@ -1,4 +1,4 @@
--- Security and acceptance tests for 20261217140000_homebuyer_assessments.sql.
+-- Security and acceptance tests for 20261217134548_homebuyer_assessments.sql.
 -- Run on a scratch Postgres with the Supabase stub, the earlier migrations and this one applied.
 -- Every check raises on failure; the script ends with ALL PASSED.
 \set ON_ERROR_STOP 1

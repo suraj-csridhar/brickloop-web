@@ -16,7 +16,7 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - `index.html` page structure; `site.css`, `pages.css` styles
 - `app.js` homepage, search and property pages; `pages.js` all other pages
 - `assess.js`, `assess.css` the twelve-check homebuyer assessment on property pages, Compare, How we assess and the Yes Test (approved findings only); `assess-console.js` the team console screens for assessments and second opinions, and the buyer's `#/opinion/<id>` page
-- `supabase/migrations/20261217140000_homebuyer_assessments.sql` the assessment tables, access rules and actions, with `supabase/rollback/` to undo it, `supabase/tests/assessment_test.sql` its tests and `supabase/seed/qa_assessments.sql` two labelled QA cases kept off the public site
+- `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions, with `supabase/rollback/` to undo it, `supabase/tests/assessment_test.sql` its tests and `supabase/seed/qa_assessments.sql` two labelled QA cases kept off the public site
 - `app-preview/assess/` a preview that shows the two QA cases on Raintree Court and Tabebuia Heights without the database
 - `plates.js` drawn SVG illustrations; `data.js` eight invented sample listings
 - `*.svg` original Brickloop logo files, unchanged

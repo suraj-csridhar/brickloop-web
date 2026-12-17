@@ -1,4 +1,4 @@
--- Rollback for 20261217140000_homebuyer_assessments.sql.
+-- Rollback for 20261217134548_homebuyer_assessments.sql.
 -- Removes the assessment and second-opinion tables, actions and types. It deletes every assessment
 -- and second opinion recorded since, so export them first if any should be kept.
 -- Listings, briefs, EOIs, consents and CRM rows are untouched; the audit log keeps its history.
@@ -19,5 +19,5 @@ drop function if exists private.version_readable(uuid), private.opinion_editable
 revoke usage on schema private from anon;
 drop type if exists public.opinion_state, public.basis_kind, public.buyer_check, public.cost_kind, public.property_kind,
   public.recommendation_kind, public.finding_kind, public.evidence_status, public.scope_kind, public.assessment_state;
-delete from supabase_migrations.schema_migrations where version = '20261217140000';
+delete from supabase_migrations.schema_migrations where version = '20261217134548';
 commit;
