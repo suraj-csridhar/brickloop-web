@@ -148,7 +148,6 @@
       ['Type', l => single[l.type]], ['Area', l => `${l.loc}, ${l.mm}`], ['Homes', l => `${l.cb} ${l.cs}`],
       ['From', l => l.price], ['Possession', l => l.pb], ['Stage', l => l.status], ['Developer', l => l.dev],
     ];
-    const checks = ['Title and land records', 'Approvals and K-RERA registration', 'Developer delivery record', 'Construction and quality', 'All-in cost against nearby homes', 'Water, access and flooding'];
     const pick = L.filter(l => !ids.includes(l.id));
     v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home.' : 'Choose two or three homes to compare.', 'tight') + `
     <section class="sec cmpsec"><div class="wrap">
@@ -157,12 +156,13 @@
       <div class="ctable" style="--n:${ls.length}">
         <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc">${U.pic(l, PAL[i % 3])}<h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
-        <div class="cr sub same"><span>Brickloop assessment <small>${checks.length} checks, from title to flooding</small></span>${ls.map(() => '<b class="pend">Pending</b>').join('')}</div>
+        <div id="cmpAssess" class="cmpa"><div class="cr sub"><span>Brickloop assessment</span>${ls.map(() => '<small class="mute">Loading…</small>').join('')}</div></div>
       </div>
-      <p class="fine dk">Assessments appear only after a real review. <a class="lk" href="#/how-we-assess">What we check</a></p>
+      <p class="fine dk">Only approved findings appear here. A home we have not reviewed says Assessment pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
       ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
     </div></section>` + cta();
     const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
+    if (window.BLAssess) window.BLAssess.compare(ls, $('#cmpAssess'));
     return 'Compare homes';
   }
 
@@ -212,74 +212,7 @@
   }
 
   /* ================= How we assess ================= */
-  const Q4 = [
-    ['Who is building it?', 'The developer', ['Finished projects, visited in person', 'Promised against actual handover dates', 'Complaints and cases on public records', 'Who runs the building after handover']],
-    ['Is the paperwork clean?', 'Title and approvals', ['Title chain and encumbrance certificate, read by a lawyer', 'Khata and the approved building plan', 'K-RERA registration and its filings', 'Commencement and occupancy certificates']],
-    ['What will it really cost?', 'The all-in price', ['GST, stamp duty and registration', 'Parking, clubhouse, deposits and charges', 'The payment plan, by stage of construction', 'Prices of nearby homes, resale included']],
-    ['Will the neighbourhood hold up?', 'The address', ['The weekday commute at peak hours', 'Water source, in summer as well', 'Flooding and drainage after rain', 'Schools, hospitals and what is being built nearby']],
-  ];
-  function assess(v) {
-    v.innerHTML = hero('How we assess', 'How a home <em>earns a yes.</em>', 'The method behind every listing: who looks, what they check, and how each finding is labelled.') + `
-    <section class="sec"><div class="wrap">
-      <h2 class="sr">The five steps</h2><ol class="flow">${[['Listen', 'You tell us how you live, work and pay.'], ['Shortlist', 'We cut the market down to homes that fit.'], ['Review', 'Each one faces the four questions below.'], ['Report', 'You get findings with a label on every line.'], ['Stay', 'We are there through the visit, the offer and the agreement.']].map(([t, d], i) => `<li class="rv d${i % 4}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>
-      ${draft('Process wording for Brickloop to confirm.')}
-    </div></section>
-    <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">The checklist</p><h2 class="h-xl rv d1">Sixteen things, <em>checked.</em></h2></div>
-      <div class="q4g">${Q4.map(([q, k, items], i) => `<div class="q4c rv d${i}"><span class="n">0${i + 1} · ${k}</span><h3>${q}</h3><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul></div>`).join('')}</div></div></section>
-    <section class="sec dark"><div class="wrap"><div class="center"><p class="eyebrow rv">Labels</p><h2 class="h-xl rv d1">You always know <em>how sure we are.</em></h2></div>
-      <div class="lbls">${[['ver', 'Verified', 'We saw the original document or checked it at the source.'], ['own', 'Owner-provided', 'The developer or seller told us. We say so and do not vouch for it.'], ['est', 'Estimate', 'Our working figure, with the method written beside it.'], ['pen', 'Pending', 'Not checked yet. Nothing is filled in until it is.']].map(([c, t, d], i) => `<div class="lb rv d${i}"><span class="chip ${c}">${t}</span><p>${d}</p></div>`).join('')}</div>
-      <div class="verdict rv"><h3>Your decision</h3><p>For every property we advise on, you receive our analysis: what we reviewed, what we found and what deserves a closer look. Whether to proceed is always your call.</p></div>
-      ${draft()}</div></section>` + cta();
-    return 'How we assess';
-  }
-
-  /* ================= The Yes Test ================= */
-  const YT = [
-    ['The builder', 'Have you walked through a finished project by this developer?', 'Visit one that is five or more years old and talk to the people living there.'],
-    ['The builder', 'Do you know how late their recent projects were handed over?', 'Compare promised and actual possession dates in K-RERA records and with residents.'],
-    ['The builder', 'Do you know who will run the building after handover?', 'Ask about the maintenance agency, the charges and when the residents’ association takes over.'],
-    ['The paperwork', 'Have you looked up the project’s K-RERA registration yourself?', 'Match the registration number, approved plan and completion date with what the sales team told you.'],
-    ['The paperwork', 'Has a lawyer read the title documents and encumbrance certificate?', 'Ask for at least thirty years of title history, read by a lawyer who works for you.'],
-    ['The paperwork', 'Is the possession date, with a penalty for delay, written into the agreement?', 'A date in the brochure is a hope. A date in the agreement is a promise.'],
-    ['The cost', 'Do you know the all-in price, not just the quoted one?', 'Add GST, stamp duty, registration, parking, deposits and charges. The true cost tool helps.'],
-    ['The cost', 'Is your payment plan tied to construction stages, not calendar dates?', 'Stage-linked payments mean you pay as the building rises, not before.'],
-    ['The cost', 'Could you keep paying the EMI if your income paused for six months?', 'Keep a buffer for the EMI, the rent you pay until possession and the interiors.'],
-    ['The address', 'Have you made the commute at 9 am on a weekday?', 'Drive it both ways at peak hours, from the gate to your desk.'],
-    ['The address', 'Do you know where the water comes from, in summer too?', 'Piped supply, borewells or tankers. Ask the residents nearby, not only the sales office.'],
-    ['The address', 'Have you seen the street after heavy rain?', 'Low-lying roads show themselves within an hour of a downpour.'],
-  ];
-  let yt = { i: 0, a: [] };
-  function drawYes() {
-    const box = $('#yt');
-    if (yt.i >= YT.length) {
-      const open = YT.map((q, i) => ({ q, a: yt.a[i] })).filter(x => x.a !== 'yes');
-      const ch = [...new Set(YT.map(q => q[0]))];
-      box.innerHTML = `<div class="ytres">
-        <p class="eyebrow">Your Yes list</p>
-        <h2 class="h-xl">${open.length ? `${open.length} ${open.length === 1 ? 'thing' : 'things'} to settle <em>before you say yes.</em>` : 'You have asked <em>the hard questions.</em>'}</h2>
-        <p class="lede">This is a list for you, not a score for any property.</p>
-        ${ch.map(c => { const xs = open.filter(x => x.q[0] === c); return xs.length ? `<div class="ytg"><h3>${c}</h3><ul>${xs.map(x => `<li><span class="chip ${x.a === 'no' ? 'no' : 'ns'}">${x.a === 'no' ? 'No' : 'Not sure'}</span><div><b>${esc(x.q[1])}</b><p>${esc(x.q[2])}</p></div></li>`).join('')}</ul></div>` : ''; }).join('')}
-        <div class="links">${open.length ? `<button class="btn" data-lead="second_opinion" data-open="${esc(open.map(x => x.q[1].replace(/\?$/, '')).join('; ').slice(0, 200))}" data-title="Go through my list with an advisor">Go through it with an advisor</button>` : '<button class="btn" data-lead="shortlist">Get a shortlist</button>'}<button class="lk" data-ytprint>Print this list</button><button class="lk" data-ytagain>Start again</button></div></div>`;
-      return;
-    }
-    const [c, q, tip] = YT[yt.i];
-    box.innerHTML = `<div class="ytq">
-      <div class="ytp" aria-hidden="true">${YT.map((_, i) => `<i class="${i < yt.i ? 'd' : i === yt.i ? 'c' : ''}"></i>`).join('')}</div>
-      <p class="eyebrow">${c} · ${yt.i + 1} of ${YT.length}</p>
-      <h2 class="ytt" tabindex="-1">${esc(q)}</h2>
-      <p class="yttip">${esc(tip)}</p>
-      <div class="yta" role="group" aria-label="Your answer">${[['yes', 'Yes'], ['ns', 'Not sure'], ['no', 'No']].map(([k, t]) => `<button data-yt="${k}" aria-pressed="${yt.a[yt.i] === k}">${t}</button>`).join('')}</div>
-      ${yt.i ? '<button class="ytback" data-ytback>Back</button>' : ''}</div>`;
-    const h = $('.ytt'); h && h.focus({ preventScroll: true });
-  }
-  function yes(v) {
-    yt = { i: 0, a: [] };
-    v.innerHTML = `<section class="yt dark"><div class="wrap">
-      <div class="ythead"><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve questions <em>before yes.</em></h1><p class="lede">Answer honestly. You get a list of what to settle, nothing else. Your answers stay on this page unless you choose to send them to an advisor.</p></div>
-      <div id="yt" aria-live="polite"></div></div></section>` + cta('Stuck on one of the twelve? An advisor can work through it with you.');
-    drawYes();
-    return 'The Yes Test';
-  }
+  /* How we assess and The Yes Test are drawn by assess.js, from the same twelve checks. */
 
   /* ================= True cost ================= */
   const TC = [
@@ -409,8 +342,12 @@
       ${['A home is the biggest yes most people ever say.', 'It should be <em>earned</em>, not sold.', 'So we ask the hard questions first,', 'and we tell you when the answer is <em>no.</em>'].map((t, i) => `<p class="mline rv d${i % 4}">${t}</p>`).join('')}
     </div></section>
     <section class="sec"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Our promises</p><h2 class="h-xl rv d1">What you can <em>hold us to.</em></h2></div>
-      <div class="three two">${[['No pressure', 'You set the pace. We never use countdown timers, scarcity claims or pop-ups to hurry a decision.'], ['Clear analysis, your decision', 'For every property we advise on, you receive our analysis: what we reviewed, what we found and what deserves a closer look. Whether to proceed is always your call.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+      <div class="three two">${[['No pressure', 'You set the pace. We never use countdown timers, scarcity claims or pop-ups to hurry a decision.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
       ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
+    <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Who does the work</p><h2 class="h-xl rv d1">Three roles, <em>every time.</em></h2></div>
+      <div class="three">${[['Advisor', 'Prepares the assessment of a project phase and each buyer’s second opinion: reads the documents, visits the site and records how each finding is known.'], ['Specialist', 'A qualified lawyer or engineer, brought in when a check needs one. A legal finding records who reviewed it, when, and what the review covered.'], ['Approver', 'A second person at Brickloop who reads the evidence before an assessment is published or a second opinion is shared. Nothing goes out on one person’s word.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+      <p class="center"><a class="lk" href="#/how-we-assess">How we assess: the twelve checks and their labels</a></p>
+      ${draft('Role descriptions for Brickloop to confirm.')}</div></section>
     <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
@@ -449,7 +386,7 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': assess, 'yes-test': yes, 'true-cost': cost, journal, about, contact, privacy };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': v => window.BLAssess.yes(v), 'true-cost': cost, journal, about, contact, privacy };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },
@@ -478,10 +415,6 @@
     const hv = t.closest('[data-hv]'); if (hv) updateHomeFilters({ view: hv.dataset.hv });
     const hl = t.closest('[data-hl]'); if (hl) updateHomeFilters({ list: hl.dataset.hl });
     if (t.closest('[data-hreset]')) updateHomeFilters({ type: 'all', mm: '', band: '', status: '', list: 'all' });
-    const y = t.closest('[data-yt]'); if (y) { yt.a[yt.i] = y.dataset.yt; yt.i++; drawYes(); $('.yt').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
-    if (t.closest('[data-ytback]')) { yt.i = Math.max(0, yt.i - 1); drawYes(); }
-    if (t.closest('[data-ytagain]')) { yt = { i: 0, a: [] }; drawYes(); }
-    if (t.closest('[data-ytprint]')) print();
   });
   addEventListener('hashchange', tray);
 

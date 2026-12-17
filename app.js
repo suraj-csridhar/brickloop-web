@@ -245,20 +245,12 @@
           <div class="cfg" id="cfg"></div>
         </section>
 
-        <section class="xp-sec xp-assess dark" id="p-assess" aria-labelledby="p-assess-h">
-          <p class="eyebrow">Brickloop assessment</p>
-          <h2 class="h-m" id="p-assess-h">Our analysis, once the review is done</h2>
-          <p class="xp-note">Six checks, each published with its label. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-          <p class="scale-cap">Our analysis is shared once the review is complete. The decision is always yours.</p>
-          <div class="ev">${[
-            ['Title and land records', 'Ownership chain and encumbrances'],
-            ['Approvals and K-RERA registration', 'Plan sanction, registration and filed dates'],
-            ['Developer delivery record', 'Past projects and how delays were handled'],
-            ['Construction and quality', 'Progress against the filed schedule'],
-            ['Price against nearby homes', 'All-in cost compared with recent deals'],
-            ['Water, access and flooding', 'Checked at the address, in season'],
-          ].map(([a, b]) => `<div class="r"><div><h3>${a}</h3><p>${b}</p></div><span class="pend">PENDING</span></div>`).join('')}</div>
-          ${open ? `<div class="acta"><p>Want our analysis before you pay a booking amount?</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
+        <section class="xp-sec xp-assess" id="p-assess" aria-labelledby="p-assess-h">
+          <p class="eyebrow dk">Brickloop assessment</p>
+          <h2 class="h-m" id="p-assess-h">What we checked, and what is still open</h2>
+          <p class="xp-note">Approved findings only, each with how we know it. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Assessment pending</p>'}</div>
+          ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh these findings against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
 
         <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">
@@ -303,6 +295,7 @@
       const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('.lnav nav button', v).forEach(b => b.classList.toggle('on', b.dataset.to === e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
       subs.forEach(id => so.observe($('#' + id)));
     }
+    if (window.BLAssess) window.BLAssess.prop(l, $('#p-assess-body', v));
     observe(v);
     window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
   }
