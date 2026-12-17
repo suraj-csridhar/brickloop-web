@@ -87,7 +87,7 @@
       { k: 'projects', t: 'Which home or homes?', type: 'textarea', req: 1, hint: 'Project names, or links to them' },
       { k: 'stage', t: 'Where are you?', type: 'select', opts: [['Just looking', 'Just looking'], ['Visited', 'Visited'], ['About to book', 'About to book'], ['Already booked', 'Already booked']] },
       { k: 'concerns', t: 'What worries you about it?', type: 'textarea' }] },
-    requirements: { g: 'Buying a home', t: 'Find me the right home', d: 'Tell us what you need. We come back with homes that fit, and what we know about each.', f: [
+    requirements: { g: 'Buying a home', t: 'Get a shortlist', d: 'Your budget and area are enough to start. Add more if you already know what you want.', lead: 'shortlist', f: [
       { k: 'budget', t: 'Budget', type: 'select', req: 1, opts: budgets },
       { k: 'localities', t: 'Areas you would consider', type: 'text', req: 1, hint: 'For example Hebbal, Whitefield' },
       { k: 'configuration', t: 'Home', type: 'select', req: 1, opts: [['2 BHK', '2 BHK'], ['3 BHK', '3 BHK'], ['4 BHK or more', '4 BHK or more'], ['Villa', 'Villa'], ['Plot', 'Plot']] },
@@ -422,7 +422,7 @@
     const groups = [...new Set(Object.values(KINDS).map(k => k.g))];
     v.innerHTML = hero('Work with us', 'Tell us where <em>you stand.</em>', 'Buyers, landowners, developers, businesses and partners each start in a different place. Pick yours.') + `
     <section class="sec"><div class="wrap">
-      ${groups.map(g => `<h2 class="h-m wg rv">${esc(g)}</h2><div class="wgrid">${Object.entries(KINDS).filter(([, k]) => k.g === g).map(([id, k], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"><h3>${esc(k.t)}</h3><p>${esc(k.d)}</p><span class="lk">Start</span></a>`).join('')}</div>`).join('')}
+      ${groups.map(g => `<h2 class="h-m wg rv">${esc(g)}</h2><div class="wgrid">${Object.entries(KINDS).filter(([, k]) => k.g === g).map(([id, k], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"${k.lead ? ` data-lead="${k.lead}"` : ''}><h3>${esc(k.t)}</h3><p>${esc(k.d)}</p><span class="lk">Start</span></a>`).join('')}</div>`).join('')}
       <p class="mute wg">Something else? <a class="lk" href="#/contact">Speak to an advisor</a></p>
       ${draft('Descriptions for Brickloop to review before launch.')}
     </div></section>`;
@@ -440,6 +440,10 @@
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Loading'; }
     const K = KINDS[kind];
     if (!K) { v.innerHTML = hero('Work with us', 'That form <em>does not exist.</em>', '') + `<section class="sec"><div class="wrap center"><a class="lk" href="#/work-with-us">See every kind of request</a></div></section>`; return 'Not found'; }
+    if (K.lead && window.BLLead) {
+      v.innerHTML = hero(esc(K.g), esc(K.t) + '.', esc(K.d)) + `<section class="sec bsec"><div class="wrap narrow">${window.BLLead.form(K.lead, { title: false, lede: false, page: 'work-with-us' })}</div></section>`;
+      return K.t;
+    }
     const proj = rest && rest[0] && byId(rest[0]);
     let p = {};
     if (session) { const r = await sb.from('profiles').select('full_name, phone').eq('id', uid()).maybeSingle(); p = r.data || {}; }

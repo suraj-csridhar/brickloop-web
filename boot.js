@@ -5,6 +5,8 @@
 (() => {
   const C = window.BL_CONFIG || {}, BL = window.BL;
   window.BLHooks = window.BLHooks || {};
+  // Phone test of the homepage: ?browse=shortcuts puts four shortcuts in place of the card carousel
+  if (/[?&]browse=shortcuts(&|$)/.test(location.search)) document.documentElement.classList.add('bshort');
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 

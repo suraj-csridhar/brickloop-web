@@ -18,6 +18,8 @@
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
   const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
+  const HOMES = ['2 BHK', '3 BHK', '4 BHK or more', 'Villa', 'Plot'];
+  const MOVE = ['Ready now', 'Within 6 months', 'Within a year', '1 to 3 years', 'Flexible'];
 
   // What each kind of request is called, what it promises, and its button
   const INTENT = {
@@ -38,7 +40,7 @@
     },
     shortlist: {
       h: () => 'Get a shortlist',
-      p: 'Tell us your budget and area. An advisor sends homes that fit, with what we know about each and what we do not yet.',
+      p: 'Your budget and area are enough to start. An advisor sends homes that fit, with what we know about each and what we do not yet.',
       b: 'Send me a shortlist', ok: 'Your shortlist request is in.',
     },
     second_opinion: {
@@ -68,7 +70,12 @@
       + chips(id, 'time', 'Time of day <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
     if (intent === 'callback' && !o.full) extra = chips(id, 'time', 'Best time to call <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
     if (intent === 'price' && units.length > 1) extra = chips(id, 'unit', 'Which home? <i>Optional</i>', units, 'radio', o.unit);
-    if (intent === 'shortlist') extra = `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS(), o.area)}</div>`;
+    if (intent === 'shortlist') extra = `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS(), o.area)}</div>
+      <details class="lmore"><summary>Already know what you want? <i>Optional</i></summary>
+        ${chips(id, 'home', 'Home', HOMES, 'checkbox')}
+        <label class="sel"><span>Move in by</span><select id="${id}-timeline" name="timeline"><option value="">Choose one</option>${MOVE.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
+        <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+      </details>`;
     if (o.full) extra = chips(id, 'home', 'Looking for <i>Optional</i>', KINDS, 'checkbox')
       + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;

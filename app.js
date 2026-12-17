@@ -117,7 +117,6 @@
     const ah = $('#allHomes'); if (ah) ah.textContent = `See all ${L.length} homes`;
     if (catalog.message) {
       $('#find .box').hidden = true;
-      $('.vf-quick').hidden = true;
       $('#discover').hidden = true;
       $('#catalog-status').innerHTML = `${catalog.message} ${catalog.retry}`;
       $('#catalog-status').hidden = false;
@@ -278,7 +277,6 @@
           <h2 id="p-ask-h">${open ? `See ${esc(l.name)} in person` : 'Not taking enquiries'}</h2>
           <p class="xp-cp">${open ? 'An advisor confirms the time by phone and comes along with you.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
           ${window.BLLead ? window.BLLead.form(open ? 'site_visit' : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
-          ${open ? `<p class="xp-more"><button class="lk" data-lead="price" ${pj}>Get the price sheet</button></p>` : ''}
           ${l.eoi ? `<p class="xp-more">This launch is taking expressions of interest. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>` : ''}
         </div>
       </aside>
@@ -294,7 +292,7 @@
       $$('.cfg-tabs button', v).forEach(b => b.setAttribute('aria-pressed', +b.dataset.u === i));
       $('#cfg').innerHTML = `<div class="planbox">${plan(nm, n, kind)}</div>
         <div class="unitcta"><h3>${esc(nm)}</h3><p>${kind === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} come from the developer's current price sheet. We send it with every extra charge listed.</p>
-        ${open ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}">Get the price for this home</button>` : ''}</div>`;
+        ${open ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}" data-title="${esc(`Price sheet: ${l.name}, ${nm}`)}">Get the price sheet</button>` : ''}</div>`;
     };
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
     drawUnit(0);

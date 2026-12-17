@@ -58,15 +58,6 @@
 }
 @media (prefers-reduced-motion:reduce){.js .xh-pic img.gold{animation:none}.xh-pic img{transition:none}}
 
-/* ---------- What you get ---------- */
-.xtrust{border-bottom:1px solid var(--line);background:var(--white)}
-.xtrust ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr)}
-.xtrust li{padding:clamp(20px,2.6vw,30px) clamp(16px,2vw,28px);display:flex;flex-direction:column;gap:4px}
-.xtrust li:first-child{padding-left:0}
-.xtrust li + li{border-left:1px solid var(--line)}
-.xtrust b{font:400 clamp(1.25rem,1rem + .6vw,1.55rem)/1.15 var(--serif);letter-spacing:-.012em}
-.xtrust span{color:var(--mute);font-size:15px}
-@media (max-width:760px){.xtrust ul{grid-template-columns:1fr}.xtrust li{padding:16px 0}.xtrust li + li{border-left:0;border-top:1px solid var(--line)}}
 
 /* ---------- Section heads ---------- */
 .xhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 40px;flex-wrap:wrap;margin-bottom:clamp(24px,3vw,40px)}

@@ -120,15 +120,8 @@ html.deep #home-view,html.deep footer{display:none}
 .vf .field input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--black);font:400 clamp(1.2rem,1.05rem + .6vw,1.5rem)/1.2 var(--serif);letter-spacing:-.01em}
 .vf .field input::placeholder{color:#6a6a6a}
 .vf .sugg{top:100%;border:1px solid var(--black);z-index:20}
-.vf-quick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px clamp(18px,2.6vw,32px);margin:clamp(24px,3vw,36px) 0 0;font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
-.vf-quick a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--black)}
-.vf-quick a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(.25);transform-origin:left;transition:transform .7s var(--ease-x)}
-.vf-quick a:hover::after{transform:scaleX(1)}
 
 /* ---------- The rest of the homepage: more air, calmer type ---------- */
-.xtrust{border-top:1px solid var(--line)}
-.xtrust li{align-items:center;text-align:center}
-.xtrust li:first-child{padding-left:clamp(16px,2vw,28px)}
 .xm-head{text-align:center}
 .xm-head .h-xl{margin:0 auto;max-width:21ch;font-weight:400;font-size:clamp(2rem,1.1rem + 2.6vw,3.5rem);line-height:1.08}
 .xm .xm-head .eyebrow{margin-bottom:22px}
@@ -155,10 +148,30 @@ main.pt .phero .wrap>:nth-child(n+4){animation-delay:.5s}
   .vh-media img.on,.vh-veil,.js .vh-e,.js .vh-t .ln>span,.js .vh-l,.js .vh-cta,.js .vh-bar,.js.arrive .gnav .in,
   main.pt,main.pt .phero .wrap>*,.vh-scroll::after,.vh.playing .vh-tod button[aria-pressed="true"] i::after{animation:none}
   .vh-scroll::after{transform:none}
-  .gnav,.gnav .logo img,.gnav nav a::after,.vh-cta,.vf-quick a::after{transition:none}
+  .gnav,.gnav .logo img,.gnav nav a::after,.vh-cta{transition:none}
 }
 
 /* Round 4: the three.js layer over the homepage photographs */
 .vh-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s ease-out;pointer-events:none}
 .vh.gl .vh-gl{opacity:1}
 .vh.gl-on .vh-media img{animation:none;transition:none}
+
+/* Phone test, only with ?browse=shortcuts: four shortcuts in place of the card carousel */
+.vf-short{display:none}
+@media (max-width:760px){
+  .bshort #rail,.bshort #discover .arrows{display:none}
+  .bshort .vf-short{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+  .bshort .vf-short a{display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:0 16px;background:var(--white);color:var(--black);font-size:15px;font-weight:500}
+  .bshort .vf-short a::after{content:"\203A";color:var(--gold);font-size:20px}
+  .bshort .vf-short a:focus-visible{outline:2px solid var(--black);outline-offset:-4px}
+}
+
+/* Get a shortlist: optional questions for buyers who already know what they want */
+.lmore{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0 8px}
+.lmore summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;font-weight:500}
+.lmore summary::-webkit-details-marker{display:none}
+.lmore summary i{font-style:normal;font-weight:400;color:var(--mute);font-size:13px;margin-left:8px;margin-right:auto}
+.lmore summary::after{content:"+";font-size:20px;line-height:1}
+.lmore[open] summary::after{content:"\2212"}
+.lmore[open]{padding-bottom:14px}
+.lmore > *:not(summary){margin-top:12px}
