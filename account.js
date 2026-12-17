@@ -284,7 +284,7 @@
       $('#p-ask', v).insertAdjacentHTML('beforebegin', `<section class="sec eoisec" id="p-eoi"><div class="wrap center">
         <p class="eyebrow dk rv">Expression of interest</p>
         <h2 class="h-xl rv d1">Register your <em>interest.</em></h2>
-        <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here. <a class="lk" href="#/eoi">How an EOI works</a></p>
+        <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
         <form class="form eoiform rv d2" novalidate>
           ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
           <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>

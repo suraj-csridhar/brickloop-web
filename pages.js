@@ -34,7 +34,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button><span class="lk">View home</span></div>
+      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.tags.includes('launch') ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -44,7 +44,7 @@
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button><span class="lk">View</span></div>
+    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.tags.includes('launch') ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
@@ -108,6 +108,7 @@
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
     $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
     $('#hshort').hidden = H.list !== 'short';
+    $('#heoi').hidden = !list.some(l => l.tags.includes('launch'));
     $('#hcount').textContent = catalog.count(list);
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
     box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
@@ -129,6 +130,7 @@
         <div class="hview" id="hview" role="group" aria-label="View"><button data-hv="grid" aria-pressed="true">Grid</button><button data-hv="list" aria-pressed="false">List</button></div>
       </div>
       <p class="hcount"><span id="hcount"></span> · Prices are indicative.</p>
+      <p class="eoinote" id="heoi" hidden>Many new launches take expressions of interest (EOIs) before they open to the public. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
     </div></div>
     <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
