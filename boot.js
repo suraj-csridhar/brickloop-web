@@ -6,12 +6,13 @@
   const C = window.BL_CONFIG || {}, BL = window.BL;
   window.BLHooks = window.BLHooks || {};
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
-  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
+  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
   const fromDb = (r, old) => {
     const type = TYPES.includes(r.home_type) ? r.home_type : 'apartment';
     const st = r.construction_status || '';
-    const tags = old ? old.tags : [/launch/i.test(st) ? 'launch' : '', /ready/i.test(st) ? 'ready' : ''].filter(Boolean);
+    const STAGE_TAG = { pre_launch: 'launch', new_launch: 'launch', under_construction: 'uc', ready_to_move: 'ready' };
+    const tags = old ? old.tags : STAGE_TAG[r.sales_stage] ? [STAGE_TAG[r.sales_stage]] : [/launch/i.test(st) ? 'launch' : '', /ready/i.test(st) ? 'ready' : ''].filter(Boolean);
     return {
       ...(old || {}),
       id: r.id, name: r.name, dev: r.developer, loc: r.locality, mm: r.micro_market, type,
@@ -19,7 +20,7 @@
       poss: r.possession || '', tags,
       scene: old ? old.scene : type === 'apartment' ? (tags[0] || 'apartment') : type,
       size: old ? old.size : 'm',
-      sample: r.is_sample, eoi: r.eoi_open, eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
+      sample: r.is_sample, stage: r.sales_stage, eoi: r.eoi_open && ['pre_launch', 'new_launch'].includes(r.sales_stage), eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
       rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [],
     };
   };

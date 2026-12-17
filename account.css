@@ -137,3 +137,12 @@ select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8
 .mbro{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
 .mbro p{margin:0}
 @media (max-width:560px){.mlist li{grid-template-columns:1fr}}
+
+/* Listing editor: EOI option, only before launch */
+.eoiopt{border:1px solid var(--line,#ddd);padding:14px 16px 4px;margin:18px 0 8px;min-width:0}
+.eoiopt legend{padding:0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.eoiopt .consent{margin:0 0 6px}
+.eoiopt input:disabled+span{color:var(--mute)}
+.eoiopt .fine{margin:0 0 10px}
+.eoiopt .lgrid{margin:4px 0 12px}
+.eoiopt input:disabled{opacity:.5}

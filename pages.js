@@ -34,7 +34,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.tags.includes('launch') ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
+      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -44,7 +44,7 @@
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.tags.includes('launch') ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
+    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
@@ -64,7 +64,7 @@
   const SHORT = ['p02', 'p03', 'p04', 'p05'].filter(id => byId(id) && byId(id).sample !== false);
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
-  const stats = [['', 'Any stage'], ['launch', 'New launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
+  const stats = [['', 'Any stage'], ['launch', 'Pre-launch or new launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
   const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
   const sorts = [['featured', 'Featured'], ['plo', 'Price, low to high'], ['phi', 'Price, high to low'], ['poss', 'Earliest possession']];
   const areas = [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])];
@@ -95,7 +95,7 @@
     if (H.band) { const [a, b] = H.band.split('-').map(Number); list = list.filter(l => lakh(l.price) >= a && lakh(l.price) < b); }
     if (H.status === 'launch') list = list.filter(l => l.tags.includes('launch'));
     if (H.status === 'ready') list = list.filter(l => l.tags.includes('ready'));
-    if (H.status === 'uc') list = list.filter(l => /Under construction|New launch/.test(l.status));
+    if (H.status === 'uc') list = list.filter(l => l.tags.includes('uc') || /Under construction|New launch/.test(l.status));
     if (H.sort === 'plo') list.sort((a, b) => lakh(a.price) - lakh(b.price));
     if (H.sort === 'phi') list.sort((a, b) => lakh(b.price) - lakh(a.price));
     if (H.sort === 'poss') list.sort((a, b) => (possKey(a) || 0) - (possKey(b) || 0));
@@ -108,7 +108,7 @@
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
     $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
     $('#hshort').hidden = H.list !== 'short';
-    $('#heoi').hidden = !list.some(l => l.tags.includes('launch'));
+    $('#heoi').hidden = !list.some(l => l.eoi);
     $('#hcount').textContent = catalog.count(list);
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
     box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
@@ -130,7 +130,7 @@
         <div class="hview" id="hview" role="group" aria-label="View"><button data-hv="grid" aria-pressed="true">Grid</button><button data-hv="list" aria-pressed="false">List</button></div>
       </div>
       <p class="hcount"><span id="hcount"></span> · Prices are indicative.</p>
-      <p class="eoinote" id="heoi" hidden>Many new launches take expressions of interest (EOIs) before they open to the public. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
+      <p class="eoinote" id="heoi" hidden>Some pre-launch and new-launch homes here take expressions of interest (EOIs) before they open to the public. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
     </div></div>
     <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));

@@ -613,10 +613,13 @@
   const LF = [
     ['name', 'Project name', 'text', 1], ['developer', 'Developer', 'text', 1], ['locality', 'Locality', 'text', 1],
     ['micro_market', 'Micro-market', 'market', 1], ['home_type', 'Type', 'type', 1], ['configuration', 'Configuration', 'text'],
-    ['price_label', 'Price label', 'text'], ['construction_status', 'Stage', 'text'], ['possession', 'Possession', 'text'],
+    ['price_label', 'Price label', 'text'], ['sales_stage', 'Stage', 'stage', 1], ['construction_status', 'Stage wording on the page', 'text'], ['possession', 'Possession', 'text'],
     ['rera_number', 'K-RERA number', 'text'], ['checked_on', 'Checked on', 'date'], ['sources', 'Sources, one link per line', 'lines'],
-    ['eoi_route', 'EOI type', 'text'],
+    ['eoi_route', 'EOI type, for example Online, non-paid', 'text'],
   ];
+  const STAGES = [['pre_launch', 'Pre-launch'], ['new_launch', 'New launch'], ['under_construction', 'Under construction'], ['ready_to_move', 'Ready to move']];
+  const EOI_STAGES = ['pre_launch', 'new_launch'];
+  const stageName = k => (STAGES.find(x => x[0] === k) || [k, k || ''])[1];
   async function cList(box, editId) {
     const [pj, ch] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
@@ -635,40 +638,60 @@
       return b.join(' ');
     };
     box.innerHTML = `<div class="crow"><p class="mute">Changes reach the public site the next time a page loads.</p><button class="btn" data-new>New listing</button></div>
-      ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + x).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
+      ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
     wireFilter(box, 'fl', 'listings');
     const editor = r => {
       const d = $('#cdetail'), isNew = !r;
-      r = r || { listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sources: [] };
+      r = r || { listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sales_stage: '', sources: [] };
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t, [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
         if (ty === 'type') return sel('lf-' + k, t, [['', 'Choose'], ...Object.entries(single)], val);
+        if (ty === 'stage') return sel('lf-' + k, t + ' *', [['', 'Choose'], ...STAGES], val);
         if (ty === 'lines') return `<label class="inp ta"><span>${t}</span><textarea id="lf-${k}" rows="3">${esc((val || []).join('\n'))}</textarea></label>`;
         return `<label class="inp"><span>${t}${req ? ' *' : ''}</span><input id="lf-${k}" type="${ty === 'date' ? 'date' : 'text'}" value="${esc(val)}"></label>`;
       };
       d.innerHTML = `<form class="cpanel lform" novalidate><h2 class="h-m">${isNew ? 'New listing' : 'Edit ' + esc(r.name)}</h2>
-        <div class="lgrid">${LF.map(inp).join('')}</div>
+        <div class="lgrid">${LF.filter(x => x[0] !== 'eoi_route').map(inp).join('')}</div>
         <div class="checks">
           <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
-          <label class="consent"><input type="checkbox" id="lf-eoi_open" ${r.eoi_open ? 'checked' : ''}><span>Taking EOIs (only while published)</span></label>
           <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
         </div>
+        <fieldset class="eoiopt"><legend>Expressions of interest</legend>
+          <label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
+          <p class="fine dk" id="lf-eoi-hint"></p>
+          <div class="lgrid">${inp(LF.find(x => x[0] === 'eoi_route'))}</div>
+        </fieldset>
         <p class="fine dk">A real listing needs at least one source and a checked-on date before it can be published.</p>
         <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
         <p class="done" role="status" hidden></p></form>`;
       const f = $('form', d), m = $('.done', f);
+      const eoiBox = $('#lf-eoi_open', f), eoiHint = $('#lf-eoi-hint', f), stageSel = $('#lf-sales_stage', f);
+      const syncEoi = () => {
+        const ok = EOI_STAGES.includes(stageSel.value);
+        if (!ok) eoiBox.checked = false;
+        eoiBox.disabled = !ok;
+        $('#lf-eoi_route', f).disabled = !ok;
+        eoiHint.textContent = ok
+          ? 'Shows the EOI button and explainer on Homes and on this property page while the listing is published. It switches off by itself when the stage moves past launch.'
+          : 'EOIs are only for pre-launch and new-launch projects. Set the stage to one of those to turn this on.';
+      };
+      // Keep the page wording in step with the stage unless someone has written their own.
+      const wording = $('#lf-construction_status', f);
+      stageSel.addEventListener('change', () => { if (!wording.value.trim() || STAGES.some(x => x[1] === wording.value.trim())) wording.value = stageName(stageSel.value) || ''; syncEoi(); });
+      syncEoi();
       $('[data-close]', f).addEventListener('click', () => { d.innerHTML = ''; });
       f.addEventListener('submit', async e => {
         e.preventDefault();
         const row = {};
         LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
+        if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
@@ -685,14 +708,15 @@
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const proposer = r => {
-      const d = $('#cdetail'), keys = [['price_label', 'Price label'], ['construction_status', 'Stage'], ['possession', 'Possession'], ['availability', 'Availability'], ['checked_on', 'Checked on']];
+      const d = $('#cdetail'), keys = [['price_label', 'Price label'], ['construction_status', 'Stage wording on the page'], ['possession', 'Possession'], ['availability', 'Availability'], ['checked_on', 'Checked on']];
       d.innerHTML = `<form class="cpanel" novalidate><h2 class="h-m">Propose a change to ${esc(r.name)}</h2><p class="mute">An approver or admin applies it.</p>
-        <div class="lgrid">${keys.map(([k, t]) => `<label class="inp"><span>${t}</span><input id="pc-${k}" type="${k === 'checked_on' ? 'date' : 'text'}" placeholder="${esc(r[k] || '')}"></label>`).join('')}</div>
+        <div class="lgrid">${sel('pc-sales_stage', 'Stage', [['', 'No change (' + stageName(r.sales_stage) + ')'], ...STAGES.filter(x => x[0] !== r.sales_stage)], '')}${keys.map(([k, t]) => `<label class="inp"><span>${t}</span><input id="pc-${k}" type="${k === 'checked_on' ? 'date' : 'text'}" placeholder="${esc(r[k] || '')}"></label>`).join('')}</div>
+        ${r.eoi_open ? '<p class="fine dk">Moving the stage past launch switches EOIs off for this listing once approved.</p>' : ''}
         <label class="inp"><span>Why</span><input id="pc-reason"></label>
         <button class="btn" type="submit">Send for approval</button> <p class="done" role="status" hidden></p></form>`;
       $('form', d).addEventListener('submit', async e => {
         e.preventDefault();
-        const proposed = {}; keys.forEach(([k]) => { const x = $('#pc-' + k, d).value.trim(); if (x) proposed[k] = x; });
+        const proposed = {}; [['sales_stage'], ...keys].forEach(([k]) => { const x = $('#pc-' + k, d).value.trim(); if (x) proposed[k] = x; });
         const m = $('.done', d); m.hidden = false;
         if (!Object.keys(proposed).length) { m.textContent = 'Change at least one field.'; return; }
         const { error } = await sb.from('project_changes').insert({ project_id: r.id, proposed, reason: $('#pc-reason', d).value.trim() || null });
