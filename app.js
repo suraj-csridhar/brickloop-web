@@ -377,12 +377,31 @@
     const to = t.closest('[data-to]');
     if (to) { e.preventDefault(); const el = document.getElementById(to.dataset.to); el && el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
     const r = t.closest('[data-rail]');
-    if (r) { const rail = $('#rail'); rail.scrollBy({ left: +r.dataset.rail * rail.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); }
+    if (r) moveRail(Number(r.dataset.rail));
   });
-  $('#rail').addEventListener('scroll', () => {
-    const rail = $('#rail'), [p, n] = $$('[data-rail]');
-    p.disabled = rail.scrollLeft < 4; n.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;
-  }, { passive: true });
+  const rail = $('#rail'), [previous, next] = $$('[data-rail]');
+  function syncRail() {
+    previous.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 1;
+  }
+  function moveRail(direction) {
+    const [first, second] = rail.children;
+    if (!second) return;
+    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    rail.scrollBy({ left: direction * stride, behavior: reduce ? 'instant' : 'smooth' });
+  }
+  rail.addEventListener('scroll', syncRail, { passive: true });
+  new ResizeObserver(syncRail).observe(rail);
+  rail.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    if (event.target === rail) return moveRail(direction);
+    const link = event.target.closest('.tile');
+    const target = direction > 0 ? link.nextElementSibling : link.previousElementSibling;
+    if (target) target.focus();
+  });
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
@@ -391,6 +410,6 @@
   renderHome();
   if (!catalog.message) setupSearch();
   observe(document);
-  $('[data-rail="-1"]').disabled = true;
+  syncRail();
   route();
 })();
