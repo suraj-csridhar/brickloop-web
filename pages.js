@@ -70,7 +70,7 @@
   const areas = [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])];
   const homeFilters = [
     ['type', 'type', types], ['mm', 'area', areas], ['band', 'budget', bands], ['status', 'stage', stats],
-    ['sort', 'sort', sorts], ['view', 'view', [['grid'], ['list']]], ['list', 'list', [['all'], ['short']]],
+    ['sort', 'sort', sorts], ['view', 'view', [['list'], ['grid']]], ['list', 'list', [['all'], ['short']]],
   ];
   const homeSelects = { hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' };
   function readHomeFilters(query) {
