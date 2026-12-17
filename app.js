@@ -279,6 +279,7 @@
           <p class="xp-cp">${open ? 'An advisor confirms the time by phone and comes along with you.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
           ${window.BLLead ? window.BLLead.form(open ? 'site_visit' : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
           ${open ? `<p class="xp-more"><button class="lk" data-lead="price" ${pj}>Get the price sheet</button></p>` : ''}
+          ${l.eoi ? `<p class="xp-more">This launch is taking expressions of interest. <a class="lk" href="#/eoi">How an EOI works</a></p>` : ''}
         </div>
       </aside>
     </div>

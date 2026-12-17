@@ -65,8 +65,9 @@
   const whenT = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   const STATUS = {
     received: 'Received', in_review: 'Being reviewed', needs_info: 'We need a detail from you', matched: 'Options shared',
-    closed: 'Closed', withdrawn: 'Withdrawn', registered: 'Registered', sent_to_developer: 'Sent to the developer',
+    closed: 'Closed', withdrawn: 'Withdrawn', registered: 'Interest received', sent_to_developer: 'Registered with the developer',
     receipt_confirmed: 'Developer confirmed receipt', draft: 'Draft', published: 'Published', delisted: 'Delisted',
+    verified: 'Verification done', readiness_call_done: 'Launch plan agreed', launch_day: 'Launch day', not_interested: 'Closed: not interested',
   };
   const CHANNELS = [['phone', 'Phone call'], ['whatsapp', 'WhatsApp'], ['email', 'Email']];
   const CONSENT = {
@@ -283,7 +284,7 @@
       $('#p-ask', v).insertAdjacentHTML('beforebegin', `<section class="sec eoisec" id="p-eoi"><div class="wrap center">
         <p class="eyebrow dk rv">Expression of interest</p>
         <h2 class="h-xl rv d1">Register your <em>interest.</em></h2>
-        <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here.</p>
+        <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here. <a class="lk" href="#/eoi">How an EOI works</a></p>
         <form class="form eoiform rv d2" novalidate>
           ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
           <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>
@@ -530,7 +531,7 @@
       const r = rows.find(x => x.id === id); if (!r) return;
       const isEoi = r.item === 'eoi';
       const { data: evs } = await sb.from('enquiry_events').select('*').eq(isEoi ? 'eoi_id' : 'brief_id', id).order('at');
-      const statuses = isEoi ? ['registered', 'sent_to_developer', 'receipt_confirmed', 'closed', 'withdrawn'] : ['received', 'in_review', 'needs_info', 'matched', 'closed'];
+      const statuses = isEoi ? ['registered', 'sent_to_developer', 'verified', 'receipt_confirmed', 'readiness_call_done', 'launch_day', 'closed', 'not_interested', 'withdrawn'] : ['received', 'in_review', 'needs_info', 'matched', 'closed'];
       const d = $('#cdetail');
       d.innerHTML = `<div class="cpanel"><h2 class="h-m">${esc(r.ref)} · ${esc(isEoi ? 'EOI' : KIND_NAME(r.kind, r.payload))}</h2>
         <dl class="kv">${[['Client', r.full_name], ['Mobile', r.phone], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
