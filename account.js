@@ -76,7 +76,7 @@
     share_with_developer: 'Brickloop may share the details needed to submit my EOI with the developer named on the project.',
     updates: 'Brickloop may send me occasional updates on homes and neighbourhoods.',
   };
-  const consentRow = (purpose, granted, wording = CONSENT[purpose]) => ({ purpose, granted, wording, wording_version: '2026-12-16-v1' });
+  const consentRow = (purpose, granted, wording = CONSENT[purpose]) => ({ purpose, granted, wording, wording_version: C.consentVersion });
 
   /* ================= Requests: one form per kind of client or partner ================= */
   const budgets = [['Under ₹1 Cr', 'Under ₹1 Cr'], ['₹1 to 2 Cr', '₹1 to 2 Cr'], ['₹2 to 4 Cr', '₹2 to 4 Cr'], ['Above ₹4 Cr', 'Above ₹4 Cr']];

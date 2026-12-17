@@ -59,8 +59,10 @@
 
   /* ================= Homes ================= */
   const H = {};
-  // Brickloop's shortlist: four sample homes picked for a closer look. It lives here only, as a view of the Homes page.
-  const SHORT = ['p02', 'p03', 'p04', 'p05'].filter(id => byId(id));
+  // Brickloop's shortlist, a view of the Homes page. Only the sample shortlist exists so far, so the switch
+  // appears only while those sample homes are listed; with real listings it stays hidden instead of showing 0.
+  const SHORT = ['p02', 'p03', 'p04', 'p05'].filter(id => byId(id) && byId(id).sample !== false);
+  const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
   const stats = [['', 'Any stage'], ['launch', 'New launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
   const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
@@ -77,6 +79,7 @@
       const value = params.get(name);
       H[key] = options.some(([option]) => option === value) ? value : options[0][0];
     });
+    if (!SHORT.length) H.list = 'all';
   }
   function updateHomeFilters(change) {
     Object.assign(H, change);
@@ -115,8 +118,8 @@
     readHomeFilters(query);
     v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
     <div class="hbar"><div class="wrap">
-      <div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>
-      <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> Four we would see first.</p>
+      ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
+      <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> ${NUM[SHORT.length] || SHORT.length} we would see first.</p>
       <div class="filters" id="htype" role="group" aria-label="Type">${types.map(([k, t]) => `<button data-ht="${k}" aria-pressed="${k === H.type}">${t}</button>`).join('')}</div>
       <div class="hsel">
         ${sel('hmm', 'Area', areas, H.mm)}
@@ -425,11 +428,12 @@
     v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
     <section class="sec"><div class="wrap narrow privacy-copy">
       <h2>What we collect</h2><p>When you contact Brickloop, we collect your name, mobile number, the details you submit, and your contact choices. If you use an account, we also collect your email address.</p>
-      <h2>How we respond</h2><p>Brickloop’s authorised team and CRM team use your details to handle your request. We call only when you opt in. Ordinary enquiries go to Brickloop for follow-up.</p>
-      <h2>Expressions of interest</h2><p>For an EOI you choose to submit, we share the information needed to file it with the developer named on that project. We send a WhatsApp reminder before the EOI date. If you do not reply and you opted in to calls, an authorised Brickloop team member may call once to confirm your interest.</p>
+      <h2>How we respond</h2><p>Brickloop’s authorised team uses your details to handle your request. Your request is stored in Brickloop’s database and may be copied to Brickloop’s customer records so the team can follow up. We contact you the way you choose, on WhatsApp or by phone. We call only when you ask for a call or tick the box that allows calls.</p>
+      <h2>Expressions of interest</h2><p>For an EOI you choose to submit, we share the information needed to file it with the developer named on that project. We share it only after you agree on the EOI form.</p>
       <p>For offline or paid EOIs, a Brickloop EOI Coordinator can guide you through the developer’s payment portal or arrange an in-person handover of the official application. Brickloop does not collect EOI payment, KYC documents, or cheque images through this website.</p>
-      <h2>How long we keep your information</h2><p>Brickloop’s retention policy for enquiry and EOI data is six months from collection, except where records must be retained by law. The developer is responsible for its copies after receiving an EOI.</p>
+      <h2>How long we keep your information</h2><p>We keep your request while we handle it, and afterwards for as long as Brickloop needs it for its records or the law requires. You can ask us to delete it at any time. The developer is responsible for its copies after receiving an EOI.</p>
       <h2>Contact us about your data</h2><p>To ask about your data, request a correction or deletion, or withdraw permission for future contact, email <a class="lk" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a>.</p>
+      ${draft('Privacy wording for Brickloop to approve before launch.')}
     </div></section>`;
     return 'Privacy notice';
   }

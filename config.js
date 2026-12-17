@@ -3,5 +3,6 @@
 window.BL_CONFIG = {
   url: 'https://ddgjrgcjdhcnwpkpmsrf.supabase.co',
   key: 'sb_publishable_UddyWrE_C6XGgHKXPYL4jw_XukaX1mk',
-  consentVersion: 'draft-1',
+  // One place for the consent wording version: the forms, the account consents and the database records all use it.
+  consentVersion: '2026-12-16-v1',
 };

@@ -10,7 +10,7 @@
 
   const TEL = '+916362880197', TEL_TXT = '+91 63628 80197';
   const wa = t => 'https://wa.me/916362880197?text=' + encodeURIComponent(t || 'Hi Brickloop, I am looking for a home in Bengaluru.');
-  const CONSENT_VERSION = '2026-12-16-v1';
+  const consentVersion = () => (window.BL_CONFIG && window.BL_CONFIG.consentVersion) || 'draft-1';
   const PHONE_CONSENT = 'I agree that Brickloop may call me about this request.';
   const WHATSAPP_CONSENT = 'I agree that Brickloop may message me on WhatsApp about this request.';
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
@@ -83,8 +83,9 @@
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
-      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${callback ? PHONE_CONSENT : WHATSAPP_CONSENT}</span></label>
-      ${callback ? '' : `<label class="consent"><input type="checkbox" name="allow_call"><span>${PHONE_CONSENT} (optional)</span></label>`}
+      ${callback ? '' : `<fieldset class="chips reach"><legend>How should we reach you?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
+      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span data-consent-text>${callback ? PHONE_CONSENT : WHATSAPP_CONSENT}</span></label>
+      ${callback ? '' : `<label class="consent" data-allow-call><input type="checkbox" name="allow_call"><span>${PHONE_CONSENT} (optional)</span></label>`}
       <p class="err" id="${id}-consent-e"></p>
       <button class="btn" type="submit" id="${id}-b">${esc(o.button || I.b)}</button>
       <p class="done" role="status"></p>
@@ -118,6 +119,16 @@
     } finally { clearTimeout(t); }
   }
 
+  // The way to reach someone: a call back is always a call; other forms let the person pick WhatsApp or a call.
+  const reachOf = fm => fm.dataset.intent === 'callback' ? 'phone' : (($('input[name="reach"]:checked', fm) || {}).value === 'phone' ? 'phone' : 'whatsapp');
+  document.addEventListener('change', e => {
+    const fm = e.target.name === 'reach' && e.target.closest('form.lead'); if (!fm) return;
+    const phone = reachOf(fm) === 'phone';
+    $('[data-consent-text]', fm).textContent = phone ? PHONE_CONSENT : WHATSAPP_CONSENT;
+    const extra = $('[data-allow-call]', fm);
+    if (extra) { extra.hidden = phone; if (phone) extra.querySelector('input').checked = false; }
+  });
+
   function mark(fm, name, text) {
     const el = fm.elements[name], err = $(`#${fm.dataset.fid}-${name}-e`, fm);
     el.setAttribute('aria-invalid', text ? 'true' : 'false');
@@ -138,10 +149,10 @@
     st.textContent = '';
     const val = k => (f[k] && f[k].value || '').trim();
     const picked = k => $$(`input[name="${k}"]:checked`, fm).map(x => x.value);
-    const callback = d.intent === 'callback', allowCall = callback || f.allow_call?.checked === true;
-    const consent = [callback ? PHONE_CONSENT : WHATSAPP_CONSENT];
-    if (!callback && allowCall) consent.push(PHONE_CONSENT);
-    const details = { contact_channel: callback ? 'phone' : 'whatsapp', call_opt_in: allowCall, consent_version: CONSENT_VERSION };
+    const channel = reachOf(fm), allowCall = channel === 'phone' || f.allow_call?.checked === true;
+    const consent = [channel === 'phone' ? PHONE_CONSENT : WHATSAPP_CONSENT];
+    if (channel !== 'phone' && allowCall) consent.push(PHONE_CONSENT);
+    const details = { contact_channel: channel, call_opt_in: allowCall, consent_version: consentVersion() };
     if (picked('visit_day')[0]) details.visit_day = picked('visit_day')[0];
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
@@ -174,7 +185,7 @@
     const box = document.createElement('div');
     box.className = 'lok';
     box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
-      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${fm.dataset.intent === 'callback' ? 'call' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
+      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${reachOf(fm) === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
       <p class="lalt"><a class="lk" href="${esc(wa(`Hi Brickloop, my reference is ${ref}.${l ? ' It is about ' + l.name + '.' : ''}`))}" target="_blank" rel="noopener">Message us on WhatsApp</a> <a class="lk" href="tel:${TEL}">Call ${TEL_TXT}</a></p>`;
     fm.replaceWith(box);
     // Other forms on the page start with the name and number filled in; the consent box is ticked each time

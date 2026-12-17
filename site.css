@@ -239,6 +239,7 @@ section{position:relative}
 .inp span{font-size:12px;color:var(--mute)}
 .inp input{border:0;outline:0;background:none;font-size:18px;padding:2px 0}
 .consent{display:flex;gap:12px;margin:18px 0 22px;font-size:14px;color:var(--mute);align-items:flex-start}
+.consent[hidden]{display:none}
 .consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--black);flex:0 0 20px}
 .ph{background:var(--pend-bg);color:var(--pend);padding:0 4px}
 .form .btn{width:100%}
