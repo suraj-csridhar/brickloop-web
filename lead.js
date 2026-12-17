@@ -12,7 +12,9 @@
   const wa = t => 'https://wa.me/916362880197?text=' + encodeURIComponent(t || 'Hi Brickloop, I am looking for a home in Bengaluru.');
   const consentVersion = () => (window.BL_CONFIG && window.BL_CONFIG.consentVersion) || 'draft-1';
   // One consent line covers both ways of reaching someone. The WhatsApp or call choice only says which comes first.
-  const CONSENT = 'I agree that Brickloop may contact me about this request on WhatsApp or by phone. We never send spam.';
+  // The no-spam reassurance sits under the box as a note, because it is a promise from Brickloop, not something to agree to.
+  const CONSENT = 'I agree that Brickloop may contact me about this request on WhatsApp or by phone.';
+  const NO_SPAM = 'No spam. We contact you only about this request.';
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
   const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
@@ -84,7 +86,8 @@
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
       ${callback ? '' : `<fieldset class="chips reach"><legend>How should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
-      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-e"><span>${CONSENT}</span></label>
+      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-n ${id}-consent-e"><span>${CONSENT}</span></label>
+      <p class="hint nospam" id="${id}-consent-n">${NO_SPAM}</p>
       <p class="err" id="${id}-consent-e"></p>
       <button class="btn" type="submit" id="${id}-b">${esc(o.button || I.b)}</button>
       <p class="done" role="status"></p>

@@ -250,7 +250,7 @@
           <p class="eyebrow">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">Our analysis, once the review is done</h2>
           <p class="xp-note">Six checks, each published with its label. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-          <p class="scale-cap">No analysis yet. Once the review is done we send it to you, and the decision stays yours.</p>
+          <p class="scale-cap">Our analysis is shared once the review is complete. The decision is always yours.</p>
           <div class="ev">${[
             ['Title and land records', 'Ownership chain and encumbrances'],
             ['Approvals and K-RERA registration', 'Plan sanction, registration and filed dates'],

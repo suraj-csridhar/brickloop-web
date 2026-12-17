@@ -478,6 +478,8 @@ html.lbopen{overflow:hidden}
 .form.lead .sel select{min-height:48px;width:100%}
 .form.lead .consent{margin:18px 0 4px}
 .form.lead .consent + .err{margin:0 0 8px 32px}
+.form.lead .consent + .nospam{margin:0 0 6px 32px}
+.form.lead .nospam + .err{margin:0 0 8px 32px}
 .form.lead .btn{margin-top:14px}
 .form.lead .done{margin-top:12px}
 .done:empty{display:none}
