@@ -57,7 +57,7 @@
   const art = id => `<svg class="lp-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${ART[id]}</svg>`;
 
   /* ---------- Shared pieces ---------- */
-  const steps = n => `<ol class="lp-prog" aria-label="Step ${n} of 3">${[1, 2, 3].map(i => `<li class="${i < n ? 'done' : i === n ? 'on' : ''}"><span class="lp-vh">Step ${i}${i < n ? ', done' : i === n ? ', current' : ''}</span></li>`).join('')}</ol><span class="lp-count" aria-hidden="true">${n} of 3</span>`;
+  const steps = n => `<ol class="lp-prog" aria-label="Step ${n} of 3">${[1, 2, 3].map(i => `<li class="${i < n ? 'lp-done' : i === n ? 'lp-on' : ''}"><span class="lp-vh">Step ${i}${i < n ? ', done' : i === n ? ', current' : ''}</span></li>`).join('')}</ol><span class="lp-count" aria-hidden="true">${n} of 3</span>`;
   const top = (n, back) => `<div class="lp-top"><div class="lp-tl"><p class="eyebrow dk">Life Profile</p>${n ? steps(n) : ''}</div>
     ${back ? '<button type="button" class="lp-back" data-lp="back"><span aria-hidden="true">←</span> Back</button>' : ''}</div>`;
   const pressed = on => `aria-pressed="${on ? 'true' : 'false'}"`;
@@ -73,7 +73,7 @@
       <div class="lp-pri" role="group" aria-labelledby="lp-h" aria-describedby="lp-order">
         ${K.PRIORITIES.map(p => {
           const n = S.priorities.indexOf(p.id) + 1;
-          return `<button type="button" class="lp-tile" data-pri="${p.id}" ${pressed(n)}>${art(p.id)}<span class="lp-tn">${esc(p.label)}</span><span class="lp-badge" aria-hidden="true">${n || ''}</span>${n ? `<span class="lp-vh">, ${n === 1 ? 'first' : 'second'} choice</span>` : ''}</button>`;
+          return `<button type="button" class="lp-tile" data-pri="${p.id}" ${pressed(n)}>${art(p.id)}<span class="lp-tn">${esc(p.label)}</span><span class="lp-badge" aria-hidden="true">${n || ''}</span>${n ? `<span class="lp-vh"> (${n === 1 ? 'first' : 'second'} choice)</span>` : ''}</button>`;
         }).join('')}
       </div>
       ${order}

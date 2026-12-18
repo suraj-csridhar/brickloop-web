@@ -14,8 +14,8 @@
 .lp-tl .eyebrow { margin: 0; }
 .lp-prog { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .lp-prog li { width: 28px; height: 2px; background: var(--line); }
-.lp-prog li.done { background: var(--black); }
-.lp-prog li.on { background: var(--spot); }
+.lp-prog li.lp-done { background: var(--black); }
+.lp-prog li.lp-on { background: var(--spot); }
 .lp-count { font: 500 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
 .lp-back { background: none; border: 0; padding: 10px 0; min-height: 44px; font: 500 14px/1 var(--sans); color: var(--black); cursor: pointer; }
 .lp-back:hover { color: var(--spot); }
