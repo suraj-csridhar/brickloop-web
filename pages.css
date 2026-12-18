@@ -53,6 +53,9 @@
 
 /* Homes */
 .hbar{position:sticky;top:64px;z-index:20;background:var(--white);border-bottom:1px solid var(--line)}
+.home-search{padding-top:12px;max-width:560px}
+.home-search input{width:100%;min-height:44px;border:1px solid var(--line);padding:10px 12px;background:var(--white);color:var(--black);font:16px var(--sans)}
+.home-search input:focus{outline:2px solid var(--black);outline-offset:1px}
 .hbar .filters{margin:0;border-bottom:0}
 .hsel{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding:14px 0 4px}
 .sel{display:flex;flex-direction:column;gap:4px;min-width:150px;flex:1 1 150px}
