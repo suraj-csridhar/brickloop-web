@@ -147,6 +147,7 @@
         if (price == null) reasons.push('Price not listed yet');
         else if (price > b.hi * (p.firm ? 1 : 1 + STRETCH)) continue;
         else if (price > b.hi) { above = true; reasons.push(`Starts at ${l.price}, a little above your range`); }
+        else if (price < b.lo) reasons.push(`Starts at ${l.price}, under your budget`);
         else reasons.push(`Starts at ${l.price}, within your range`);
       } else if (b && b.id === '5+') {
         if (price != null && price < b.lo) continue;
