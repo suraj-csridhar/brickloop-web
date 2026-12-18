@@ -124,7 +124,8 @@
       const r = await fetch(`${C.url}/rest/v1/rpc/submit_lead`, { method: 'POST', headers: h, body: JSON.stringify(a), signal: ctl.signal });
       const j = await r.json().catch(() => null);
       if (!r.ok) throw new Error((j && (j.message || j.hint)) || 'status ' + r.status);
-      return j;
+      if (typeof j !== 'string' || !j.trim()) throw new Error('Missing enquiry reference');
+      return j.trim();
     } finally { clearTimeout(t); }
   }
 
