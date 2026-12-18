@@ -79,12 +79,14 @@
       const value = params.get(name);
       H[key] = options.some(([option]) => option === value) ? value : options[0][0];
     });
+    H.q = (params.get('q') || '').slice(0, 100);
     if (!SHORT.length) H.list = 'all';
   }
   function updateHomeFilters(change) {
     Object.assign(H, change);
     const params = new URLSearchParams();
     homeFilters.forEach(([key, name, options]) => { if (H[key] !== options[0][0]) params.set(name, H[key]); });
+    if (H.q.trim()) params.set('q', H.q.trim());
     const query = params.toString();
     history.replaceState(history.state, '', '#/homes' + (query ? '?' + query : ''));
     drawHomes();
@@ -92,6 +94,11 @@
   const sel = (id, label, opts, v) => `<label class="sel"><span>${label}</span><select id="${id}">${opts.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   function homesList() {
     let list = L.filter(l => (H.list === 'all' || SHORT.includes(l.id)) && (H.type === 'all' || l.type === H.type) && (!H.mm || l.mm === H.mm));
+    const terms = H.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length) list = list.filter(l => {
+      const text = [l.name, l.dev, l.loc, l.mm, l.rera].join(' ').toLowerCase();
+      return terms.every(term => text.includes(term));
+    });
     if (H.band) { const [a, b] = H.band.split('-').map(Number); list = list.filter(l => lakh(l.price) >= a && lakh(l.price) < b); }
     if (H.status === 'launch') list = list.filter(l => l.tags.includes('launch'));
     if (H.status === 'ready') list = list.filter(l => l.tags.includes('ready'));
@@ -107,6 +114,7 @@
     $$('#htype button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ht === H.type));
     $$('#hview button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === H.view));
     $$('#hlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hl === H.list));
+    if ($('#hq').value !== H.q) $('#hq').value = H.q;
     $('#hshort').hidden = H.list !== 'short';
     $('#heoi').hidden = !list.some(l => l.eoi);
     $('#hcount').textContent = catalog.count(list);
@@ -121,6 +129,7 @@
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> ${NUM[SHORT.length] || SHORT.length} we would see first.</p>
+      <label class="sel home-search"><span>Search homes</span><input type="search" id="hq" maxlength="100" aria-controls="hres" placeholder="Project, locality, developer or RERA number"></label>
       <div class="filters" id="htype" role="group" aria-label="Type">${types.map(([k, t]) => `<button data-ht="${k}" aria-pressed="${k === H.type}">${t}</button>`).join('')}</div>
       <div class="hsel">
         ${sel('hmm', 'Area', areas, H.mm)}
@@ -129,10 +138,11 @@
         ${sel('hsort', 'Sort', sorts, H.sort)}
         <div class="hview" id="hview" role="group" aria-label="View"><button data-hv="grid" aria-pressed="true">Grid</button><button data-hv="list" aria-pressed="false">List</button></div>
       </div>
-      <p class="hcount"><span id="hcount"></span> · Prices are indicative.</p>
+      <p class="hcount"><span id="hcount" role="status"></span> · Prices are indicative.</p>
       <p class="eoinote" id="heoi" hidden>Some pre-launch and new-launch homes here take expressions of interest (EOIs) before they open to the public. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
     </div></div>
     <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
+    $('#hq').addEventListener('input', e => updateHomeFilters({ q: e.target.value }));
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
     return 'All homes';
@@ -414,7 +424,7 @@
     const ht = t.closest('[data-ht]'); if (ht) updateHomeFilters({ type: ht.dataset.ht });
     const hv = t.closest('[data-hv]'); if (hv) updateHomeFilters({ view: hv.dataset.hv });
     const hl = t.closest('[data-hl]'); if (hl) updateHomeFilters({ list: hl.dataset.hl });
-    if (t.closest('[data-hreset]')) updateHomeFilters({ type: 'all', mm: '', band: '', status: '', list: 'all' });
+    if (t.closest('[data-hreset]')) updateHomeFilters({ q: '', type: 'all', mm: '', band: '', status: '', list: 'all' });
   });
   addEventListener('hashchange', tray);
 
