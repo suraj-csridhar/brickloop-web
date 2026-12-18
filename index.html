@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="v5.css?v=20261217ink2">
 <link rel="stylesheet" href="assess.css?v=20261217ink2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
-<link rel="stylesheet" href="ink.css?v=4">
+<link rel="stylesheet" href="ink.css?v=5">
 
 </head>
 <body>
@@ -47,37 +47,26 @@
       <p class="intro">It changes when you wake up. How much time you spend on the road. Where your children grow up. And how much of the day you get to call your own.</p>
       <p class="hx-close">Let's find a home that changes things for the better.</p>
       <div class="actions">
-        <a class="hx-go" href="#find" data-to="find">Find your home <span class="hx-ar" aria-hidden="true">→</span></a>
+        <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
         <p class="hx-alt"><span class="hx-ctx">Already shortlisted a home?</span> <a href="#/brief/second_opinion" data-lead="second_opinion">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
       </div>
     </div>
     <figure class="city"><img src="bengaluru.webp?v=landmarks" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
   </section>
-  <section class="vf" id="find" aria-labelledby="vf-h">
-    <div class="wrap">
-      <p class="eyebrow dk rv">Find your home</p>
-      <h2 class="vf-t rv d1" id="vf-h">Where would you like <em>to live?</em></h2>
-      <div class="box rv d2">
-        <label class="sr" for="q">Search homes</label>
-        <div class="field">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.6"/></svg>
-          <input id="q" type="search" autocomplete="off" placeholder="A project, developer or area" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
-        </div>
-        <div class="sugg" id="sugg" role="listbox" hidden></div>
-      </div>
-      <p id="catalog-status" class="empty" hidden></p>
-    </div>
-  </section>
-
-
-  <!-- 03 Browse by kind of home -->
-  <section class="sec xb" id="discover">
+  <!-- 02 The Brickloop selection: curated discovery by kind of home -->
+  <section class="sec xb" id="discover" aria-labelledby="sel-h">
     <div class="wrap">
       <div class="xhead">
-        <div><p class="eyebrow dk rv">Browse</p><h2 class="h-l rv d1">Homes by type and stage</h2></div>
-        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">See all homes</a><div class="arrows"><button aria-controls="rail" data-rail="-1" aria-label="Previous kinds of home">←</button><button aria-controls="rail" data-rail="1" aria-label="Next kinds of home">→</button></div></div>
+        <div class="sel-intro">
+          <p class="eyebrow dk rv">The Brickloop selection</p>
+          <h2 class="h-l sel-h rv d1" id="sel-h" tabindex="-1"><span class="ln">A few homes.</span> <span class="ln">A few different <em>ways to live</em>.</span></h2>
+          <p class="sel-copy rv d2">Some homes give you a little more space. Others give you a little more time. And a few change what an ordinary day feels like.</p>
+          <p class="sel-close rv d2">Explore our handpicked selection of homes across Bengaluru.</p>
+        </div>
+        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">View the full selection <span class="sel-ar" aria-hidden="true">↗</span></a><div class="arrows"><button aria-controls="rail" data-rail="-1" aria-label="Previous kinds of home">←</button><button aria-controls="rail" data-rail="1" aria-label="Next kinds of home">→</button></div></div>
       </div>
       <div class="rail" id="rail" tabindex="0" role="region" aria-label="Kinds of home"></div>
+      <div class="sel-state" id="catalog-status" role="status" hidden></div>
       <nav class="vf-short" aria-label="Browse homes"><a href="#/homes?stage=ready">Ready to move</a><a href="#/homes?stage=launch">New launches</a><a href="#/homes?type=villa">Villas</a><a href="#/homes?type=plot">Plots</a></nav>
     </div>
   </section>
@@ -144,8 +133,8 @@
 </footer>
 
 <script src="config.js?v=20261217ink2"></script>
-<script src="data.js?v=20261217ink2"></script>
+<script src="data.js?v=20261218bl2"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261217ink2"></script>
+<script src="boot.js?v=20261218bl2"></script>
 </body>
 </html>

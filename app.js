@@ -108,10 +108,20 @@
   const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
   function renderHome() {
 
-    $('#rail').innerHTML = catalog.message ? '' : BL.categories.map((c, ci) => {
-      const homes = L.filter(l => match(l, c.id));
-      return `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
-    }).join('');
+    // The Brickloop selection: only kinds of home with at least one published home, and no counts (BL-002)
+    const kinds = catalog.message ? [] : BL.categories.filter(c => L.some(l => match(l, c.id)));
+    $('#rail').innerHTML = kinds.map((c, ci) =>
+      `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p></div></a>`
+    ).join('');
+    if (!kinds.length) {
+      // A load failure keeps its own message and Retry; a catalogue with nothing to show gets the editorial note.
+      const st = $('#catalog-status');
+      st.innerHTML = BL.source === 'unavailable'
+        ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>`
+        : `<h3 class="sel-eh">We're preparing our next selection.</h3><p>In the meantime, tell us a little about the home you have in mind.</p><a class="sel-ec" href="#/contact">Speak to an advisor <span aria-hidden="true">↗</span></a>`;
+      st.hidden = false;
+      $('#discover').classList.add('sel-none');
+    }
 
     const steps = [
       ['Who is building it?', 'Their delivery record, past projects and how they handled delays.', 'Developer', [61, 25]],
@@ -120,13 +130,6 @@
       ['Will the neighbourhood hold up?', 'Water, roads, flooding, schools and the commute, checked at the address.', 'Neighbourhood', [20, 70]],
     ];
     $('#steps').innerHTML = steps.map((s, i) => `<li class="rv${i ? ' d' + i : ''}"><span class="n">0${i + 1}</span><span class="k">${s[2]}</span><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
-    const ah = $('#allHomes'); if (ah) ah.textContent = `See all ${L.length} homes`;
-    if (catalog.message) {
-      $('#find .box').hidden = true;
-      $('#discover').hidden = true;
-      $('#catalog-status').innerHTML = `${catalog.message} ${catalog.retry}`;
-      $('#catalog-status').hidden = false;
-    }
 
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
@@ -134,40 +137,6 @@
     $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('');
     $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
-
-  /* ---------- Search with grouped suggestions ---------- */
-  function setupSearch() {
-    const q = $('#q'), box = $('#sugg');
-    let items = [], act = -1;
-    const index = [
-      ...L.map(l => ({ g: 'Projects', t: l.name, s: l.loc, go: () => (location.hash = 'home/' + l.id) })),
-      ...[...new Set(L.map(l => l.dev))].map(d => ({ g: 'Developers', t: d, s: catalog.count(L.filter(l => l.dev === d)), go: () => (location.hash = 'home/' + L.find(l => l.dev === d).id) })),
-      ...[...new Set(L.map(l => l.loc))].map(c => ({ g: 'Locations', t: c, s: L.find(l => l.loc === c).mm, go: () => (location.hash = 'home/' + L.find(l => l.loc === c).id) })),
-      ...BL.markets.map(m => ({ g: 'Micro-markets', t: m, s: catalog.count(L.filter(l => l.mm === m)), go: () => showMarket(m) })),
-    ];
-    const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); act = -1; };
-    const draw = () => {
-      const v = q.value.trim().toLowerCase();
-      if (!v) return close();
-      items = index.filter(i => i.t.toLowerCase().includes(v) || i.s.toLowerCase().includes(v)).slice(0, 12);
-      const groups = [...new Set(items.map(i => i.g))];
-      // Options stay in group order, so the arrow keys move down the list as it is shown
-      items = groups.flatMap(g => items.filter(i => i.g === g));
-      box.innerHTML = items.length ? groups.map((g, gi) => `<div role="group" aria-labelledby="sg${gi}"><h4 id="sg${gi}" role="presentation">${g}</h4>` + items.map((i, k) => i.g === g ? `<div role="option" id="so${k}" data-k="${k}" aria-selected="${k === act}" class="${k === act ? 'act' : ''}">${esc(i.t)}<span>${esc(i.s)}</span></div>` : '').join('') + '</div>').join('')
-        : `<p class="none">No matches for “${esc(q.value)}”. <a class="lk" href="#advisor">Ask us for a shortlist</a></p>`;
-      box.hidden = false; q.setAttribute('aria-expanded', 'true');
-      if (act > -1) q.setAttribute('aria-activedescendant', 'so' + act); else q.removeAttribute('aria-activedescendant');
-    };
-    q.addEventListener('input', () => { act = -1; draw(); });
-    q.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; act = (act + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; draw(); }
-      else if (e.key === 'Enter' && items.length) { e.preventDefault(); items[Math.max(act, 0)].go(); close(); }
-      else if (e.key === 'Escape') close();
-    });
-    box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { items[+b.dataset.k].go(); close(); } });
-    document.addEventListener('click', e => { if (!e.target.closest('.box')) close(); });
-  }
-  function showMarket(m) { location.hash = '#/homes?' + new URLSearchParams({ area: m }); }
 
   /* ---------- Property view drawings ---------- */
   function plan(name, n, kind) {
@@ -341,6 +310,8 @@
   let current = '';
   // Moving between views jumps straight to the top; the page's own fade does the rest.
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
+  // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
+  const HASH_ALIAS = { find: 'discover' };
   function route() {
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
@@ -360,7 +331,7 @@
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
       document.title = 'Brickloop Advisors · Bengaluru homes';
-      const id = location.hash.slice(1), el = id && document.getElementById(id);
+      const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       else if (wasProp) jump(() => scrollTo(0, 0));
@@ -375,7 +346,15 @@
     const retry = t.closest('[data-catalog-retry]');
     if (retry) { retry.disabled = true; location.reload(); return; }
     const to = t.closest('[data-to]');
-    if (to) { e.preventDefault(); const el = document.getElementById(to.dataset.to); el && el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
+    if (to) {
+      e.preventDefault();
+      const el = document.getElementById(to.dataset.to);
+      if (el) {
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+        // Keyboard and screen reader users carry on from the section they asked for
+        const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
+      }
+    }
     const r = t.closest('[data-rail]');
     if (r) moveRail(Number(r.dataset.rail));
   });
@@ -408,7 +387,6 @@
   window.BLUI = { L, byId, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
-  if (!catalog.message) setupSearch();
   observe(document);
   syncRail();
   route();
