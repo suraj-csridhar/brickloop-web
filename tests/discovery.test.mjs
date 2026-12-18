@@ -123,6 +123,6 @@ test('Analytics rows carry only the allowed fields, never answers', () => {
 });
 
 test('The database accepts the same events the page sends', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261218190000_discovery_events.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/20261218182655_discovery_events.sql', import.meta.url), 'utf8');
   for (const e of K.EVENTS) assert.match(sql, new RegExp(`'${e}'`));
 });

@@ -1,4 +1,4 @@
--- Security and acceptance tests for 20261218190000_discovery_events.sql (BL-003 revision analytics).
+-- Security and acceptance tests for 20261218182655_discovery_events.sql (BL-003 revision analytics).
 -- Run on a scratch Postgres: discovery_stub.sql, then the migration, then this file.
 -- Every check raises on failure; the script ends with ALL PASSED.
 \set ON_ERROR_STOP 1
