@@ -1,14 +1,15 @@
 /* Illustrative sample inventory for the concept prototypes only.
    Every project, developer, price and date below is invented. None is a real or listed project. */
 window.BL = {
+  // note: the editorial line under each kind of home on the homepage (BL-002)
   categories: [
-    { id: 'apartment', name: 'Apartments', note: 'Towers and mid-rise communities', scene: 'apartment' },
-    { id: 'villa', name: 'Villas', note: 'Independent homes on their own land', scene: 'villa' },
-    { id: 'rowvilla', name: 'Row villas', note: 'Shared walls, private gardens', scene: 'rowvilla' },
-    { id: 'villament', name: 'Villaments', note: 'Duplex homes stacked with terraces', scene: 'villament' },
-    { id: 'plot', name: 'Plotted developments', note: 'Approved layouts to build on', scene: 'plot' },
-    { id: 'launch', name: 'New launches', note: 'Recently opened for booking', scene: 'launch' },
-    { id: 'ready', name: 'Ready to move', note: 'Occupancy certificate stage', scene: 'ready' },
+    { id: 'apartment', name: 'Apartments', note: 'A little closer to the life of the city.', scene: 'apartment' },
+    { id: 'villa', name: 'Villas', note: 'A front door, a garden and a little more privacy.', scene: 'villa' },
+    { id: 'rowvilla', name: 'Row villas', note: 'A home of your own. A neighbourhood to belong to.', scene: 'rowvilla' },
+    { id: 'villament', name: 'Villaments', note: 'Room to spread out, with a community close by.', scene: 'villament' },
+    { id: 'plot', name: 'Plotted developments', note: 'A place to build life on your own terms.', scene: 'plot' },
+    { id: 'launch', name: 'New launches', note: 'An opportunity to plan your next chapter early.', scene: 'launch' },
+    { id: 'ready', name: 'Ready to move', note: 'See the home. Walk through it. Imagine tomorrow.', scene: 'ready' },
   ],
   markets: ['North Bengaluru', 'East Bengaluru', 'South Bengaluru', 'West Bengaluru', 'Central Bengaluru'],
   listings: [
