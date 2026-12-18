@@ -6,9 +6,9 @@ A static prototype of the Brickloop Advisors website. It is for review only and 
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.
 
 ## Pages
-- Homepage: `index.html`
+- Homepage: `index.html`, with the Life Profile at `#life-profile`
 - Property pages: `#home/<project-id>`
-- Team console: `#/console/assess`, `#/console/opinions`; a buyer's second opinion: `#/opinion/<id>`
+- Team console: `#/console/assess`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
 - Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
 
@@ -18,6 +18,9 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - `assess.js`, `assess.css` the twelve-check homebuyer assessment on property pages, Compare, How we assess and the Yes Test (approved findings only); `assess-console.js` the team console screens for assessments and second opinions, and the buyer's `#/opinion/<id>` page
 - `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions, with `supabase/rollback/` to undo it, `supabase/tests/assessment_test.sql` its tests and `supabase/seed/qa_assessments.sql` two labelled QA cases kept off the public site
 - `app-preview/assess/` a preview that shows the two QA cases on Raintree Court and Tabebuia Heights without the database
+- `discovery-core.js`, `discovery.js`, `discovery.css` the homepage Life Profile (BL-003 revision): three short steps, a results headline, suggestions with the reason each home is there, Refine my choices, and optional commute and indicative EMI prompts. Answers stay in the browser tab (sessionStorage) and are never sent anywhere unless the buyer starts an enquiry
+- `supabase/migrations/20261218190000_discovery_events.sql` the anonymous Life Profile measurement table and the admin summary `discovery_summary(days)`, with `supabase/rollback/` to undo it and `supabase/tests/discovery_events_test.sql` its tests
+- `tests/discovery.test.mjs` tests for the Life Profile rules (spec wording, headlines, budget, matching, EMI and the analytics whitelist)
 - `plates.js` drawn SVG illustrations; `data.js` eight invented sample listings
 - `*.svg` original Brickloop logo files, unchanged
 - `fonts/` Newsreader and Geist (SIL Open Font License)
@@ -26,6 +29,16 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - The catalog reads published projects from the configured Supabase project. Once any real (non-sample) project is published, only real projects show. Until then the published samples show, each labelled Sample. Setting `previewOnly: true` in `config.js` shows the bundled samples without asking the database.
 - The GitHub Pages enquiry forms write to the configured Supabase project and can reach the Brickloop team. Use the private QA preview for layout and form-opening checks, or a staging Supabase project for submission tests.
 - If the database does not answer within 8 seconds, the site tries once more, then says homes are temporarily unavailable, with a Retry button.
+
+## Life Profile measurement
+- Events: Life Profile viewed, Discovery started, Priority selection completed, Contextual question completed, Budget selected, Discovery skipped, Discovery completed, Results viewed, Property opened, Preferences refined, Enquiry initiated.
+- Each event row holds only a random id for the browser tab, the event name, the step number, milliseconds since the start, a result's rank, the number of results and the site version. No answers, budgets, places, listing names or contact details. Browsers that send Global Privacy Control or Do Not Track send nothing, and `analytics: false` in `config.js` switches it off.
+- Admins see the funnel in **Team console → Life Profile** (completion, median time, where people stop, results engagement, enquiries after completing). The 15-second target is a hypothesis to check against these numbers.
+- Until the migration is applied, the site works as usual and the events fail silently.
+
+## Tests
+- `node --test tests/discovery.test.mjs`
+- Database tests run against a scratch Postgres with `supabase/tests/discovery_stub.sql` first, then the migration, then `supabase/tests/discovery_events_test.sql`, which ends with ALL PASSED.
 
 ## Before launch
 - Text in [square brackets], and text marked Draft copy or To verify, needs Brickloop's verified wording.
