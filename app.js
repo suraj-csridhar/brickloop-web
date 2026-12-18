@@ -134,7 +134,7 @@
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
-    $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('');
+    $('#fHomes').innerHTML = kinds.length ? kinds.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('') : '<li><a href="#/contact">Speak to an advisor</a></li>';
     $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
 
