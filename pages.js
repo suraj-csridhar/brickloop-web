@@ -24,8 +24,8 @@
   }
 
   /* ================= Shared bits ================= */
-  const hero = (eyebrow, title, lede, cls = '') => `<section class="phero ${cls}"><div class="wrap">
-      <nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
+  const hero = (eyebrow, title, lede, cls = '', illustration = '') => `<section class="phero ${cls}"><div class="wrap">
+      ${illustration ? U.drawing(illustration) : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   const hcard = (l, i) => `<article class="card m hc rv">
     ${U.pic(l, PAL[i % 3])}
     <div class="body">
@@ -70,7 +70,7 @@
   const areas = [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])];
   const homeFilters = [
     ['type', 'type', types], ['mm', 'area', areas], ['band', 'budget', bands], ['status', 'stage', stats],
-    ['sort', 'sort', sorts], ['view', 'view', [['grid'], ['list']]], ['list', 'list', [['all'], ['short']]],
+    ['sort', 'sort', sorts], ['view', 'view', [['list'], ['grid']]], ['list', 'list', [['all'], ['short']]],
   ];
   const homeSelects = { hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' };
   function readHomeFilters(query) {
@@ -168,11 +168,11 @@
 
   /* ================= Zones ================= */
   const Z = [
-    { id: 'North Bengaluru', k: 'n', pal: 'gold', scene: 'city', areas: 'Hebbal · Yelahanka · Devanahalli', t: 'Towards the airport.', d: 'Newer layouts and towers along the airport road, with more land and fewer old neighbourhoods.', q: ['How long is the Hebbal stretch at 9 am on a weekday?', 'Where does water come from in the newer layouts?', 'Is the home under a flight path?'] },
-    { id: 'East Bengaluru', k: 'e', pal: 'dawn', scene: 'ready', areas: 'Whitefield · Sarjapur Road · Outer Ring Road', t: 'Where the tech parks are.', d: 'Busy office corridors, gated communities and the longest weekday commutes to match.', q: ['How does the Outer Ring Road commute look at peak hour?', 'Is the society on piped water, borewells or tankers?', 'Has this street flooded in a heavy monsoon?'] },
-    { id: 'South Bengaluru', k: 's', pal: 'dusk', scene: 'villament', areas: 'Kanakapura Road · Banashankari · Electronic City', t: 'Old neighbourhoods, new edges.', d: 'Settled areas close in, and newer projects further out along the main roads.', q: ['How far is the nearest working metro station, on foot?', 'Is the plot near a lake buffer zone?', 'What will the drive to Electronic City or the centre take?'] },
-    { id: 'West Bengaluru', k: 'w', pal: 'gold', scene: 'launch', areas: 'Rajajinagar · Magadi Road · Mysuru Road', t: 'Established and changing.', d: 'Older, well-connected neighbourhoods where many new homes replace old ones.', q: ['How old are the approvals on a redevelopment?', 'Is the road in front planned for widening?', 'Where will visitors park?'] },
-    { id: 'Central Bengaluru', k: 'c', pal: 'dawn', scene: 'canopy', areas: 'The centre · MG Road · Shivajinagar', t: 'Few homes, high stakes.', d: 'Very little new housing. Most of what comes up is redevelopment on small plots.', q: ['How old is the building, and its structure?', 'What do the approvals allow on this plot?', 'Is the home inside a heritage or restricted zone?'] },
+    { id: 'North Bengaluru', k: 'n', pal: 'gold', illustration: 'north', areas: 'Hebbal · Yelahanka · Devanahalli', t: 'Towards the airport.', d: 'Newer layouts and towers along the airport road, with more land and fewer old neighbourhoods.', q: ['How long is the Hebbal stretch at 9 am on a weekday?', 'Where does water come from in the newer layouts?', 'Is the home under a flight path?'] },
+    { id: 'East Bengaluru', k: 'e', pal: 'dawn', illustration: 'east', areas: 'Whitefield · Sarjapur Road · Outer Ring Road', t: 'Where the tech parks are.', d: 'Busy office corridors, gated communities and the longest weekday commutes to match.', q: ['How does the Outer Ring Road commute look at peak hour?', 'Is the society on piped water, borewells or tankers?', 'Has this street flooded in a heavy monsoon?'] },
+    { id: 'South Bengaluru', k: 's', pal: 'dusk', illustration: 'south', areas: 'Kanakapura Road · Banashankari · Electronic City', t: 'Old neighbourhoods, new edges.', d: 'Settled areas close in, and newer projects further out along the main roads.', q: ['How far is the nearest working metro station, on foot?', 'Is the plot near a lake buffer zone?', 'What will the drive to Electronic City or the centre take?'] },
+    { id: 'West Bengaluru', k: 'w', pal: 'gold', illustration: 'west', areas: 'Rajajinagar · Magadi Road · Mysuru Road', t: 'Established and changing.', d: 'Older, well-connected neighbourhoods where many new homes replace old ones.', q: ['How old are the approvals on a redevelopment?', 'Is the road in front planned for widening?', 'Where will visitors park?'] },
+    { id: 'Central Bengaluru', k: 'c', pal: 'dawn', illustration: 'central', areas: 'The centre · MG Road · Shivajinagar', t: 'Few homes, high stakes.', d: 'Very little new housing. Most of what comes up is redevelopment on small plots.', q: ['How old is the building, and its structure?', 'What do the approvals allow on this plot?', 'Is the home inside a heritage or restricted zone?'] },
   ];
   let zone = 'North Bengaluru';
   const arc = (r1, r2, a1, a2) => {
@@ -193,7 +193,7 @@
   function drawZone() {
     const z = Z.find(x => x.id === zone), hs = L.filter(l => l.mm === zone);
     $$('.zmap .zone').forEach(p => p.classList.toggle('on', p.dataset.z === z.k));
-    $('#zpanel').innerHTML = `<div class="plate ${z.pal}">${S[z.scene]()}</div>
+    $('#zpanel').innerHTML = `<div class="plate ${z.pal}">${U.drawing(z.illustration)}</div>
       <p class="eyebrow dk">${esc(z.areas)}</p><h2 class="h-l">${esc(z.id.replace(' Bengaluru', ''))}. <em>${esc(z.t)}</em></h2>
       <p class="zd">${esc(z.d)}</p>
       <h3 class="zq">What we check here</h3><ol>${z.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
@@ -258,7 +258,7 @@
       <ul class="tcl"><li><span><i class="b0"></i>Quoted price</span><b>${fmt(base)}</b></li>${parts.map(([, t, a], i) => `<li><span><i class="b${(i % 4) + 1}"></i>${t}</span><b>${a ? fmt(a) : '—'}</b></li>`).join('')}</ul>`;
   }
   function cost(v) {
-    v.innerHTML = hero('The true cost', 'The price after <em>the price.</em>', 'The quoted figure is where the bill starts. Change any number to see your own all-in cost.') + `
+    v.innerHTML = hero('The true cost', 'The price after <em>the price.</em>', 'The quoted figure is where the bill starts. Change any number to see your own all-in cost.', '', 'cost') + `
     <section class="sec tcsec"><div class="wrap"><div class="tcgrid">
       <form class="tcin rv" onsubmit="return false">
         <label class="tcchk"><input type="checkbox" id="tcready"> The home is ready to move, with an occupancy certificate</label>
@@ -275,8 +275,8 @@
 
   /* ================= Journal ================= */
   const J = [
-    { s: 'read-a-brochure', t: 'How to read a property brochure', k: 'Guide', m: 6, pal: 'gold', scene: 'apartment', d: 'Seven lines every brochure uses, and the question that sits behind each.', full: true },
-    { s: 'k-rera-in-ten-minutes', t: 'Ten minutes on the K-RERA website', k: 'Guide', m: 5, pal: 'dawn', scene: 'ready', d: 'What to look up before a site visit, and what to bring back to the sales office.', full: true },
+    { s: 'read-a-brochure', t: 'How to read a property brochure', k: 'Guide', m: 6, pal: 'gold', illustration: 'brochure', d: 'Seven lines every brochure uses, and the question that sits behind each.', full: true },
+    { s: 'k-rera-in-ten-minutes', t: 'Ten minutes on the K-RERA website', k: 'Guide', m: 5, pal: 'dawn', illustration: 'registry', d: 'What to look up before a site visit, and what to bring back to the sales office.', full: true },
     { s: 'all-in-price', t: 'The all-in price', k: 'Money', m: 4, pal: 'dusk', scene: 'villa', d: 'What gets added after the quote, line by line.' },
     { s: 'commute-first', t: 'Commute first', k: 'Zones', m: 4, pal: 'gold', scene: 'city', d: 'Why the 9 am drive belongs before the site visit.' },
     { s: 'the-water-question', t: 'The water question', k: 'Zones', m: 5, pal: 'dawn', scene: 'rowvilla', d: 'The thing nobody asks in the sales office, and should.' },
@@ -311,7 +311,7 @@
       v.innerHTML = `<div class="rprog"><i id="rprog"></i></div>
       <article class="art">
         <header class="wrap center"><a class="back" href="#/journal">Journal</a><p class="eyebrow dk rv">${a.k} · ${a.m} min read</p><h1 class="h-hero rv d1">${esc(a.t)}</h1><p class="lede rv d2">${esc(a.d)}</p></header>
-        <div class="wrap"><div class="plate ${a.pal} artplate rv">${S.wide(['villa', 'rowvilla', 'villament', 'plot', 'launch', 'ready'].includes(a.scene) ? a.scene : 'apartment', 1600, 700)}</div></div>
+        <div class="wrap"><div class="plate ${a.pal} artplate rv">${U.drawing(a.illustration)}</div></div>
         <div class="abody">${ART[slug].map(([k, t], j) => k === 'h' ? `<h2>${esc(t)}</h2>` : k === 'q' ? `<blockquote>${esc(t)}</blockquote>` : `<p${j === 0 ? ' class="dropcap"' : ''}>${esc(t)}</p>`).join('')}
         ${draft('Article written for this prototype. Brickloop to review the wording and facts before publishing.')}</div>
       </article>
@@ -324,9 +324,9 @@
     const [f, ...rest] = J;
     v.innerHTML = hero('Journal', 'Beyond <em>the brochure.</em>', 'Plain guides to buying a home in Bengaluru. Written to be useful, not to sell.') + `
     <section class="sec jsec"><div class="wrap">
-      <a class="jfeat rv" href="#/journal/${f.s}"><div class="plate ${f.pal}">${S.wide('apartment', 1600, 760)}</div>
+      <a class="jfeat rv" href="#/journal/${f.s}"><div class="plate ${f.pal}">${U.drawing(f.illustration)}</div>
         <div class="jt"><span class="eyebrow dk">${f.k} · ${f.m} min read</span><h2 class="h-l">${esc(f.t)}</h2><p>${esc(f.d)}</p><span class="lk">Read</span></div></a>
-      <div class="jgrid">${rest.filter(a => ART[a.s]).map((a, i) => `<a href="#/journal/${a.s}" class="jc rv d${i % 3}"><div class="plate ${a.pal}">${S[a.scene]()}</div>
+      <div class="jgrid">${rest.filter(a => ART[a.s]).map((a, i) => `<a href="#/journal/${a.s}" class="jc rv d${i % 3}"><div class="plate ${a.pal}">${U.drawing(a.illustration)}</div>
         <span class="eyebrow dk">${a.k} · ${a.m} min read</span><h3>${esc(a.t)}</h3><p>${esc(a.d)}</p><span class="lk">Read</span></a>`).join('')}</div>
       ${draft('Both articles are written for Brickloop to review.')}
     </div></section>` + cta();
@@ -336,7 +336,7 @@
   /* ================= About ================= */
   function about(v) {
     v.innerHTML = hero('About Brickloop', 'We would rather you say <em>no</em> than say yes too soon.', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
-    <section class="sec"><div class="wrap"><div class="plate gold abplate rv" data-grow>${S.city(1600, 720)}</div></div></section>
+    <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
     <section class="sec dark manifesto"><div class="wrap">
       <p class="eyebrow rv">What we believe</p>
       ${['A home is the biggest yes most people ever say.', 'It should be <em>earned</em>, not sold.', 'So we ask the hard questions first,', 'and we tell you when the answer is <em>no.</em>'].map((t, i) => `<p class="mline rv d${i % 4}">${t}</p>`).join('')}
@@ -354,7 +354,7 @@
 
   /* ================= Contact ================= */
   function contact(v) {
-    v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.', 'tight') + `
+    v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.', 'tight', 'advisors') + `
     <section class="sec ctsec"><div class="wrap"><div class="ctgrid">
       <div class="cform rv">${window.BLLead ? window.BLLead.form('callback', { full: true, title: false, lede: false, alt: false, page: 'contact' }) : ''}</div>
       <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
