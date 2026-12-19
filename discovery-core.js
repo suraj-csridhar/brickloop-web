@@ -157,8 +157,14 @@
 
   /* ---------- Analytics: only these fields ever leave the browser ---------- */
   const EVENTS = ['life_profile_viewed', 'discovery_started', 'priority_completed', 'context_completed', 'budget_selected',
-    'discovery_skipped', 'discovery_completed', 'results_viewed', 'property_opened', 'preferences_refined', 'enquiry_initiated'];
-  const FIELDS = ['session_id', 'event', 'step', 'elapsed_ms', 'result_rank', 'results_count', 'client_version'];
+    'discovery_skipped', 'discovery_completed', 'results_viewed', 'property_opened', 'preferences_refined', 'enquiry_initiated',
+    // BL-005 + BL-006: the lifestyle stories and the time calculator. Never the calculator's numbers.
+    'lifestyle_viewed', 'story_viewed', 'story_navigated', 'story_cta_selected', 'calculator_opened', 'calculator_adjusted',
+    'calculator_completed', 'story_matches_viewed', 'sourcing_initiated'];
+  // Events that only exist once the BL-005 database change is applied. Only these may carry a story.
+  const STORY_EVENTS = EVENTS.slice(11);
+  const STORIES = ['time', 'space', 'family', 'quiet', 'freedom'];
+  const FIELDS = ['session_id', 'event', 'step', 'elapsed_ms', 'result_rank', 'results_count', 'client_version', 'story'];
   // Builds the row sent for one event. Anything else passed in (answers, budget, places) is dropped here.
   function eventRow(sessionId, event, extra) {
     if (!EVENTS.includes(event)) return null;
@@ -168,12 +174,14 @@
       step: int(e.step, 1, 3), elapsed_ms: int(e.elapsed_ms, 0, 86400000),
       result_rank: int(e.result_rank, 1, 100), results_count: int(e.results_count, 0, 500),
       client_version: typeof e.client_version === 'string' ? e.client_version.slice(0, 20) : undefined,
+      // Which of the five stories, by its fixed name. Older events never carry it, so they keep working before the change.
+      story: STORY_EVENTS.includes(event) && STORIES.includes(e.story) ? e.story : undefined,
     };
     Object.keys(row).forEach(k => row[k] === undefined && delete row[k]);
     return row;
   }
 
-  const api = { PRIORITIES, CONTEXT, BUDGETS, STRETCH, SINGLE, PAIR, headline, priceCr, maxBhk, stageOf, reasonFor, gap, suggest, emi, EVENTS, FIELDS, eventRow };
+  const api = { PRIORITIES, CONTEXT, BUDGETS, STRETCH, SINGLE, PAIR, headline, priceCr, maxBhk, stageOf, reasonFor, gap, suggest, emi, EVENTS, STORY_EVENTS, FIELDS, eventRow };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BLDiscoveryCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

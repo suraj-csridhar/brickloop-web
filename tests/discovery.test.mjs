@@ -123,8 +123,10 @@ test('Analytics rows carry only the allowed fields, never answers', () => {
   assert.deepEqual(Object.keys(row).sort(), ['elapsed_ms', 'event', 'session_id', 'step']);
   for (const k of Object.keys(row)) assert.ok(K.FIELDS.includes(k));
   assert.equal(K.eventRow('sid', 'my_budget_is_2cr'), null);
-  assert.deepEqual(K.EVENTS, ['life_profile_viewed', 'discovery_started', 'priority_completed', 'context_completed', 'budget_selected',
+  assert.deepEqual(K.EVENTS.slice(0, 11), ['life_profile_viewed', 'discovery_started', 'priority_completed', 'context_completed', 'budget_selected',
     'discovery_skipped', 'discovery_completed', 'results_viewed', 'property_opened', 'preferences_refined', 'enquiry_initiated']);
+  // BL-005 stories: only the new events may carry a story, so the existing events keep working before the database change
+  assert.equal(K.eventRow('sid', 'results_viewed', { story: 'time' }).story, undefined);
   // The page sends events only through eventRow
   assert.equal((src.match(/discovery_events/g) || []).length, 1);
   assert.match(src, /K\.eventRow\(sid, event/);
@@ -132,5 +134,7 @@ test('Analytics rows carry only the allowed fields, never answers', () => {
 
 test('The database accepts the same events the page sends', () => {
   const sql = readFileSync(new URL('../supabase/migrations/20261218182655_discovery_events.sql', import.meta.url), 'utf8');
-  for (const e of K.EVENTS) assert.match(sql, new RegExp(`'${e}'`));
+  for (const e of K.EVENTS.slice(0, 11)) assert.match(sql, new RegExp(`'${e}'`));
+  const bl5 = readFileSync(new URL('../supabase/migrations/20261219043442_lifestyle_stories.sql', import.meta.url), 'utf8');
+  for (const e of K.EVENTS) assert.match(bl5, new RegExp(`'${e}'`));
 });

@@ -21,3 +21,7 @@ Automated: `node --test tests/discovery.test.mjs` and the database test in `supa
 ## Measurement
 13. The eleven events reach `discovery_events` with no answers, budgets, places, listing names or contact details. With Global Privacy Control or Do Not Track on, nothing is sent.
 14. An admin sees the funnel in Team console → Life Profile; a non-admin does not see the tab and cannot read the table.
+
+# Different lives. Different homes. (BL-005 + BL-006): acceptance checks
+
+Automated: `node --test tests/stories.test.mjs` (AT-01, 02, 04, 06–16, 20–22) and `supabase/tests/lifestyle_stories_test.sql`. Checked in a headless browser on 19 Dec 2026 with stubbed listings: AT-03 (click, keys, swipe), AT-05, AT-10–13, AT-15–16, AT-18 at 360, 390, 430, 768, 1024, 1440 and 1920 px (no sideways scroll), AT-19 focus moves and reduced motion. Still to check by hand: a real screen reader (VoiceOver, TalkBack), 200% zoom, and real phones.
