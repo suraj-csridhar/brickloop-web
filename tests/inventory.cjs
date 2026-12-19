@@ -88,8 +88,8 @@ async function login(next){
   await login('listings_editor');
   await act('[data-st=in_review]');
   assert.ok(!$('[data-st=published]'));
-  await login('approver');
-  assert.ok(!$('[data-new]'));
+  await login('admin'); // approvals are part of Super Admin
+  assert.ok($('[data-new]'), 'a Super Admin can also add listings');
   await act('[data-st=published]');
   assert.equal(rows[0].listing_state,'published');
   w.prompt=()=> '  ';

@@ -66,6 +66,7 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   assert.ok($(`[data-deact="${cm}"]`) && $(`[data-react="${sales}"]`));
   assert.match(page, /expired, add them again/);
   assert.equal($$('[data-invite]').length, 1, 'only the invitation still in date can be emailed');
+  assert.ok(![...w.document.querySelectorAll('#pa-role option')].some(o => o.value === 'approver'), 'Approver can no longer be given');
   console.log('  ok Super Admin sees people, roles under their BL-017 names, deactivation and invitation expiry');
 
   w.prompt = () => '   ';
@@ -92,16 +93,23 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   access = { active: true, roles: ['listings_editor', 'member'] };
   await go('#/console/people');
   assert.equal($('.chead h1').textContent, 'Team console');
-  assert.ok(!tabs().includes('People and roles') && !tabs().includes('Audit log') && !tabs().includes('Enquiries'));
-  assert.ok(tabs().includes('Listings'));
+  const cmTabs = tabs();
+  assert.ok(!cmTabs.includes('People and roles') && !cmTabs.includes('Audit log') && !cmTabs.includes('CRM queue'));
+  assert.ok(cmTabs.includes('Listings') && cmTabs.includes('Enquiries') && cmTabs.includes('Assessments'));
   assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Today', 'a People address falls back to Today');
-  console.log('  ok Content Manager gets Listings, never People, Audit log or Enquiries, even by typing the address');
+  console.log('  ok Content Manager gets the team tabs, never People, Audit log or CRM queue, even by typing the address');
 
-  // Sales
+  // Sales: the same access as Content Manager for now
   access = { active: true, roles: ['advisor', 'member'] };
   await go('#/console/audit');
-  assert.ok(tabs().includes('Enquiries') && !tabs().includes('Listings') && !tabs().includes('Audit log'));
-  console.log('  ok Sales gets Enquiries, not Listings or the Audit log');
+  assert.equal(tabs().join('|'), cmTabs.join('|'));
+  console.log('  ok Sales gets exactly the same tabs as Content Manager');
+
+  // A leftover approver role is part of Super Admin now and opens nothing
+  access = { active: true, roles: ['approver', 'member'] };
+  await go('#/console/listings');
+  assert.match($('#page-view').textContent, /does not have a team role/);
+  console.log('  ok an approver role alone opens no console');
 
   // Deactivated while signed in
   access = { active: false, roles: ['admin', 'member'] };

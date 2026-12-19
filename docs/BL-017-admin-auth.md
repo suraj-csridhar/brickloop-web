@@ -16,17 +16,20 @@ Branch `feature/bl-017-admin-rbac`. Audit done on 19 Dec 2026 against the live B
 
 ## 2. The three roles
 
-No new role types or tables for roles: the console now names the existing roles.
+No new role types or tables for roles: the console names the existing roles. Role merge (Suraj, 19 Dec 2026, migration `20261219172319_role_merge.sql`): "Let Approver be merged to Super Admin, all approvals will go through Super Admin" and "Sales and Content Management will be done by the same team, so let them have the same accesses for now".
 
 | Console name | Database role | Can do |
 |---|---|---|
-| Super Admin | `admin` | Everything: people, roles, invitations, deactivation, enquiry assignment, CRM queue, Life Profile, audit log, plus every other role's work |
-| Content Manager | `listings_editor` | Add and edit draft listings, photos, brochures, client experiences; send listings for review. No enquiries, no client details, no people or audit log |
-| Sales | `advisor` | The enquiries and EOIs assigned to them, their status and notes, and those clients' contact details. Can read listings. No people, roles or audit log |
-| Approver (kept) | `approver` | Publishes, delists and approves listing changes |
+| Super Admin | `admin` | Everything, including every approval: publishing and delisting listings, approving listing changes, assessments, market figures and client experiences, sharing second opinions. Also people, roles, invitations, deactivation, enquiry assignment, CRM queue, Life Profile and the audit log |
+| Sales | `advisor` | Same as Content Manager for now: draft listings, photos, brochures, assessments, market figures and client experiences, sent for review; the enquiries and EOIs a Super Admin assigns to them, with those clients' details |
+| Content Manager | `listings_editor` | Same as Sales for now |
 | Partner (kept) | `partner` | Sends partner requests |
 
-Only a Super Admin can give or remove a role (checked in the database, not only in the console).
+The Approver role can no longer be given and grants nothing (nobody held it). Each team member sees only the enquiries assigned to them; a Super Admin sees all. Only a Super Admin can give or remove a role (checked in the database, not only in the console).
+
+**Approving your own work:** assessments, market figures and client experiences must be approved by someone other than the person who submitted or last edited them. With one Super Admin, the Sales and Content team submits and the Super Admin approves. Anything the Super Admin prepares personally needs a second Super Admin account to approve it.
+
+To give Sales and Content Manager separate access again later, run `supabase/rollback/20261219172319_role_merge.sql`.
 
 ## 3. What BL-017 changes
 

@@ -7,6 +7,8 @@ const fs = require('node:fs');
 const read = f => fs.readFileSync(f, 'utf8');
 const MIGRATION = 'supabase/migrations/20261219112844_admin_rbac.sql';
 const ROLLBACK = 'supabase/rollback/20261219112844_admin_rbac.sql';
+const MERGE = 'supabase/migrations/20261219172319_role_merge.sql';
+const MERGE_BACK = 'supabase/rollback/20261219172319_role_merge.sql';
 
 const ID = {
   sa: '00000000-0000-0000-0000-0000000000a1', sa2: '00000000-0000-0000-0000-0000000000a2',
@@ -223,6 +225,54 @@ const ok = (name) => { passed++; console.log('  ok', name); };
     await sys();
     await db.exec(read(MIGRATION));
     ok('the rollback restores the previous rules and the migration applies again');
+
+    // Role merge (19 Dec): Approver is part of Super Admin; Sales and Content Manager have the same access.
+    console.log('After the role merge');
+    await sys(); await db.exec(read(MERGE));
+    await db.exec(`insert into public.user_roles (user_id, role) values ('${ID.member}', 'approver')`); // a leftover approver row
+    await as('member');
+    assert.equal((await q("select private.has_role('approver') r"))[0].r, false);
+    assert.equal((await q('select private.is_staff() r'))[0].r, false);
+    await as('sa');
+    assert.equal((await q("select private.has_role('approver') r"))[0].r, true);
+    await fails(`select public.grant_role('${ID.cm}', 'approver')`, /part of Super Admin/);
+    await fails("select public.admin_add_person('new2@example.test', 'approver')", /part of Super Admin/);
+    await sys(); await db.exec(`delete from public.user_roles where user_id = '${ID.member}' and role = 'approver'`);
+    ok('an approver role grants nothing and can no longer be given; only a Super Admin approves');
+
+    await as('cm');
+    for (const r of ['advisor', 'listings_editor']) assert.equal((await q('select private.has_role($1) r', [r]))[0].r, true);
+    assert.equal((await q("select private.has_role('admin') r"))[0].r, false);
+    assert.equal(await n('select 1 from public.briefs'), 0);
+    await as('sa');
+    await db.query(`select public.assign_enquiry('${BRIEF.other}', '${ID.cm}')`);
+    await as('cm');
+    assert.deepEqual((await q('select id from public.briefs')).map(r => r.id), [BRIEF.other]);
+    await db.query(`select public.set_brief_status('${BRIEF.other}', 'in_review')`);
+    assert.equal(await n(`select 1 from public.profiles where id = '${ID.client2}'`), 1);
+    await fails(`select public.set_brief_status('${BRIEF.mine}', 'closed')`, /not allowed/);
+    await fails("select public.grant_role($1, 'admin')", /only an admin/, [ID.cm]);
+    assert.equal(await n('select 1 from public.audit_log'), 0);
+    await as('sales');
+    for (const r of ['advisor', 'listings_editor']) assert.equal((await q('select private.has_role($1) r', [r]))[0].r, true);
+    assert.deepEqual((await q('select id from public.briefs')).map(r => r.id), [BRIEF.mine]);
+    ok('Sales and Content Manager have the same access, and each sees only the enquiries assigned to them');
+
+    await as('sa'); await db.query(`select public.admin_deactivate_user('${ID.cm}', 'merge check')`);
+    await as('cm');
+    assert.equal(await n('select 1 from public.briefs'), 0);
+    assert.equal((await q("select private.has_role('listings_editor') r"))[0].r, false);
+    await as('sa'); await db.query(`select public.admin_reactivate_user('${ID.cm}')`);
+    await as('member');
+    await fails("select public.grant_role($1, 'advisor')", /only an admin/, [ID.member]);
+    assert.equal(await n('select 1 from public.briefs'), 0);
+    ok('deactivation and member limits are unchanged by the merge');
+
+    await sys(); await db.exec(read(MERGE_BACK));
+    await as('cm');
+    assert.equal(await n('select 1 from public.briefs'), 0, 'after undoing the merge a Content Manager no longer sees enquiries');
+    await sys(); await db.exec(read(MERGE));
+    ok('the role merge can be undone and applied again');
 
     console.log(`RBAC database tests passed (${passed})`);
   } finally { await db.close(); }

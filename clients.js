@@ -38,7 +38,7 @@
       return names.map(k => `<button class="lk" type="button" data-action="${k}" data-id="${esc(r.id)}">${({edit:'Edit',review:'Submit for review',published:'Approve and publish',withdrawn:'Withdraw permission',draft:'Return to draft'})[k]}</button>`).join('');
     };
     box.innerHTML = `<div class="bl-actions"><h2 class="h-m">Client experiences</h2><button class="btn" data-action="edit">New draft</button></div>
-      <p class="mute">Use client-approved wording and attribution. A different approver publishes. The first three published entries appear in display order.</p>
+      <p class="mute">Use client-approved wording and attribution. A Super Admin other than the last editor publishes. The first three published entries appear in display order.</p>
       <p role="status" tabindex="-1"></p><div data-editor></div>
       ${data.map(r => `<div class="cpanel"><b>${esc(r.state)} · Order ${r.position} · ${r.permission?'Permission recorded':'Permission needed'}</b>${item(r)}<div class="bl-actions">${buttons(r)}</div></div>`).join('')}`;
     const msg = $('[role=status]',box), editor = $('[data-editor]',box);

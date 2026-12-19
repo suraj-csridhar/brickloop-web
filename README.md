@@ -81,7 +81,7 @@ One homepage section after the Life Profile (`#life-stories`). Five fictional sc
 
 ## BL-017 · Admin sign-in and roles
 
-Super Admin, Content Manager and Sales are the existing `admin`, `listings_editor` and `advisor` roles. Only a Super Admin changes roles, invites people (the role applies when they open a sign-in link sent to that address, within 14 days) and deactivates or reactivates accounts. A deactivated account cannot sign in, every session ends, and the database refuses it at once. Enquiry access through assignment needs the Sales role. Every change is in the audit log.
+Super Admin, Content Manager and Sales are the existing `admin`, `listings_editor` and `advisor` roles. Since 19 Dec, approvals belong to Super Admin (the Approver role can no longer be given) and Sales and Content Manager have the same access (`20261219172319_role_merge.sql`, applied to the Brickloop Supabase project on 19 Dec 2026). Only a Super Admin changes roles, invites people (the role applies when they open a sign-in link sent to that address, within 14 days) and deactivates or reactivates accounts. A deactivated account cannot sign in, every session ends, and the database refuses it at once. Enquiry access through assignment needs the Sales role. Every change is in the audit log.
 
 Details, permissions, remaining risks and the production checklist: `docs/BL-017-admin-auth.md`. Migration `supabase/migrations/20261219112844_admin_rbac.sql` (applied to the Brickloop Supabase project on 19 Dec 2026), rollback in `supabase/rollback/`.
 

@@ -31,8 +31,11 @@
 
   /* ================= State ================= */
   let session = null, roles = [], ready = false, active = true;
-  const STAFF = ['advisor', 'listings_editor', 'approver', 'admin'];
-  const has = r => roles.includes(r) || roles.includes('admin');
+  const STAFF = ['advisor', 'listings_editor', 'admin'];
+  // Mirrors private.has_role: a Super Admin holds every role and every approval (Approver is part of Super Admin),
+  // and Sales and Content Manager have the same access for now (one team does both).
+  const TEAM = ['advisor', 'listings_editor'];
+  const has = r => roles.includes('admin') || (r !== 'approver' && roles.includes(r)) || (TEAM.includes(r) && roles.some(x => TEAM.includes(x)));
   const isStaff = () => roles.some(r => STAFF.includes(r));
   const uid = () => session && session.user.id;
   const PAGES = ['account', 'work-with-us', 'brief', 'console', 'opinion'];
@@ -615,9 +618,10 @@
   const people = async () => { if (!PEOPLE) { const { data } = await sb.rpc('admin_users'); PEOPLE = data || []; } return PEOPLE; };
   const whoName = (id, list) => { if (!id) return 'System'; const p = list.find(x => x.id === id); return p ? (p.full_name || p.email || id.slice(0, 8)) : id.slice(0, 8); };
   // BL-017: Super Admin, Content Manager and Sales are the existing admin, listings_editor and advisor roles.
-  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Sales', listings_editor: 'Content Manager', approver: 'Approver', admin: 'Super Admin' };
-  const ROLE_SAYS = { advisor: 'Works the enquiries and EOIs assigned to them, and sees those clients', listings_editor: 'Adds and edits draft listings, photos, brochures and client experiences, and sends them for review',
-    admin: 'Controls everything, including people, roles, deactivation and the audit log', approver: 'Publishes, delists and approves listing changes', partner: 'Sends partner requests' };
+  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Sales', listings_editor: 'Content Manager', approver: 'Approver (now part of Super Admin)', admin: 'Super Admin' };
+  const TEAM_SAYS = 'Same access as the other team role for now: draft listings, photos, brochures, assessments, market figures and client experiences sent for review, and the enquiries and EOIs assigned to them with those clients\' details';
+  const ROLE_SAYS = { advisor: TEAM_SAYS, listings_editor: TEAM_SAYS,
+    admin: 'Controls everything: every approval (publishing, delisting, listing changes, assessments, market figures, client experiences, second opinions), people, roles, deactivation and the audit log', partner: 'Sends partner requests' };
   const INVITE_DAYS = 14;
 
   /* ================= Team console ================= */
@@ -815,7 +819,7 @@
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       return b.join(' ');
     };
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only an approver or admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
+    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only a Super Admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
@@ -914,7 +918,7 @@
     };
     const proposer = r => {
       const d = $('#cdetail'), keys = [['price_label', 'Price label'], ['construction_status', 'Stage wording on the page'], ['possession', 'Possession'], ['availability', 'Availability'], ['checked_on', 'Checked on']];
-      d.innerHTML = `<form class="cpanel" novalidate><h2 class="h-m">Propose a change to ${esc(r.name)}</h2><p class="mute">An approver or admin applies it.</p>
+      d.innerHTML = `<form class="cpanel" novalidate><h2 class="h-m">Propose a change to ${esc(r.name)}</h2><p class="mute">A Super Admin applies it.</p>
         <div class="lgrid">${sel('pc-sales_stage', 'Stage', [['', 'No change (' + stageName(r.sales_stage) + ')'], ...STAGES.filter(x => x[0] !== r.sales_stage)], '')}${keys.map(([k, t]) => `<label class="inp"><span>${t}</span><input id="pc-${k}" type="${k === 'checked_on' ? 'date' : 'text'}" placeholder="${esc(r[k] || '')}"></label>`).join('')}</div>
         ${r.eoi_open ? '<p class="fine dk">Moving the stage past launch switches EOIs off for this listing once approved.</p>' : ''}
         <label class="inp"><span>Why</span><input id="pc-reason"></label>
@@ -1097,7 +1101,7 @@
   async function cPeople(box) {
     PEOPLE = null;
     const [list, pend] = await Promise.all([people(), sb.from('pending_roles').select('email, role, added_at').order('added_at', { ascending: false })]);
-    const me = session.user.id, ROLES = ['advisor', 'listings_editor', 'admin', 'approver', 'partner'];
+    const me = session.user.id, ROLES = ['advisor', 'listings_editor', 'admin', 'partner'];
     const team = list.filter(p => p.roles.some(r => r !== 'member')), isOff = p => !!p.deactivated_at;
     const until = t => new Date(new Date(t).getTime() + INVITE_DAYS * 864e5), expired = t => until(t).getTime() < Date.now();
     box.innerHTML = `<div class="ttiles">
