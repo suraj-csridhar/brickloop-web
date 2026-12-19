@@ -8,11 +8,18 @@
   const CFG = window.BL_CONFIG || {};
   const fileUrl = (b, p) => (window.BLDemoFiles && window.BLDemoFiles[b + '/' + p]) || `${CFG.url}/storage/v1/object/public/${b}/${String(p).split('/').map(encodeURIComponent).join('/')}`;
   const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  // Only approved files show to visitors. The database already hides the rest from the public; this also keeps a
+  // signed-in team member's view of the page honest after an upload in the console. A render is always labelled.
+  const KIND_NAME = { photo: 'Photo', render: 'Developer render', floor_plan: 'Floor plan', brochure: 'Brochure' };
   const withMedia = l => {
-    const m = l.media || [];
-    l.photos = m.filter(x => x.kind === 'photo').sort((a, b) => a.position - b.position).map(x => ({
+    const m = (l.media || []).filter(x => !x.review_state || x.review_state === 'approved');
+    const img = x => ({
       src: fileUrl('listing-images', x.path), thumb: fileUrl('listing-images', x.thumb_path || x.path), cap: x.caption || '', w: x.width, h: x.height,
-    }));
+      kind: x.kind, render: x.kind === 'render', label: KIND_NAME[x.kind] || 'Photo',
+    });
+    const ordered = m.filter(x => x.kind !== 'brochure').sort((a, b) => a.position - b.position);
+    l.photos = ordered.filter(x => x.kind === 'photo' || x.kind === 'render').map(img);
+    l.plans = ordered.filter(x => x.kind === 'floor_plan').map(img);
     const b = m.find(x => x.kind === 'brochure');
     if (b) {
       const href = fileUrl('listing-brochures', b.path), name = b.file_name || 'Brochure.pdf';
@@ -20,6 +27,7 @@
     } else l.brochure = null;
     return l;
   };
+  const renderTag = p => p && p.render ? '<span class="mtag">Developer render</span>' : '';
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
   const drawing = (name, alt = '') =>
     `<img class="etch" loading="lazy" decoding="async" width="512" height="512" src="drawings/${esc(name)}.webp" alt="${esc(alt)}">`;
@@ -30,7 +38,7 @@
   // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
     const c = l.photos && l.photos[0];
-    return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
+    return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">${renderTag(c)}</div>`
       : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
@@ -168,15 +176,16 @@
   /* ---------- Property view ---------- */
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
-    const tn = single[l.type], ph = l.photos || [], n = ph.length, cover = ph[0];
+    const tn = single[l.type], ph = l.photos || [], n = ph.length, cover = ph[0], pl = l.plans || [];
     // A home that has stopped taking enquiries offers a call about similar homes instead
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
     const visit = (cls, t) => open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
-    const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></button>`;
+    const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
+    const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? 'developer render' : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
-        ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} photos</button>` : ''}</div>`
+        ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} ${word}</button>` : ''}</div>`
       : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
     const rera = l.rera ? esc(l.rera) : '<span class="tbc">To be checked</span>';
     v.innerHTML = `
@@ -206,7 +215,8 @@
 
         <section class="xp-sec" id="p-homes" aria-labelledby="p-homes-h">
           <h2 class="h-m" id="p-homes-h">Choose a home</h2>
-          <p class="xp-note">${esc(l.cfg)}. Layouts are schematic until the developer's plans are reviewed.</p>
+          ${pl.length ? `<div class="xplans"><h3 class="h-s">Floor plans from the developer</h3><ul>${pl.map((p, i) => `<li><button type="button" data-fp="${i}" aria-label="Open floor plan ${i + 1} of ${pl.length} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>${p.cap ? `<span>${esc(p.cap)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+          <p class="xp-note">${esc(l.cfg)}. ${pl.length ? 'The drawing below is schematic. The floor plans above are the developer\'s own.' : 'Layouts are schematic until the developer\'s plans are reviewed.'}</p>
           <div class="cfg-tabs" role="group" aria-label="Home type">${l.units.map((u, i) => `<button data-u="${i}" aria-pressed="${!i}">${esc(u[0])}</button>`).join('')}</div>
           <div class="cfg" id="cfg"></div>
         </section>
@@ -256,6 +266,7 @@
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
     drawUnit(0);
     $$('[data-ph]', v).forEach(b => b.addEventListener('click', () => viewer(ph, +b.dataset.ph, l.name, b)));
+    $$('[data-fp]', v).forEach(b => b.addEventListener('click', () => viewer(pl, +b.dataset.fp, l.name, b)));
 
     const subs = ['p-over', 'p-homes', 'p-assess', 'p-loc'];
     if ('IntersectionObserver' in window) {
@@ -292,8 +303,8 @@
   function show(i) {
     const n = lbList.length; lbAt = (i + n) % n;
     const p = lbList[lbAt], img = $('img', lb);
-    img.src = p.src; img.alt = p.cap || `Photo ${lbAt + 1} of ${lbName}`;
-    $('figcaption', lb).textContent = p.cap;
+    img.src = p.src; img.alt = p.cap || `${p.label || 'Photo'} ${lbAt + 1} of ${lbName}`;
+    $('figcaption', lb).textContent = p.render || p.kind === 'floor_plan' ? p.label + (p.cap ? ': ' + p.cap : '') : p.cap;
     $('.lbn', lb).textContent = `${lbAt + 1} of ${n}`;
     $$('.lbp,.lbq', lb).forEach(b => { b.hidden = n < 2; });
     [1, -1].forEach(d => { const q = lbList[(lbAt + d + n) % n]; if (q) new Image().src = q.src; });

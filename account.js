@@ -37,6 +37,8 @@
   const TEAM = ['advisor', 'listings_editor'];
   const has = r => roles.includes('admin') || (r !== 'approver' && roles.includes(r)) || (TEAM.includes(r) && roles.some(x => TEAM.includes(x)));
   const isStaff = () => roles.some(r => STAFF.includes(r));
+  // Listing media (BL-018) is for Content Manager and Super Admin only, as in private.can_manage_media.
+  const canMedia = () => roles.includes('admin') || roles.includes('listings_editor');
   const uid = () => session && session.user.id;
   const PAGES = ['account', 'work-with-us', 'brief', 'console', 'opinion'];
   const onOurPage = () => PAGES.includes(location.hash.slice(2).split('/')[0]);
@@ -798,17 +800,21 @@
   }
 
   async function cList(box, editId, notice = '') {
-    const [pj, ch] = await Promise.all([
+    const [pj, ch, mq] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
       sb.from('project_changes').select('*').eq('state', 'submitted').order('submitted_at'),
+      canMedia() ? sb.from('listing_media').select('project_id').eq('review_state', 'pending') : Promise.resolve({ data: [] }),
     ]);
+    // Files waiting for approval, per listing. An older database without the approval column gives an error: show none.
+    const waiting = {};
+    (mq.error ? [] : mq.data || []).forEach(m => { waiting[m.project_id] = (waiting[m.project_id] || 0) + 1; });
     if (pj.error) { box.innerHTML = `<p>${esc(nice(pj.error))}</p>`; return; }
     const rows = pj.data, canPub = has('approver');
     const act = r => {
       const b = [];
       if ((canPub && r.listing_state !== 'delisted') || r.listing_state === 'draft') b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
       else if (r.listing_state === 'published') b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
-      if (has('listings_editor') && r.listing_state !== 'delisted') b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
+      if (canMedia() && r.listing_state !== 'delisted') b.push(`<button class="lk" data-media="${r.id}">Photos and media${waiting[r.id] ? ` <span class="mrev pending">${waiting[r.id]} to approve</span>` : ''}</button>`);
       if (has('advisor') || has('listings_editor') || has('approver')) b.push(`<a class="lk" href="#/console/assess/${esc(r.id)}">Assessment</a>`);
       if (r.listing_state === 'draft') b.push(`<button class="lk" data-st="in_review" data-id="${r.id}">Send for review</button>`);
       if (r.listing_state === 'in_review') {
@@ -820,6 +826,7 @@
       return b.join(' ');
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only a Super Admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
+      ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
@@ -934,7 +941,7 @@
     };
     $('[data-new]', box)?.addEventListener('click', () => editor(null));
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
-    $$('[data-media]', box).forEach(b => b.addEventListener('click', () => cMedia($('#cdetail'), rows.find(r => r.id === b.dataset.media))));
+    $$('[data-media]', box).forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.media); if (r) cMedia($('#cdetail'), r, () => cList(box)); }));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
     $$('[data-st]', box).forEach(b => b.addEventListener('click', async () => {
       const r = rows.find(x => x.id === b.dataset.id);
@@ -961,10 +968,15 @@
     }
   }
 
-  /* ---------- Photos and one brochure for a listing ----------
-     Photos are made smaller in the browser before they upload, so pages stay quick on a phone:
-     a 1600 px copy for the gallery and a 640 px copy for cards. The first photo is the cover. */
-  const IMG = 'listing-images', PDF = 'listing-brochures';
+  /* ---------- Photos, renders, floor plans and one brochure for a listing (BL-018) ----------
+     Images are made smaller in the browser before they upload, so pages stay quick on a phone:
+     a 1600 px copy (2400 px for floor plans, so the room labels stay readable) and a 640 px copy for cards.
+     One order covers every image; the first approved photo or render is the cover. A Content Manager's uploads and
+     edits wait for a Super Admin to approve them; only approved files show on a published listing. */
+  const IMG = 'listing-images', PDF = 'listing-brochures', MAX_IMAGES = 60;
+  const MEDIA_KINDS = [['photo', 'Actual photo'], ['render', 'Developer render'], ['floor_plan', 'Floor plan']];
+  const MEDIA_KIND = Object.fromEntries([...MEDIA_KINDS, ['brochure', 'Brochure']]);
+  const REVIEW = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Not approved' };
   const decode = file => (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }) : Promise.reject())
     .catch(() => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => ok(i); i.onerror = () => no(new Error('unreadable')); i.src = u; }));
   const encode = (img, max) => {
@@ -976,74 +988,117 @@
   };
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const cleanName = n => String(n || 'Brochure.pdf').replace(/[\u0000-\u001f<>]/g, '').slice(0, 200);
-  // Show the change on this page's public listing straight away, as a reload would
+  // Show the change on this page's public listing straight away, as a reload would (approved files only)
   const syncSite = (pid, items) => {
     const U = window.BLUI, l = U && U.byId(pid);
     if (l) { l.media = items; U.withMedia(l); U.redraw(); }
   };
+  const isCoverKind = k => k === 'photo' || k === 'render';
 
-  async function cMedia(d, r) {
-    const pid = r.id, url = (b, p) => window.BLUI.fileUrl(b, p);
+  async function cMedia(d, r, onChange) {
+    const pid = r.id, url = (b, p) => window.BLUI.fileUrl(b, p), boss = has('admin');
     const { data, error } = await sb.from('listing_media').select('*').eq('project_id', pid).order('position');
     if (error) { d.innerHTML = `<div class="cpanel"><p>${esc(nice(error))}</p></div>`; return; }
-    const items = data || [], photos = items.filter(x => x.kind === 'photo').sort((a, b) => a.position - b.position), bro = items.find(x => x.kind === 'brochure');
+    const items = data || [];
+    const imgs = items.filter(x => x.kind !== 'brochure').sort((a, b) => a.position - b.position), bro = items.find(x => x.kind === 'brochure');
+    const pending = items.filter(x => x.review_state === 'pending'), coverId = (imgs.find(x => isCoverKind(x.kind) && x.review_state === 'approved') || {}).id;
     syncSite(pid, items);
-    d.innerHTML = `<section class="cpanel media" aria-labelledby="mh"><div class="crow"><h2 class="h-m" id="mh">Photos and brochure: ${esc(r.name)}</h2><button class="lk" type="button" data-close>Close</button></div>
-      <p class="mute">The first photo is the cover on cards and at the top of the page. Photos are made smaller before they upload, so they open quickly on a phone. Up to 40 photos.${r.listing_state === 'published' ? ' This listing is published, so changes show on the site straight away.' : ''}</p>
-      <div class="mup"><label class="btn mfile"><input type="file" id="mphotos" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*" multiple><span>Add photos</span></label><span class="mute">JPEG, PNG, WebP or HEIC from a phone.</span></div>
-      ${photos.length ? `<ol class="mlist">${photos.map((p, i) => `<li data-id="${p.id}">
-        <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${i ? '' : '<span class="mcov">Cover</span>'}</div>
-        <div class="mbody"><label class="inp"><span>Caption, also read out to people who cannot see the photo</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label>
-        <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < photos.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
-        : '<p class="mempty">No photos yet. Until there are, the page shows a drawing.</p>'}
+    const badge = x => `<span class="mrev ${esc(x.review_state || 'pending')}">${esc(REVIEW[x.review_state] || REVIEW.pending)}</span>${x.review_state === 'rejected' && x.review_note ? `<p class="mnote">Reason: ${esc(x.review_note)}</p>` : ''}`;
+    const reviewBtns = x => boss && x.review_state !== 'approved' ? `<button class="lk" type="button" data-ok>Approve</button>${x.review_state === 'pending' ? '<button class="lk danger" type="button" data-no>Reject</button>' : ''}` : '';
+    d.innerHTML = `<section class="cpanel media" aria-labelledby="mh"><div class="crow"><h2 class="h-m" id="mh">Photos and media: ${esc(r.name)}</h2><button class="lk" type="button" data-close>Close</button></div>
+      <p class="mute">${boss ? 'Your own uploads and edits are approved straight away. Files from a Content Manager wait here for your approval.' : 'New files and edits wait for a Super Admin to approve them. Only approved files show on the listing.'} The first approved photo or render is the cover on cards and at the top of the page. Up to ${MAX_IMAGES} images.${r.listing_state === 'published' ? ' This listing is published, so approved changes show on the site straight away.' : ''}</p>
+      ${boss && pending.length ? `<div class="mqueue"><b>${pending.length} ${pending.length === 1 ? 'file is' : 'files are'} waiting for your approval.</b><button class="btn" type="button" data-okall>Approve all ${pending.length}</button></div>` : ''}
+      <div class="mup mrow2">${sel('mkind', 'What are you adding?', MEDIA_KINDS, 'photo')}
+        <div><label class="btn mfile"><input type="file" id="mphotos" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*" multiple><span>Add images</span></label></div></div>
+      <p class="mute">Actual photo: taken at the property. Developer render: anything the developer made, including CGI and artist's impressions; it is always labelled as a render on the site. Floor plan: the developer's plan drawing. JPEG, PNG, WebP or HEIC from a phone.</p>
+      ${imgs.length ? `<ol class="mlist">${imgs.map((p, i) => `<li data-id="${p.id}">
+        <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${p.id === coverId ? '<span class="mcov">Cover</span>' : ''}<span class="mkind">${esc(MEDIA_KIND[p.kind] || p.kind)}</span></div>
+        <div class="mbody"><div>${badge(p)}</div>
+        <div class="mrow2">${sel('mk-' + p.id, 'Type', MEDIA_KINDS, p.kind)}<label class="inp"><span>Caption, also read out to people who cannot see the image</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label></div>
+        <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < imgs.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i && isCoverKind(p.kind) ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}${reviewBtns(p)}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
+        : '<p class="mempty">No images yet. Until an approved photo or render is added, the page shows a drawing.</p>'}
       <div class="mbro"><h3 class="h-s">Brochure</h3>
-        ${bro ? `<p><a class="lk" href="${esc(url(PDF, bro.path))}" target="_blank" rel="noopener">${esc(bro.file_name || 'Brochure.pdf')}</a> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p>` : '<p class="mute">No brochure yet.</p>'}
-        <p class="mute">One PDF, up to 20 MB. Anyone can download it from the listing page while the listing is published.</p>
-        <div class="macts"><label class="btn ghost mfile"><input type="file" id="mpdf" accept="application/pdf,.pdf"><span>${bro ? 'Replace brochure' : 'Add brochure'}</span></label>${bro ? '<button class="lk danger" type="button" data-rmb>Remove brochure</button>' : ''}</div></div>
+        ${bro ? `<p><a class="lk" href="${esc(url(PDF, bro.path))}" target="_blank" rel="noopener">${esc(bro.file_name || 'Brochure.pdf')}</a> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p><div>${badge(bro)}</div>` : '<p class="mute">No brochure yet.</p>'}
+        <p class="mute">One PDF, up to 20 MB. Once approved, anyone can download it from the listing page while the listing is published.</p>
+        <div class="macts" data-bro><label class="btn ghost mfile"><input type="file" id="mpdf" accept="application/pdf,.pdf"><span>${bro ? 'Replace brochure' : 'Add brochure'}</span></label>${bro ? reviewBtns(bro) + '<button class="lk danger" type="button" data-rmb>Remove brochure</button>' : ''}</div></div>
       <p class="done" role="status" aria-live="polite" hidden></p></section>`;
     const m = $('.done', d), say = t => { m.hidden = false; m.textContent = t; };
-    const again = t => cMedia(d, r).then(() => t && say(t));
-    $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; });
+    // The panel is drawn again, so the message goes in the new panel's status line
+    const again = t => cMedia(d, r, onChange).then(() => {
+      const n = $('.media .done', d);
+      if (t && n) { n.hidden = false; n.textContent = t; }
+      if (onChange) onChange.changed = true;
+    });
+    $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; if (onChange && onChange.changed) onChange(); });
+    const review = async (ids, ok) => {
+      let note = null;
+      if (!ok) {
+        note = prompt('Why is this not approved? The Content Manager sees the reason.');
+        if (note === null) return false;
+        if (!note.trim()) { say('A reason is needed to reject a file.'); return false; }
+      }
+      const { error: er } = await sb.rpc('review_listing_media', { ids, approve: ok, note });
+      if (er) { say(nice(er)); return false; }
+      return true;
+    };
+    const okall = $('[data-okall]', d);
+    if (okall) okall.addEventListener('click', async () => {
+      if (!confirm(`Approve ${pending.length} ${pending.length === 1 ? 'file' : 'files'} for ${r.name}? Check that every render is marked as a render.`)) return;
+      okall.disabled = true;
+      if (await review(pending.map(x => x.id), true)) again(`${pending.length} approved.`); else okall.disabled = false;
+    });
 
     $('#mphotos', d).addEventListener('change', async e => {
-      const files = [...e.target.files].slice(0, 40 - photos.length);
-      if (!files.length) { say('This listing already has 40 photos.'); return; }
-      let pos = photos.length ? photos[photos.length - 1].position + 1 : 0, done = 0, bad = 0;
+      const kind = $('#mkind', d).value, room = MAX_IMAGES - imgs.length;
+      const files = [...e.target.files].slice(0, Math.max(0, room));
+      if (!files.length) { say(`This listing already has ${MAX_IMAGES} images.`); return; }
+      let pos = imgs.length ? imgs[imgs.length - 1].position + 1 : 0, done = 0, bad = 0;
       for (const f of files) {
-        say(`Preparing and uploading photo ${done + bad + 1} of ${files.length}…`);
+        say(`Preparing and uploading ${(MEDIA_KIND[kind] || 'image').toLowerCase()} ${done + bad + 1} of ${files.length}…`);
         try {
-          const img = await decode(f), big = await encode(img, 1600), small = await encode(img, 640);
+          const img = await decode(f), big = await encode(img, kind === 'floor_plan' ? 2400 : 1600), small = await encode(img, 640);
           if (img.close) img.close();
           const ext = big.blob.type === 'image/webp' ? 'webp' : 'jpg', base = `${pid}/${newId()}`;
           const up = (path, x) => sb.storage.from(IMG).upload(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000', upsert: false });
           const a = await up(`${base}.${ext}`, big); if (a.error) throw a.error;
-          const b = await up(`${base}-s.${ext}`, small); if (b.error) throw b.error;
-          const ins = await sb.from('listing_media').insert({ project_id: pid, kind: 'photo', path: `${base}.${ext}`, thumb_path: `${base}-s.${ext}`, bytes: big.blob.size, width: big.w, height: big.h, position: pos++ });
+          const b = await up(`${base}-s.${ext}`, small); if (b.error) { await sb.storage.from(IMG).remove([`${base}.${ext}`]); throw b.error; }
+          const ins = await sb.from('listing_media').insert({ project_id: pid, kind, path: `${base}.${ext}`, thumb_path: `${base}-s.${ext}`, file_name: cleanName(f.name), bytes: big.blob.size, width: big.w, height: big.h, position: pos++ });
           if (ins.error) { await sb.storage.from(IMG).remove([`${base}.${ext}`, `${base}-s.${ext}`]); throw ins.error; }
           done++;
-        } catch (err) { bad++; say(err && err.message === 'unreadable' ? `${f.name} could not be read as a photo.` : nice(err)); }
+        } catch (err) { bad++; say(err && err.message === 'unreadable' ? `${f.name} could not be read as an image.` : nice(err)); }
       }
-      again(`${done} ${done === 1 ? 'photo' : 'photos'} added.${bad ? ` ${bad} could not be added.` : ''}`);
+      const skipped = e.target.files.length - files.length;
+      again(`${done} added${done && !boss ? ', waiting for approval' : ''}.${bad ? ` ${bad} could not be added.` : ''}${skipped ? ` ${skipped} left out: the limit is ${MAX_IMAGES} images.` : ''}`);
     });
 
     $$('.mlist li', d).forEach((li, i) => {
-      const p = photos[i];
+      const p = imgs[i];
       $('[data-cap]', li).addEventListener('change', async e => {
-        const { error: er } = await sb.from('listing_media').update({ caption: e.target.value.trim() || null }).eq('id', p.id);
-        say(er ? nice(er) : 'Caption saved.'); if (!er) { p.caption = e.target.value.trim() || null; syncSite(pid, items); }
+        const cap = e.target.value.trim() || null;
+        const { error: er } = await sb.from('listing_media').update({ caption: cap }).eq('id', p.id);
+        if (er) { say(nice(er)); return; }
+        again(boss ? 'Caption saved.' : 'Caption saved. It waits for approval before it shows.');
+      });
+      $('#mk-' + p.id, li).addEventListener('change', async e => {
+        const kind = e.target.value;
+        const { error: er } = await sb.from('listing_media').update({ kind }).eq('id', p.id);
+        if (er) { say(nice(er)); e.target.value = p.kind; return; }
+        again(`Marked as ${MEDIA_KIND[kind].toLowerCase()}.${boss ? '' : ' It waits for approval before it shows.'}`);
       });
       const order = ids => rpc('reorder_listing_photos', { project: pid, ids }, m);
       li.addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
-        const ids = photos.map(x => x.id);
+        const ids = imgs.map(x => x.id);
         if (b.dataset.mv) { const j = i + +b.dataset.mv; [ids[i], ids[j]] = [ids[j], ids[i]]; if (await order(ids)) again('Order saved.'); }
-        else if ('cover' in b.dataset) { ids.splice(i, 1); ids.unshift(p.id); if (await order(ids)) again('Cover changed.'); }
+        else if ('cover' in b.dataset) { ids.splice(i, 1); ids.unshift(p.id); if (await order(ids)) again(p.review_state === 'approved' ? 'Cover changed.' : 'Moved to the top. It becomes the cover once approved.'); }
+        else if ('ok' in b.dataset) { if (await review([p.id], true)) again('Approved.'); }
+        else if ('no' in b.dataset) { if (await review([p.id], false)) again('Not approved. The reason is shown with the file.'); }
         else if ('rm' in b.dataset) {
-          if (!confirm('Remove this photo from the listing?')) return;
-          const { error: er } = await sb.from('listing_media').delete().eq('id', p.id);
-          if (er) { say(nice(er)); return; }
+          if (!confirm(`Remove this ${(MEDIA_KIND[p.kind] || 'image').toLowerCase()} from the listing?`)) return;
+          const { data: gone, error: er } = await sb.from('listing_media').delete().eq('id', p.id).select('id');
+          if (er || !(gone || []).length) { say(er ? nice(er) : 'This file could not be removed.'); return; }
           await sb.storage.from(IMG).remove([p.path, p.thumb_path].filter(Boolean));
-          again('Photo removed.');
+          again('Removed.');
         }
       });
     });
@@ -1059,15 +1114,20 @@
       const res = bro ? await sb.from('listing_media').update(row).eq('id', bro.id) : await sb.from('listing_media').insert({ project_id: pid, kind: 'brochure', ...row });
       if (res.error) { await sb.storage.from(PDF).remove([path]); say(nice(res.error)); return; }
       if (bro) await sb.storage.from(PDF).remove([bro.path]);
-      again(bro ? 'Brochure replaced.' : 'Brochure added.');
+      again((bro ? 'Brochure replaced.' : 'Brochure added.') + (boss ? '' : ' It waits for approval before it shows.'));
     });
-    const rmb = $('[data-rmb]', d);
-    if (rmb) rmb.addEventListener('click', async () => {
-      if (!confirm('Remove the brochure from this listing?')) return;
-      const { error: er } = await sb.from('listing_media').delete().eq('id', bro.id);
-      if (er) { say(nice(er)); return; }
-      await sb.storage.from(PDF).remove([bro.path]);
-      again('Brochure removed.');
+    const bb = $('[data-bro]', d);
+    bb.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || !bro) return;
+      if ('ok' in b.dataset) { if (await review([bro.id], true)) again('Brochure approved.'); }
+      else if ('no' in b.dataset) { if (await review([bro.id], false)) again('Brochure not approved.'); }
+      else if ('rmb' in b.dataset) {
+        if (!confirm('Remove the brochure from this listing?')) return;
+        const { data: gone, error: er } = await sb.from('listing_media').delete().eq('id', bro.id).select('id');
+        if (er || !(gone || []).length) { say(er ? nice(er) : 'The brochure could not be removed.'); return; }
+        await sb.storage.from(PDF).remove([bro.path]);
+        again('Brochure removed.');
+      }
     });
     d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1177,7 +1237,7 @@
     }));
   }
 
-  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
+  const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
     if (t === 'user_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role given` : `${ROLE_NAME[b.role] || b.role} role removed`;
@@ -1191,7 +1251,13 @@
       if (b.assigned_advisor !== x.assigned_advisor) return 'Advisor assigned';
     }
     if (t === 'briefs' && a.action === 'insert') return `New enquiry${x.source ? ' from ' + x.source : ''}`;
-    if (t === 'listing_media') return `${x.kind || b.kind || 'File'} ${a.action === 'insert' ? 'added' : a.action === 'delete' ? 'removed' : 'changed'}`;
+    if (t === 'listing_media') {
+      const nm = MEDIA_KIND[x.kind || b.kind] || 'File';
+      if (a.action === 'update' && b.review_state !== x.review_state && x.review_state !== 'pending') return `${nm} ${x.review_state === 'approved' ? 'approved' : 'not approved'}${x.review_note ? ': ' + x.review_note : ''}`;
+      if (a.action === 'update' && b.kind && b.kind !== x.kind) return `${MEDIA_KIND[b.kind] || b.kind} marked as ${nm.toLowerCase()}`;
+      if (a.action === 'update' && b.position !== x.position && b.caption === x.caption && b.path === x.path) return `${nm} moved`;
+      return `${nm} ${a.action === 'insert' ? 'added' : a.action === 'delete' ? 'removed' : 'changed'}`;
+    }
     if (t === 'project_changes') return a.action === 'insert' ? 'Change proposed' : `Change ${x.state || 'updated'}`;
     return `${a.action} ${t}`;
   };
