@@ -207,8 +207,8 @@
 .ytcrit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;max-width:900px}
 .ytcrit div{border-top:3px solid;padding-top:8px}
 .ytcrit .g{border-color:#4E9B67}.ytcrit .y{border-color:var(--y)}.ytcrit .r{border-color:#C0503F}
-.ytcrit dt{font:600 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#bdbdbd}
-.ytcrit dd{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#e6e6e6}
+.ytcrit dt{font:600 10.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute,#6b6b6b)}
+.ytcrit dd{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:inherit}
 @media (max-width:640px){.ytcrit{grid-template-columns:1fr}}
 
 /* Team console: assessment editor */
