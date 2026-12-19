@@ -123,14 +123,6 @@
       $('#discover').classList.add('sel-none');
     }
 
-    const steps = [
-      ['Who is building it?', 'Their delivery record, past projects and how they handled delays.', 'Developer', [61, 25]],
-      ['Is the paperwork clean?', 'Title, approvals and the K-RERA registration, read line by line.', 'Approvals', [72, 87]],
-      ['What will it really cost?', 'The price after charges, parking, GST and the payment plan, set against nearby homes.', 'Value', [64, 56]],
-      ['Will the neighbourhood hold up?', 'Water, roads, flooding, schools and the commute, checked at the address.', 'Neighbourhood', [20, 70]],
-    ];
-    $('#steps').innerHTML = steps.map((s, i) => `<li class="rv${i ? ' d' + i : ''}"><span class="n">0${i + 1}</span><span class="k">${s[2]}</span><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
-
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
@@ -223,6 +215,7 @@
           <p class="eyebrow dk">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">What we checked, and what is still open</h2>
           <p class="xp-note">Approved findings only, each with how we know it. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <p class="bl-after"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Assessment pending</p>'}</div>
           ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh these findings against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
@@ -380,6 +373,14 @@
     const link = event.target.closest('.tile');
     const target = direction > 0 ? link.nextElementSibling : link.previousElementSibling;
     if (target) target.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#mainnav').classList.contains('open')) {
+      $('.menu').click(); $('.menu').focus();
+    }
+  });
+  $('#mainnav').addEventListener('click', e => {
+    if (e.target.closest('a') && $('#mainnav').classList.contains('open')) $('.menu').click();
   });
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);

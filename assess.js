@@ -323,65 +323,141 @@
   /* ================= The Yes Test: the buyer's own check, on the same twelve ================= */
   const MOMENTS = [['visit', 'Before you visit'], ['negotiate', 'Before you negotiate'], ['pay', 'Before you pay an EOI or booking amount']];
   const ORDER = MOMENTS.flatMap(([m]) => CHECKS.filter(c => c.when === m));
-  let yt = { i: -1, a: [], home: '', found: null };
-  async function drawYes() {
+  const KEY = 'brickloop-yes-2';
+  const fresh = (home = '') => ({ home, answers: {}, index: -1, quick: true, found: null });
+  let yt = fresh();
+  function restore() {
+    try {
+      const x = JSON.parse(sessionStorage.getItem(KEY));
+      if (!x || typeof x.home !== 'string' || (x.home && !byId(x.home))) return fresh();
+      const a = fresh(x.home);
+      for (const c of ORDER) if (['yes','no','ns'].includes(x.answers?.[c.n])) a.answers[c.n] = x.answers[c.n];
+      a.quick = !!x.quick;
+      if (Number.isInteger(x.index) && x.index >= 0 && x.index <= ORDER.length) a.index = x.index;
+      return a;
+    } catch { return fresh(); }
+  }
+  function saveYes() {
+    const {home, answers, index, quick} = yt;
+    try { sessionStorage.setItem(KEY, JSON.stringify({home,answers,index,quick})); } catch {}
+  }
+  const short = ORDER.filter(c => [4,7,10].includes(c.n));
+  const homeName = state => byId(state.home)?.name || 'A home outside the selection';
+  const openItems = state => ORDER.filter(c => ['no','ns'].includes(state.answers[c.n]));
+  const nextItems = state => ORDER.filter(c => !state.answers[c.n]);
+  const status = a => ({yes:'Yes', ns:'Not sure', no:'No'})[a] || 'Unchecked';
+  const share = state => {
+    const labels = ['Promoter','Delivery','Possession','RERA','Plans','Title','All-in cost','Comparables','EOI terms','Access','Water','Daily life'];
+    const codes = openItems(state).map(c => labels[c.n - 1]).join(', ');
+    return `<button class="btn" data-lead="second_opinion" data-title="Request a Decision Note" data-project="${esc(state.home)}" data-open="${codes ? 'YES Test · ' + codes : ''}">Ask for a Decision Note</button>`;
+  };
+  function drawYes(focus = true) {
     const box = $('#yt'); if (!box) return;
-    if (yt.i < 0) {
+    const seq = yt.quick ? short : ORDER;
+    const answered = Object.keys(yt.answers).length;
+    if (yt.index < 0) {
       box.innerHTML = `<div class="ytq ytstart">
-        <p class="eyebrow">Twelve checks, in the order you need them</p>
-        <h2 class="ytt" tabindex="-1">Which home are you thinking about?</h2>
-        <p class="yttip">Optional. If Brickloop has published an assessment for it, you see what we found beside each question.</p>
-        <label class="sel ytsel"><span>Home</span><select id="ytHome"><option value="">A home not listed here</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
-        <button class="btn" data-ytgo>Start</button></div>`;
-      return;
+        <h2 class="ytt" tabindex="-1">Which home are you considering?</h2>
+        <label class="sel ytsel"><span>Home · optional</span><select id="ytHome"><option value="">A home outside the selection</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+        <div class="bl-actions"><button class="btn" data-start="quick">Three quick checks</button><button class="lk" data-start="all">All twelve checks</button></div>
+        <p class="yttip">Start with registration, the full price and your commute. You can finish the rest later in this tab.</p></div>`;
+    } else if (yt.index >= seq.length) {
+      const open = openItems(yt), rest = nextItems(yt);
+      box.innerHTML = `<div class="ytres"><p class="eyebrow">${esc(homeName(yt))} · ${answered} of 12 answered</p>
+        <h2 class="h-l" tabindex="-1">${open.length ? open.length + (open.length === 1 ? ' question to resolve.' : ' questions to resolve.') : rest.length ? 'You’ve made a start.' : 'Your checklist is complete.'}</h2>
+        <p class="lede">These are your answers. Only a reviewed Decision Note contains an advisor’s recommendation.</p>
+        ${MOMENTS.map(([m,t]) => {
+          const group = open.filter(c => c.when === m);
+          return group.length ? `<div class="ytg"><h3>${t}</h3><ul>${group.map(c => `<li><span class="chip">${status(yt.answers[c.n])}</span><div><b>${esc(c.ask)}</b><p>${esc(c.tip)}</p></div></li>`).join('')}</ul></div>` : '';
+        }).join('')}
+        <div class="bl-actions">${rest.length ? `<button class="btn" data-continue>Continue · ${rest.length} left</button>` : ''}
+          <a class="lk" href="#/decision-note/mine">Review my answers</a>${share(yt)}
+          <button class="lk" data-clear>Start again</button></div></div>`;
+    } else {
+      const c = seq[yt.index], finding = yt.found && resolve(yt.found,c.n,{kind:'phase',ref:''})?.row;
+      const proof = finding ? `<div class="ytfound"><p>${esc(yt.found.phase)} · ${esc(day(yt.found.approved))}</p>${chipFd(finding.finding)} ${chipEv(finding.evidence_status)}<p>${esc(finding.buyer_implication || '')}</p></div>` :
+        yt.home ? '<p class="ytfound">No published finding available for this check.</p>' : '';
+      box.innerHTML = `<div class="ytq">
+        <p class="eyebrow">${esc(homeName(yt))} · ${yt.index+1} of ${seq.length}</p>
+        <h2 class="ytt" tabindex="-1">${esc(c.ask)}</h2><p class="yttip">${esc(c.tip)}</p>${proof}
+        <div class="yta" role="group" aria-label="Your answer">${['yes','ns','no'].map(k => `<button data-yt="${k}" aria-pressed="${yt.answers[c.n]===k}">${status(k)}</button>`).join('')}</div>
+        <div class="bl-actions"><button class="lk" data-ytback>Back</button>${answered ? '<a class="lk" href="#/decision-note/mine">Review my answers</a>' : ''}<button class="lk" data-clear>Start again</button></div></div>`;
     }
-    if (yt.i >= ORDER.length) {
-      const open = ORDER.map((c, i) => ({ c, a: yt.a[i] })).filter(x => x.a !== 'yes');
-      box.innerHTML = `<div class="ytres">
-        <p class="eyebrow">Your list</p>
-        <h2 class="h-xl">${open.length ? `${open.length} ${open.length === 1 ? 'thing' : 'things'} to settle <em>before you say yes.</em>` : 'You have asked <em>the hard questions.</em>'}</h2>
-        <p class="lede">This list is for you, not a score for any home. Your answers stay on this page unless you send them to an advisor.</p>
-        ${MOMENTS.map(([m, t]) => { const xs = open.filter(x => x.c.when === m); return xs.length ? `<div class="ytg"><h3>${t}</h3><ul>${xs.map(x => `<li><span class="chip ${x.a === 'no' ? 'no' : 'ns'}">${x.a === 'no' ? 'No' : 'Not sure'}</span><div><b>${esc(x.c.ask)}</b><p>${esc(x.c.tip)}</p></div></li>`).join('')}</ul></div>` : ''; }).join('')}
-        <div class="links">${open.length ? `<button class="btn" data-lead="second_opinion"${yt.home ? ` data-project="${esc(yt.home)}"` : ''} data-open="${esc(open.map(x => x.c.t).join('; ').slice(0, 200))}" data-title="Go through my list with an advisor">Go through it with an advisor</button>` : '<button class="btn" data-lead="shortlist">Get a shortlist</button>'}<button class="lk" data-ytprint>Print this list</button><button class="lk" data-ytagain>Start again</button></div></div>`;
-      return;
+    if (focus) {
+      $('h2', box)?.focus({preventScroll:true});
+      box.scrollIntoView({block:'start',behavior:U.reduce?'auto':'smooth'});
     }
-    const c = ORDER[yt.i], m = MOMENTS.find(x => x[0] === c.when)[1];
-    let found = '';
-    if (yt.found) {
-      const r = resolve(yt.found, c.n, { kind: 'phase', ref: '' });
-      found = `<div class="ytfound"><p class="eyebrow">What Brickloop found · ${esc(yt.found.phase)}, reviewed ${esc(day(yt.found.approved))}</p><div class="atags">${chipFd(r.row.finding)}${chipEv(r.row.evidence_status)}</div>${r.row.buyer_implication ? `<p>${esc(r.row.buyer_implication)}</p>` : ''}</div>`;
-    } else if (yt.home) found = '<p class="ytfound ytnone">Assessment pending for this home. Nothing here has been checked by Brickloop yet.</p>';
-    box.innerHTML = `<div class="ytq">
-      <div class="ytp" aria-hidden="true">${ORDER.map((_, i) => `<i class="${i < yt.i ? 'd' : i === yt.i ? 'c' : ''}"></i>`).join('')}</div>
-      <p class="eyebrow">${esc(m)} · ${yt.i + 1} of ${ORDER.length} · ${esc(c.t)}</p>
-      <h2 class="ytt" tabindex="-1">${esc(c.ask)}</h2>
-      <p class="yttip">${esc(c.tip)}</p>
-      ${found}
-      <div class="yta" role="group" aria-label="Your answer">${[['yes', 'Yes'], ['ns', 'Not sure'], ['no', 'No']].map(([k, t]) => `<button data-yt="${k}" aria-pressed="${yt.a[yt.i] === k}">${t}</button>`).join('')}</div>
-      <button class="ytback" data-ytback>Back</button></div>`;
-    const h = $('.ytt'); h && h.focus({ preventScroll: true });
   }
-  function yes(v) {
-    const { cta } = window.BLPages.parts;
-    yt = { i: -1, a: [], home: '', found: null };
+  async function refreshYes(focus) {
+    const snapshot = yt, box = $('#yt');
+    drawYes(focus);
+    if (snapshot.home && snapshot.index >= 0) {
+      const xs = await load(snapshot.home);
+      if (snapshot !== yt || !box?.isConnected || !xs.length) return;
+      snapshot.found = xs.length === 1 ? xs[0] : null;
+      if (snapshot.found) drawYes(false);
+    }
+  }
+  function yes(v, id) {
+    yt = restore();
+    if (id && byId(id) && id !== yt.home) yt = fresh(id);
+    if (id && !byId(id)) yt = fresh();
     v.innerHTML = `<section class="yt dark"><div class="wrap">
-      <div class="ythead"><img class="etch" src="drawings/checklist.webp" width="512" height="512" alt=""><p class="eyebrow">The Yes Test</p><h1 class="h-hero">Twelve checks <em>before yes.</em></h1><p class="lede">The same twelve checks Brickloop uses, asked of you, in the order you meet them: before you visit, before you negotiate, and before you pay anything. <a class="lk" href="#/how-we-assess">How we assess</a></p></div>
-      <div id="yt" aria-live="polite"></div></div></section>` + cta('Stuck on one of the twelve? An advisor can work through it with you.');
-    drawYes();
-    return 'The Yes Test';
+      <div class="ythead"><p class="eyebrow">The YES Test</p><h1 class="h-hero">What’s still <em>open?</em></h1><p class="lede">Check a home before a visit, negotiation or payment. Your answers stay in this tab unless you choose to share them.</p></div>
+      <div id="yt" aria-live="polite"></div></div></section>`;
+    refreshYes(false);
+    return 'The YES Test';
   }
-  document.addEventListener('click', async e => {
-    const t = e.target;
-    if (t.closest('[data-ytgo]')) {
-      yt.home = ($('#ytHome') || {}).value || ''; yt.found = null; yt.i = 0;
-      if (yt.home) { const xs = await load(yt.home); yt.found = xs[0] || null; }
-      drawYes(); return;
-    }
-    const y = t.closest('[data-yt]'); if (y) { yt.a[yt.i] = y.dataset.yt; yt.i++; drawYes(); $('.yt') && $('.yt').scrollIntoView({ behavior: U.reduce ? 'auto' : 'smooth' }); }
-    if (t.closest('[data-ytback]')) { yt.i = Math.max(-1, yt.i - 1); drawYes(); }
-    if (t.closest('[data-ytagain]')) { yt = { i: -1, a: [], home: yt.home, found: null }; drawYes(); }
-    if (t.closest('[data-ytprint]')) print();
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#yt button'); if (!t) return;
+    const seq = yt.quick ? short : ORDER;
+    if (t.dataset.start) {
+      const home = $('#ytHome').value;
+      if (home !== yt.home) yt = fresh(home);
+      yt.index = 0; yt.quick = t.dataset.start === 'quick';
+    } else if (t.dataset.yt && seq[yt.index]) {
+      yt.answers[seq[yt.index].n] = t.dataset.yt;
+      do { yt.index++; } while (seq[yt.index] && yt.answers[seq[yt.index].n]);
+    } else if (t.hasAttribute('data-continue')) {
+      yt.quick = false; yt.index = ORDER.findIndex(c => !yt.answers[c.n]);
+    } else if (t.hasAttribute('data-ytback')) yt.index--;
+    else if (t.hasAttribute('data-clear')) yt = fresh();
+    else return;
+    saveYes();
+    if (t.dataset.start) refreshYes(true); else drawYes();
   });
 
-  window.BLAssess = { CHECKS, AREAS, EV, EV_SAYS, FD, RC, SCOPE, KIND, what, day, inr, load, shape, resolve, scopesOf, costsFor, full, summary, recList, checkRow, chipEv, chipFd, pending, prop, compare, how, yes, clear: () => cache.clear() };
+  function note(v, mode) {
+    const state = restore(), mine = mode === 'mine' && Object.keys(state.answers).length;
+    const example = `<article class="bl-note">
+      <p class="eyebrow dk">Fictional example · Two 3 BHK homes</p>
+      <h2 class="h-l">Visit the smaller home first.</h2>
+      <p>A family wants a study and a school run under 30 minutes. Their firm all-in ceiling is ₹1.80 crore.</p>
+      <dl>
+        <div><dt>Home A · ₹1.74 Cr</dt><dd>The smaller bedroom fits a desk. A weekday school run took 22 minutes. The written quote includes parking.</dd></div>
+        <div><dt>Home B · ₹1.79 Cr quoted</dt><dd>A separate study gives both parents room to work. Parking is unpriced. The school run took 39 minutes.</dd></div>
+        <div><dt>The trade-off</dt><dd>Home A gives up a dedicated study. Home B misses the travel limit and may exceed the budget.</dd></div>
+        <div><dt>Before paying</dt><dd>Repeat the school run during term. Get a complete unit quote and a written legal review. Keep the decision open until both are in hand.</dd></div>
+        <div><dt>What could change this</dt><dd>Reconsider Home B if a school bus solves the morning journey and its final price stays within ₹1.80 crore.</dd></div>
+      </dl></article>`;
+    const list = mine ? `<article class="bl-note"><p class="eyebrow dk">Personal checklist · Self-reported</p><h2 class="h-l">${esc(homeName(state))}</h2>
+      <p>${openItems(state).length} open · ${nextItems(state).length} unchecked. An advisor has not reviewed these answers.</p>
+      <dl>${ORDER.map((c,i) => `<div><dt>${esc(c.t)}<br><button class="lk" data-revisit="${i}">${status(state.answers[c.n])} · Edit</button></dt><dd>${esc(c.ask)}${state.answers[c.n] !== 'yes' ? '<p>'+esc(c.tip)+'</p>' : ''}</dd></div>`).join('')}</dl></article>` : example;
+    v.innerHTML = `<section class="sec"><div class="wrap bl-paper">
+      <p class="eyebrow dk">Brickloop Advisors</p><h1 class="h-xl">${mine?'Your YES Test':'The Decision Note'}</h1>
+      <p class="bl-intro">${mine?'Your working list, saved in this tab.':'A second opinion on the homes you’ve shortlisted. See the trade-offs, our recommendation and what could change it.'}</p>
+      ${list}
+      <div class="bl-actions">${share(mine ? state : fresh())}<button class="lk" data-print-note>Print or save PDF</button>
+        <a class="lk" href="${mine?'#/decision-note':'#/yes-test'}">${mine?'Read an example Decision Note':'Take the YES Test'}</a>
+        ${!mine && Object.keys(state.answers).length ? '<a class="lk" href="#/decision-note/mine">My checklist</a>' : ''}
+      </div>
+      <p class="bl-after">A shared Decision Note is available through <a class="lk" href="#/account">your account</a>. <a class="lk" href="#/about">Who reviews it and who pays</a></p>
+    </div></section>`;
+    v.querySelectorAll('[data-revisit]').forEach(b => b.onclick = () => {
+      yt = state; yt.quick = false; yt.index = +b.dataset.revisit; saveYes(); location.hash = '#/yes-test';
+    });
+    return mine ? 'My checklist' : 'Decision Note';
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-print-note]')) window.print(); });
+  window.BLAssess = { CHECKS, AREAS, EV, EV_SAYS, FD, RC, SCOPE, KIND, what, day, inr, load, shape, resolve, scopesOf, costsFor, full, summary, recList, checkRow, chipEv, chipFd, pending, prop, compare, how, yes, note, clear: () => cache.clear() };
 })();

@@ -422,4 +422,5 @@
     show('results', { animate: false });
   }
   window.BLDiscovery = { state: () => JSON.parse(JSON.stringify(S)), show, fromStory, track };
+  window.dispatchEvent(new Event('bl-discovery-ready'));
 })();

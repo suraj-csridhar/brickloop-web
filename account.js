@@ -543,7 +543,7 @@
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')],
-      ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['clients', 'Client experiences', has('listings_editor') || has('approver')], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
@@ -553,7 +553,7 @@
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
+    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, has('approver')), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }

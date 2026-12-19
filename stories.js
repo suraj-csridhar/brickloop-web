@@ -83,7 +83,7 @@
       <p class="ls-line">${esc(r.line)}</p>
       ${r.weekly ? `<p class="ls-wkly">${esc(r.weekly)}</p>` : ''}
       ${r.moments.length ? `<p class="ls-mh">What that time could hold, on an ordinary working day</p><ul class="ls-mom">${r.moments.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
-      ${r.basis ? `<p class="ls-basis">Worked out as ${esc(r.basis)} The time comes back a little each working day, not as days off.</p>` : ''}
+      ${r.basis ? `<p class="ls-basis">Worked out as ${esc(r.basis)} ${r.direction === 'saved' ? 'The time comes back a little each commuting day.' : ''}</p>` : ''}
       <div class="ls-go"><button type="button" class="ls-find" data-ls="commute-homes">Find homes that could shorten my commute <span aria-hidden="true">→</span></button>
         <p class="ls-gonote">We show a home only where an advisor has noted something about the commute, and we never quote travel times we have not checked.</p></div>`;
   }
@@ -97,16 +97,21 @@
     i = (i + N) % N;
     if (i === at) return;
     const prev = $$('.ls-panel', root)[at], next = $$('.ls-panel', root)[i];
-    at = i;
+    pending = null; at = i;
     try { sessionStorage.setItem('bl-story', K.STORIES[at].id); } catch (e) { /* fine */ }
     $$('.ls-tab', root).forEach((t, k) => { t.setAttribute('aria-selected', k === at); t.tabIndex = k === at ? 0 : -1; });
     closeCalc(false);
+    const focused = document.activeElement;
     prev.hidden = true; next.hidden = false;
     $$('.ls-choice', root).forEach(c => { c.hidden = true; c.innerHTML = ''; });
     if (!reduce()) { next.classList.add('ls-enter'); requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('ls-enter'))); }
     const img = $('img', next); if (img) img.loading = 'eager';
     // Preload the next drawing so a step forward feels immediate
     const ahead = $$('.ls-panel img', root)[(at + 1) % N]; if (ahead) ahead.loading = 'eager';
+    if (how === 'arrow' && prev.contains(focused)) {
+      const action = focused.dataset.ls === 'prev' ? 'prev' : 'next';
+      $(`[data-ls="${action}"]`, next).focus({preventScroll:true});
+    }
     if (focusTab) $$('.ls-tab', root)[at].focus();
     else if (how === 'swipe' || how === 'arrow') $('#ls-say-nav').textContent = `Story ${at + 1} of ${N}: ${K.STORIES[at].headline}`;
     track('story_navigated', { story: K.STORIES[at].id });
@@ -128,13 +133,23 @@
   function closeCalc(focus = true) {
     const box = $('#ls-calc', root), cta = $('#ls-p-time .ls-cta', root);
     if (!box || box.hidden) return;
+    clearTimeout(doneTimer); clearTimeout(sayTimer);
     box.hidden = true; cta.setAttribute('aria-expanded', 'false');
     if (focus) cta.focus();
   }
   // Hand the story to the Life Profile. A profile the buyer already has is never changed without asking.
-  function toProfile(story, context) {
+  let pending;
+  window.addEventListener('bl-discovery-ready', () => {
+    if (pending && pending.story === K.STORIES[at] && !$('#home-view').hidden) toProfile(pending.story, pending.context);
+    pending = null;
+  });
+  function toProfile(story, context = story.id === 'quiet' ? 'quiet' : '') {
     const D = Dx();
-    if (!D || !D.fromStory) { location.hash = '#life-profile'; return; }
+    if (!D || !D.fromStory) {
+      pending = { story, context };
+      $('#ls-say-nav').textContent = 'Loading homes…';
+      return;
+    }
     const h = K.handoff(D.state(), story.id, { context });
     if (h.kind === 'conflict') return ask(story, h, context);
     D.fromStory(h.next);
@@ -146,7 +161,7 @@
     box.innerHTML = `<p class="ls-ask" id="ls-ask-${story.id}">Your Life Profile leads with ${esc(theirs)}. Look for ${esc(want)} instead, or keep your answers? Your budget stays as it is.</p>
       <div class="ls-askb" role="group" aria-labelledby="ls-ask-${story.id}"><button type="button" class="ls-use" data-ls="use">Use this story</button><button type="button" class="ls-keep" data-ls="keep">Keep my answers</button></div>`;
     box.hidden = false;
-    box._h = h; box._story = story;
+    box._context = context; box._story = story;
     $('.ls-use', box).focus();
   }
 
@@ -162,7 +177,7 @@
       track('story_cta_selected', { story: s.id });
       return s.action === 'calculator' ? openCalc() : toProfile(s);
     }
-    if (act === 'close') return closeCalc();
+    if (act === 'close') { pending = null; return closeCalc(); }
     if (act === 'reset') {
       V = K.defaults();
       Object.keys(F).forEach(k => { $(`#ls-${k}-r`, root).value = V[k]; $(`#ls-${k}-n`, root).value = V[k]; err(k, ''); });
@@ -170,9 +185,11 @@
     }
     if (act === 'commute-homes') { track('story_cta_selected', { story: 'time' }); return toProfile(K.byId('time'), 'commute'); }
     if (act === 'use' || act === 'keep') {
-      const box = t.closest('.ls-choice'), h = box._h;
+      const box = t.closest('.ls-choice');
+      // Re-read the profile in case the buyer edited the budget while the prompt was open.
+      const h = K.handoff(Dx().state(), box._story.id, { context: box._context });
       box.hidden = true; box.innerHTML = '';
-      return Dx().fromStory(act === 'use' ? h.use : h.next);
+      return Dx().fromStory(act === 'use' && h.use ? h.use : h.next);
     }
   });
   // Tabs: arrow keys, Home and End move between stories (WAI-ARIA tabs, selection follows focus)
@@ -193,16 +210,16 @@
     const wk = $('.ls-wk', root); if (wk) wk.textContent = V.weeks;
     clearTimeout(sayTimer);
     sayTimer = setTimeout(() => { $('#ls-say', root).textContent = K.describe(V).announce; }, 700);
+    clearTimeout(doneTimer);
     if (!adjusted) return;
     if (!touched) { touched = true; once('bl-calc-adj', () => track('calculator_adjusted', { story: 'time' })); }
-    clearTimeout(doneTimer);
     // Completed: the visitor changed something and then let the result stand for two seconds
     doneTimer = setTimeout(() => once('bl-calc-done', () => track('calculator_completed', { story: 'time' })), 2000);
   }
   root.addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k) return;
     const r = K.read(k, e.target.value);
-    if (r.error) { err(k, r.error); return; }
+    if (r.error) { clearTimeout(doneTimer); err(k, r.error); return; }
     err(k, '');
     V[k] = r.value;
     const other = e.target.type === 'range' ? $(`#ls-${k}-n`, root) : $(`#ls-${k}-r`, root);
@@ -212,15 +229,17 @@
   // Leaving a number box with a problem puts back the last good value, so the result always matches the boxes
   root.addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k || e.target.type !== 'number') return;
-    if (K.read(k, e.target.value).error) { e.target.value = V[k]; $(`#ls-${k}-r`, root).value = V[k]; err(k, ''); }
+    e.target.value = V[k]; err(k, '');
   });
 
   // Swipe between stories on touch screens. Vertical scrolling is left alone.
   let sx = 0, sy = 0, swiping = false;
   root.addEventListener('touchstart', e => {
+    swiping = false;
     if (!e.target.closest('.ls-panel') || e.touches.length !== 1) return;
     swiping = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
+  root.addEventListener('touchcancel', () => { swiping = false; });
   root.addEventListener('touchend', e => {
     if (!swiping) return; swiping = false;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;

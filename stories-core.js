@@ -53,8 +53,8 @@
   /* ---------- Time calculator (BL-006) ---------- */
   // Commutes are round trips in minutes. The defaults are illustrative assumptions, not checked travel times.
   const FIELDS = {
-    current: { label: 'Current daily commute', unit: 'minutes', min: 0, max: 360, step: 5, def: 120 },
-    potential: { label: 'Potential daily commute', unit: 'minutes', min: 0, max: 360, step: 5, def: 60 },
+    current: { label: 'Current daily commute', unit: 'minutes', min: 0, max: 360, step: 1, def: 120 },
+    potential: { label: 'Potential daily commute', unit: 'minutes', min: 0, max: 360, step: 1, def: 60 },
     days: { label: 'Days travelling to work each week', unit: 'days', min: 0, max: 7, step: 1, def: 5 },
     weeks: { label: 'Working weeks per year', unit: 'weeks', min: 1, max: 52, step: 1, def: 48 },
   };
@@ -92,8 +92,8 @@
     const hs = `${h} hour${h === 1 ? '' : 's'}`;
     return r ? `${hs} ${r} minute${r === 1 ? '' : 's'}` : hs;
   }
-  const hoursText = h => `${num(Math.abs(h))} hour${Math.abs(h) === 1 ? '' : 's'}`;
-  const moreHours = h => `${num(Math.abs(h))} more hour${Math.abs(h) === 1 ? '' : 's'}`;
+  const hoursText = h => Math.abs(h) < 1 ? duration(h * 60) : `${num(Math.abs(h))} hour${Math.abs(h) === 1 ? '' : 's'}`;
+  const moreHours = h => Math.abs(h) < 1 ? duration(h * 60).replace(" minute", " more minute") : `${num(Math.abs(h))} more hour${Math.abs(h) === 1 ? '' : 's'}`;
 
   // Everyday moments for a daily saving. Each is a single ordinary day, never a holiday built from scraps of time.
   const MOMENTS = [
@@ -109,14 +109,14 @@
     const basis = `${Math.abs(r.daily)} minutes a day × ${v.days} day${v.days === 1 ? '' : 's'} a week × ${v.weeks} weeks a year ÷ 60.`;
     if (r.direction === 'saved') return {
       ...r, big: hoursText(r.hours), small: 'back in your year.',
-      line: `That’s ${duration(r.daily)} back on every working day.`,
+      line: `That’s ${duration(r.daily)} back on every commuting day.`,
       weekly: `${hoursText(r.weekly / 60)} a week.`,
-      announce: `${hoursText(r.hours)} back in your year. That’s ${duration(r.daily)} back on every working day.`,
+      announce: `${hoursText(r.hours)} back in your year. That’s ${duration(r.daily)} back on every commuting day.`,
       moments: MOMENTS.filter(m => r.daily >= m.min).map(m => m.text).slice(0, 3), basis,
     };
     if (r.direction === 'more') return {
       ...r, big: moreHours(r.hours), small: 'on the road each year.',
-      line: `This move could mean ${moreHours(r.hours)} on the road each year. That’s ${duration(r.daily)} more on every working day.`,
+      line: `This move could mean ${moreHours(r.hours)} on the road each year. That’s ${duration(r.daily)} more on every commuting day.`,
       weekly: `${moreHours(r.weekly / 60)} a week.`,
       announce: `This move could mean ${moreHours(r.hours)} on the road each year.`,
       moments: [], basis,
@@ -145,7 +145,7 @@
     if (!has) return { kind: 'fresh', next: { ...S, ...story, priorities: want, context, step: 'results' } };
     const lead = S.priorities[0];
     const covers = want.length === 2 ? want.every(p => S.priorities.includes(p)) : lead === want[0];
-    const ctxOk = !context || S.context === context;
+    const ctxOk = !context || (lead === want[0] && S.context === context);
     if (covers && ctxOk) return { kind: 'same', next: { ...S, ...story, step: 'results' } };
     return { kind: 'conflict', next: { ...S, ...story, step: 'results' }, use: useStory(S, s, context) };
   }
