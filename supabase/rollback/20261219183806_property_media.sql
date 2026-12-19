@@ -1,4 +1,4 @@
--- Undo 20261219183000_property_media.sql. Pair with the previous account.js, boot.js and app.js release.
+-- Undo 20261219183806_property_media.sql. Pair with the previous account.js, boot.js and app.js release.
 -- Renders and floor plans are removed from listing_media (a render must never come back as a photo);
 -- their files stay in storage. The two extra enum values stay, as Postgres cannot drop them; nothing uses them.
 begin;
@@ -66,6 +66,6 @@ drop function private.can_manage_media();
 drop index if exists public.listing_media_pending, public.listing_media_reviewed_by;
 alter table public.listing_media drop column review_note, drop column reviewed_at,
   drop column reviewed_by, drop column review_state;
-delete from supabase_migrations.schema_migrations where version = '20261219183000';
+delete from supabase_migrations.schema_migrations where version = '20261219183806';
 commit;
 notify pgrst, 'reload schema';

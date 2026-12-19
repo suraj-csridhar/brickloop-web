@@ -20,7 +20,7 @@ const ID = {
         ('${ID.member}','member'),('${ID.gone}','listings_editor');
       insert into public.user_deactivations values ('${ID.gone}');
       insert into public.projects values ('pub','Published home','published'),('dft','Draft home','draft');`);
-    await db.exec(fs.readFileSync('supabase/migrations/20261219183000_property_media.sql', 'utf8'));
+    await db.exec(fs.readFileSync('supabase/migrations/20261219183806_property_media.sql', 'utf8'));
 
     const as = async who => {
       await db.exec('reset role');
@@ -149,7 +149,7 @@ const ID = {
     assert.deepEqual(log.map(l => l.actor), [ID.cm, ID.admin, ID.admin]);
 
     // 10. Rollback file restores the old rules cleanly
-    await db.exec(fs.readFileSync('supabase/rollback/20261219183000_property_media.sql', 'utf8').replace(/delete from supabase_migrations[^;]*;/, ''));
+    await db.exec(fs.readFileSync('supabase/rollback/20261219183806_property_media.sql', 'utf8').replace(/delete from supabase_migrations[^;]*;/, ''));
     assert.equal((await q(`select count(*)::int n from information_schema.columns where table_name='listing_media' and column_name like 'review%'`))[0].n, 0);
     await as('sales');
     await q(`insert into public.listing_media (project_id, kind, path) values ('pub','photo','pub/after-rollback.webp')`);

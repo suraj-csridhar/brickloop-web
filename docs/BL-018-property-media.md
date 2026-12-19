@@ -19,7 +19,7 @@ Team console → Listings → **Photos and media** on any listing that is not de
 
 The database enforces this (row-level security, the `listing_media_guard` trigger and storage policies), not only the screen.
 
-## Database change (migration `20261219183000_property_media.sql`, not yet applied)
+## Database change (migration `20261219183806_property_media.sql`, applied 19 Dec 2026)
 Reuses `listing_media`, the `listing-images` and `listing-brochures` buckets and the audit trigger. No new table or bucket.
 - `media_kind` gains `render` and `floor_plan`.
 - `listing_media` gains `review_state` (pending, approved, rejected), `reviewed_by`, `reviewed_at`, `review_note`.
@@ -35,7 +35,7 @@ Storage note: both listing buckets stay public, as before, so photos load fast f
 1. Apply the migration (Suraj's yes needed). Rename the file to the version Supabase records.
 2. Merge the pull request. Before the migration, the new console screen would show every file as waiting and could not add renders or floor plans; the public site works either way.
 
-Undo: `supabase/rollback/20261219183000_property_media.sql` (removes renders and floor plans from listings; files stay in storage).
+Undo: `supabase/rollback/20261219183806_property_media.sql` (removes renders and floor plans from listings; files stay in storage).
 
 ## Tests
 - `tests/media-db.cjs` (PGlite, live definitions copied to `supabase/tests/media_baseline.sql`): rights for each role, approval, re-approval after edits, order, limits, storage policies, audit rows, rollback.
