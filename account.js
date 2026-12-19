@@ -543,7 +543,7 @@
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')],
-      ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
@@ -553,7 +553,7 @@
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit,
+    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
@@ -976,6 +976,31 @@
     const shown = wireFilter(box, 'fa', 'changes'), byId = Object.fromEntries(data.map(a => [String(a.id), a]));
     $('[data-csv]', box).addEventListener('click', () => csv(`brickloop-audit-${today()}.csv`, ['When', 'Who', 'Area', 'What changed', 'Record'],
       shown().map(tr => byId[tr.dataset.id]).map(a => [a.at, a.actor ? whoName(a.actor, list) : 'System or website', AREA[a.table_name] || a.table_name, auditSays(a), subject(a)])));
+  }
+
+  /* ================= Life Profile: anonymous funnel (BL-003 revision) ================= */
+  // Counts visits, not people. The events hold no answers, budgets, places or contact details.
+  async function cDiscovery(box, days) {
+    const d = [7, 30, 90].includes(+days) ? +days : 30;
+    const { data: s, error } = await sb.rpc('discovery_summary', { p_days: d });
+    if (error) { box.innerHTML = `<p>${esc(/discovery_summary|does not exist|schema cache/i.test(error.message || '') ? 'Life Profile measurement is not switched on in the database yet.' : nice(error))}</p>`; return; }
+    const n = k => Number(s[k] || 0), pc = (a, b) => b ? `${Math.round(100 * a / b)}%` : '·';
+    const tile = (v, t) => `<div class="ttile"><b>${esc(String(v))}</b><span>${esc(t)}</span></div>`;
+    box.innerHTML = `<div class="crow"><p class="mute">Anonymous visits to the homepage Life Profile. A visit is one browser tab. Answers, budgets, places and contact details are never recorded. The 15-second target is a hypothesis to check against these numbers.</p>
+      <p>${[7, 30, 90].map(x => x === d ? `<b>Last ${x} days</b>` : `<a class="lk" href="#/console/discovery/${x}">Last ${x} days</a>`).join(' · ')}</p></div>
+      <h2 class="h-s">Completion</h2><div class="ttiles">
+        ${tile(n('viewed'), 'Saw the Life Profile')}${tile(n('started'), 'Started')}${tile(n('completed'), 'Completed')}
+        ${tile(pc(n('completed'), n('started')), 'Completed, of those who started')}
+        ${tile(s.median_seconds == null ? '·' : s.median_seconds + ' s', 'Median time to complete')}
+        ${tile(s.p75_seconds == null ? '·' : s.p75_seconds + ' s', 'Three in four finish within')}
+        ${tile(pc(n('completed_within_15s'), n('completed')), 'Finished within 15 seconds')}</div>
+      <h2 class="h-s">Where people stop</h2><div class="ttiles">
+        ${tile(n('skipped_at_start'), 'Skipped to all homes')}${tile(n('stopped_at_step_1'), 'Stopped at step 1')}
+        ${tile(n('stopped_at_step_2'), 'Stopped at step 2')}${tile(n('stopped_at_step_3'), 'Stopped at step 3')}</div>
+      <h2 class="h-s">After the results</h2><div class="ttiles">
+        ${tile(n('saw_results'), 'Saw results')}${tile(pc(n('opened_a_home'), n('saw_results')), 'Opened a home')}
+        ${tile(pc(n('refined'), n('saw_results')), 'Refined their choices')}
+        ${tile(pc(n('enquired_after_completing'), n('completed')), 'Started an enquiry after completing')}</div>`;
   }
 
   /* ================= Today: what needs the team next, by role ================= */

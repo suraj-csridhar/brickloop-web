@@ -62,7 +62,7 @@
   const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
   const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
   // The site's own scripts download while the listings load, so nothing waits twice.
-  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
+  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
   FIRST.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src + ver; document.head.appendChild(l); });
   // Accounts (about 240 KB) load once the page is showing, unless this visit needs them straight away:
   // an account page or the return from a sign-in link. A property page gets Save and interest forms when they arrive.
