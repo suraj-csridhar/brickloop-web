@@ -78,3 +78,11 @@ One homepage section after the Life Profile (`#life-stories`). Five fictional sc
 - **Measurement** extends `discovery_events`: lifestyle_viewed, story_viewed, story_navigated, story_cta_selected, calculator_opened, calculator_adjusted, calculator_completed (a change, then the result left for two seconds), story_matches_viewed, sourcing_initiated, plus the existing enquiry_initiated. New events carry only the story's fixed name. Admins see it under **Team console → Life Profile → Lifestyle stories**. The migration `20261219043442_lifestyle_stories.sql` is applied to the Brickloop Supabase project (19 Dec 2026). If the change is ever missing, the new events are refused and fail silently; the Life Profile's own events are unaffected.
 - **Dependency on BL-004:** story matching for real listings uses the advisor tags from `20261219044412_life_profile.sql` (applied 19 Dec 2026). A real listing with no tags never matches a story; the published samples use the fictional tags in `data.js`.
 - **Tests:** `node --test tests/*.test.mjs`; database: stub, `20261218182655_discovery_events.sql`, `20261219043442_lifestyle_stories.sql`, then `supabase/tests/lifestyle_stories_test.sql` (ends ALL PASSED).
+
+## BL-017 · Admin sign-in and roles
+
+Super Admin, Content Manager and Sales are the existing `admin`, `listings_editor` and `advisor` roles. Only a Super Admin changes roles, invites people (the role applies when they open a sign-in link sent to that address, within 14 days) and deactivates or reactivates accounts. A deactivated account cannot sign in, every session ends, and the database refuses it at once. Enquiry access through assignment needs the Sales role. Every change is in the audit log.
+
+Details, permissions, remaining risks and the production checklist: `docs/BL-017-admin-auth.md`. Migration `supabase/migrations/20261219110000_admin_rbac.sql` (not applied yet), rollback in `supabase/rollback/`.
+
+**Tests:** `node tests/rbac-db.cjs` (isolated database, every role and escalation attempts) and `node tests/rbac-console.cjs`. Both need `@electric-sql/pglite` and `jsdom`.

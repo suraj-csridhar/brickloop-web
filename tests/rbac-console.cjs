@@ -1,0 +1,129 @@
+// BL-017 console tests: what each role sees, route protection, deactivation, invitations and sign-out.
+// The database is a stand-in here; tests/rbac-db.cjs checks the real rules. Nothing here touches Supabase.
+const { JSDOM } = require('jsdom');
+const assert = require('node:assert/strict');
+const file = name => require('fs').readFileSync(name, 'utf8');
+const { window: w } = new JSDOM(file('index.html'), { url: 'https://example.org/brickloop-web/', pretendToBeVisual: true, runScripts: 'outside-only' });
+w.matchMedia = () => ({ matches: true, addEventListener() {} });
+w.ResizeObserver = class { observe() {} };
+w.scrollTo = w.HTMLElement.prototype.scrollIntoView = () => {};
+w.HTMLDialogElement.prototype.showModal = function () { this.open = true };
+w.HTMLDialogElement.prototype.close = function () { this.open = false };
+w.BL_CONFIG = { previewOnly: true, analytics: false, url: 'https://db.example', key: 'public' };
+for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
+
+const me = 'u-me', cm = 'u-cm', sales = 'u-sales';
+let access = { active: true, roles: ['admin', 'member'] }, accessError = null, signedIn = true;
+const calls = [], otp = [], signOuts = [];
+let signOutFails = false;
+const now = new Date().toISOString(), old = new Date(Date.now() - 20 * 864e5).toISOString();
+const people = [
+  { id: me, email: 'me@example.test', full_name: 'Me', roles: ['admin', 'member'], deactivated_at: null },
+  { id: cm, email: 'cm@example.test', full_name: 'Casey', roles: ['listings_editor', 'member'], deactivated_at: null },
+  { id: sales, email: 'sales@example.test', full_name: 'Sam', roles: ['advisor', 'member'], deactivated_at: now, deactivation_reason: 'Left' },
+];
+const result = data => { const p = Promise.resolve({ data, error: null }); const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, then: (a, b) => p.then(a, b) }; return q; };
+const sb = {
+  auth: {
+    onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
+    getSession: async () => ({ data: { session: signedIn ? { user: { id: me } } : null } }),
+    signInWithOtp: async a => { otp.push(a); return { error: null }; },
+    signOut: async a => { signOuts.push(a ? a.scope : 'global'); if (signOutFails && !a) return { error: { message: 'network' } }; signedIn = false; return { error: null }; },
+  },
+  from(name) {
+    if (name === 'user_roles') return result(access.roles.map(role => ({ role, user_id: me })));
+    if (name === 'pending_roles') return result([{ email: 'new@example.test', role: 'advisor', added_at: now }, { email: 'late@example.test', role: 'admin', added_at: old }]);
+    return result([]);
+  },
+  async rpc(name, args) {
+    calls.push([name, args]);
+    if (name === 'my_access') return accessError ? { data: null, error: accessError } : { data: access, error: null };
+    if (name === 'admin_users') return { data: structuredClone(people), error: null };
+    if (name === 'admin_deactivate_user') { const p = people.find(x => x.id === args.target); p.deactivated_at = now; p.deactivation_reason = args.reason; return { error: null }; }
+    if (name === 'admin_reactivate_user') { const p = people.find(x => x.id === args.target); p.deactivated_at = null; return { error: null }; }
+    return { data: null, error: null };
+  },
+};
+w.BLHooks = {};
+w.supabase = { createClient: () => sb };
+w.confirm = () => true;
+w.eval(file('account.js'));
+const go = async h => { w.location.hash = h; await tick(); await tick(); };
+const tabs = () => $$('.ctabs a').map(a => a.textContent);
+
+(async () => {
+  await tick(60);
+  // Super Admin
+  await go('#/console/people');
+  assert.equal($('.chead h1').textContent, 'Admin console');
+  assert.ok($('.chead .label').textContent === 'Super Admin');
+  assert.deepEqual(tabs().filter(t => ['People and roles', 'Audit log', 'CRM queue'].includes(t)).length, 3);
+  const page = $('#cbody').textContent;
+  for (const t of ['Sales', 'Content Manager', 'Super Admin', 'Deactivated 1', 'Super Admins']) assert.ok(page.replace(/\s+/g, ' ').includes(t) || page.includes(t.split(' ')[0]), t);
+  assert.ok(!$(`[data-deact="${me}"]`), 'no Deactivate button on your own row');
+  assert.ok($(`[data-deact="${cm}"]`) && $(`[data-react="${sales}"]`));
+  assert.match(page, /expired, add them again/);
+  assert.equal($$('[data-invite]').length, 1, 'only the invitation still in date can be emailed');
+  console.log('  ok Super Admin sees people, roles under their BL-017 names, deactivation and invitation expiry');
+
+  w.prompt = () => '   ';
+  $(`[data-deact="${cm}"]`).click(); await tick();
+  assert.ok(!calls.some(c => c[0] === 'admin_deactivate_user'), 'a blank reason is refused before the database');
+  w.prompt = () => null;
+  $(`[data-deact="${cm}"]`).click(); await tick();
+  assert.ok(!calls.some(c => c[0] === 'admin_deactivate_user'), 'cancel does nothing');
+  w.prompt = () => ' Left the company ';
+  $(`[data-deact="${cm}"]`).click(); await tick(60);
+  assert.equal(JSON.stringify(calls.find(c => c[0] === 'admin_deactivate_user')[1]), JSON.stringify({ target: cm, reason: 'Left the company' }));
+  assert.match($('#pmsg').textContent, /deactivated and signed out everywhere/);
+  $(`[data-react="${sales}"]`).click(); await tick(60);
+  assert.equal(JSON.stringify(calls.find(c => c[0] === 'admin_reactivate_user')[1]), JSON.stringify({ target: sales }));
+  $('[data-invite]').click(); await tick();
+  assert.equal(otp.length, 1);
+  assert.equal(otp[0].email, 'new@example.test');
+  assert.equal(otp[0].options.emailRedirectTo, 'https://example.org/brickloop-web/');
+  console.log('  ok deactivate needs a reason, reactivate works, and the sign-in link returns to this site');
+
+  await go('#/console/audit');
+  assert.ok($('#cbody'));
+  // Content Manager: roles are read again on every console visit, so a change applies without signing out
+  access = { active: true, roles: ['listings_editor', 'member'] };
+  await go('#/console/people');
+  assert.equal($('.chead h1').textContent, 'Team console');
+  assert.ok(!tabs().includes('People and roles') && !tabs().includes('Audit log') && !tabs().includes('Enquiries'));
+  assert.ok(tabs().includes('Listings'));
+  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Today', 'a People address falls back to Today');
+  console.log('  ok Content Manager gets Listings, never People, Audit log or Enquiries, even by typing the address');
+
+  // Sales
+  access = { active: true, roles: ['advisor', 'member'] };
+  await go('#/console/audit');
+  assert.ok(tabs().includes('Enquiries') && !tabs().includes('Listings') && !tabs().includes('Audit log'));
+  console.log('  ok Sales gets Enquiries, not Listings or the Audit log');
+
+  // Deactivated while signed in
+  access = { active: false, roles: ['admin', 'member'] };
+  await go('#/console/people');
+  assert.match($('#page-view').textContent, /deactivated/);
+  assert.ok(!$('.ctabs'));
+  console.log('  ok a deactivated account sees no console, whatever roles it had');
+
+  // Older database without my_access: roles come from user_roles
+  accessError = { message: 'Could not find the function public.my_access' };
+  access = { active: true, roles: ['advisor', 'member'] };
+  await go('#/console/today');
+  assert.ok(tabs().includes('Enquiries'));
+  accessError = null;
+  console.log('  ok before the database change, the console still reads roles directly');
+
+  // Sign out: everywhere, or this browser if the server cannot be reached
+  signOutFails = true;
+  w.document.body.insertAdjacentHTML('beforeend', '<button data-signout id="so">Sign out</button>');
+  $('#so').click(); await tick(60);
+  assert.equal(signOuts.join(), 'global,local');
+  assert.equal($('#acctLink').textContent, 'Sign in');
+  console.log('  ok sign-out ends every session, and falls back to this browser when offline');
+  console.log('RBAC console tests passed');
+})().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());
