@@ -1,4 +1,4 @@
--- Rollback for 20261217160000_bangalore_assessment.sql: back to the 12 checks.
+-- Rollback for 20261219115602_bangalore_assessment.sql: back to the 12 checks.
 -- Deletes every assessment (only hidden QA cases exist before the pilot) and all corridor market data.
 -- Postgres cannot remove an enum value, so 'market_data' stays in evidence_status, unused.
 -- Afterwards, rebuild the old QA cases from the seed file in git history (supabase/seed/qa_assessments.sql at 7f80f08).
