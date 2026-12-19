@@ -98,7 +98,7 @@
     const rows = as.data.filter(a => !focus || a.project_id === focus.id);
     const ver = a => vs.data.filter(v => v.assessment_id === a.id).sort((x, y) => y.version_no - x.version_no);
     const name = id => (projects.find(p => p.id === id) || { name: id }).name;
-    box.innerHTML = `<div class="crow"><p class="mute">One assessment for each project phase. Editors save drafts and submit; an approver publishes. A published assessment stays public until its replacement is approved.</p></div>
+    box.innerHTML = `<div class="crow"><p class="mute">One assessment for each project phase. The team saves drafts and submits; a Super Admin publishes. A published assessment stays public until its replacement is approved.</p></div>
       ${focus ? `<p><a class="lk" href="#/console/assess">All assessments</a></p>` : ''}
       ${canEdit() ? `<form class="cpanel" id="aNew"><h2 class="h-s">Start an assessment</h2><div class="aed-grid">
         ${fSel('project', 'Project', projects.map(p => [p.id, p.name + (p.is_sample ? ' (sample)' : '')]), focus ? focus.id : '')}
@@ -152,7 +152,7 @@
     const pr = await sb.from('projects').select('id, name, sales_stage').eq('id', a.project_id).maybeSingle();
     const proj = pr.data || { name: a.project_id };
     const staff = await (async () => {
-      const r = await sb.from('user_roles').select('user_id, role').in('role', ['advisor', 'listings_editor', 'approver', 'admin']);
+      const r = await sb.from('user_roles').select('user_id, role').in('role', ['advisor', 'listings_editor', 'admin']);
       const ids = [...new Set((r.data || []).map(x => x.user_id))];
       if (!ids.length) return [[A().uid(), 'Me']];
       const p = await sb.from('profiles').select('id, full_name').in('id', ids);
@@ -254,7 +254,7 @@
       <div class="aed-bar">
         ${edit ? '<button class="btn" data-save>Save draft</button><button class="btn ghost" data-check>Check what is missing</button><button class="btn ghost" data-submit>Submit for approval</button>' : ''}
         ${appr ? `<label class="inp"><span>Note for the editor (needed to return)</span><input id="aedNote" maxlength="1500"></label><button class="btn" data-approve>Approve and publish</button><button class="btn ghost" data-return>Return for changes</button>` : ''}
-        ${v.state === 'submitted' && !has('approver') ? '<p class="msg">Waiting for an approver.</p>' : ''}
+        ${v.state === 'submitted' && !has('approver') ? '<p class="msg">Waiting for a Super Admin.</p>' : ''}
         <p class="msg" id="aedMsg" role="status"></p></div></div>`;
     const scoreBox = () => {
       const res = AS.compute(draft, PHASE), scopes = AS.scopesOf(draft).filter(x => x.kind !== 'phase');
@@ -321,13 +321,13 @@
 
     box.addEventListener('click', async e => {
       const t = e.target;
-      if (t.closest('[data-save]')) { if (await save()) reload('Draft saved. Nothing changes on the website until an approver publishes it.'); }
+      if (t.closest('[data-save]')) { if (await save()) reload('Draft saved. Nothing changes on the website until a Super Admin publishes it.'); }
       else if (t.closest('[data-check]')) { if (await save()) problems(); }
       else if (t.closest('[data-submit]')) {
         if (!(await save())) return;
         const p = await problems(); if (!p || p.length) { say('Finish the items listed before submitting.'); return; }
         const { error } = await sb.rpc('submit_assessment', { v: vid }); if (error) { say(words(error)); return; }
-        reload('Submitted. An approver will review it.');
+        reload('Submitted. A Super Admin will review it.');
       } else if (t.closest('[data-approve]')) {
         const p = await problems(); if (!p || p.length) { say('This version is missing items. Return it with a note.'); return; }
         const { error } = await sb.rpc('approve_assessment', { v: vid, note: ($('#aedNote', box).value || '').trim() || null }); if (error) { say(words(error)); return; }
@@ -410,7 +410,7 @@
       ${fTa('summary', 'Summary in a sentence or two', x.summary, `maxlength="600" ${dis(x.state === 'draft' && edit)}`)}
       ${fTa('sources', 'Sources, one per line: name | https link | date | what it covers', srcText(x.sources), dis(x.state === 'draft' && edit))}</div>
       ${x.state === 'draft' ? `<div class="aed-bar">${edit ? '<button class="btn" type="button" data-snapsave>Save figures</button><button class="lk danger" type="button" data-snapdel>Discard this draft</button>' : ''}
-        ${has('approver') && x.created_by !== uid() ? '<button class="btn ghost" type="button" data-snapok>Approve these figures</button>' : has('approver') ? '<p class="msg">Another approver must approve figures you prepared.</p>' : ''}</div>` : `<p class="mute">Approved ${esc(AS.day(x.approved_at))}.</p>`}</form>`;
+        ${has('approver') && x.created_by !== uid() ? '<button class="btn ghost" type="button" data-snapok>Approve these figures</button>' : has('approver') ? '<p class="msg">Figures you prepared need another Super Admin to approve them.</p>' : ''}</div>` : `<p class="mute">Approved ${esc(AS.day(x.approved_at))}.</p>`}</form>`;
     const infraForm = x => `<div class="aed-row" data-inf="${x ? x.id : 'new'}"><h4><span>${x ? esc(x.name) : 'Add a metro line, road or job hub'}</span>${x && edit ? `<button type="button" class="lk danger" data-unlink="${x.id}">Remove from this corridor</button>` : ''}</h4><div class="aed-grid">
       ${fIn('name', 'Name', x && x.name, 'text', `maxlength="120" ${dis(edit)}`)}${fSel('kind', 'Kind', Object.entries(AS.INFRA_KIND), x ? x.kind : 'metro', dis(edit))}
       ${fSel('status', 'Status today', Object.entries(AS.INFRA), x ? x.status : 'proposed', dis(edit))}${fIn('official_source', 'Official source (for example BMRCL)', x && x.official_source, 'text', `maxlength="120" ${dis(edit)}`)}
@@ -498,7 +498,7 @@
     const reqs = (inb.data || []).filter(isSO), ops = op.data || [];
     // Approvers also see opinions waiting for them that are not in their own inbox
     const extra = ops.filter(o => !reqs.some(r => r.id === o.brief_id));
-    box.innerHTML = `<p class="mute">Second-opinion requests from the website and from signed-in buyers. An advisor prepares each one; an approver shares it with the buyer’s account. Nothing here is ever public.</p>
+    box.innerHTML = `<p class="mute">Second-opinion requests from the website and from signed-in buyers. The team prepares each one; a Super Admin shares it with the buyer’s account. Nothing here is ever public.</p>
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Client</th><th>Home</th><th>Second opinion</th><th></th></tr></thead><tbody>
       ${reqs.map(r => { const o = ops.find(x => x.brief_id === r.id && x.state !== 'withdrawn');
         return `<tr><td>${esc(r.ref)}</td><td>${esc(r.full_name || '')}</td><td>${esc(r.project_name || '')}</td><td>${o ? `<span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span>` : '<span class="mute">Not started</span>'}</td><td><a class="lk" href="#/console/opinions/${esc(r.id)}">Open</a></td></tr>`; }).join('')}
@@ -564,7 +564,7 @@
     };
     box.innerHTML = back + `<div class="aed">
       <div class="aed-head"><h2 class="h-m">Second opinion · ${esc(r ? r.ref : '')} ${esc(r && r.full_name ? '· ' + r.full_name : '')}</h2><span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span></div>
-      <p class="mute">Private to this buyer, their advisor and approvers. Project findings come from the published assessment; everything else here is for this buyer only.</p>
+      <p class="mute">Private to this buyer, their advisor and Super Admins. Project findings come from the published assessment; everything else here is for this buyer only.</p>
       ${o.review_note && o.state === 'returned' ? `<p class="aed-note"><b>Approver’s note:</b> ${esc(o.review_note)}</p>` : ''}
       ${flash ? `<p class="aed-ok" role="status">${esc(flash)}</p>` : ''}
       <form id="soForm" novalidate>
@@ -618,7 +618,7 @@
     };
     box.onclick = async e => {
       const t = e.target;
-      if (t.closest('[data-sosave]')) { if (await save()) reload('Draft saved. The buyer sees nothing until an approver shares it.'); }
+      if (t.closest('[data-sosave]')) { if (await save()) reload('Draft saved. The buyer sees nothing until a Super Admin shares it.'); }
       else if (t.closest('[data-socheck]')) { if (await save()) problems(); }
       else if (t.closest('[data-sosubmit]')) {
         if (!(await save())) return; const p = await problems(); if (!p || p.length) { say('Finish the items listed before submitting.'); return; }
