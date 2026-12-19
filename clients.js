@@ -1,4 +1,4 @@
-// What Our Clients Say (BL-016R): up to three published, consented client entries; the section stays hidden without them.
+// Customer material stays separate from illustrative lifestyle stories.
 (() => {
   const {esc, $} = window.BLUI;
   const C = window.BL_CONFIG || {}, host = $('#stories');
@@ -24,7 +24,7 @@
     if (token !== version) return;
     host.hidden = !rows.length;
     host.setAttribute('aria-hidden', String(host.hidden));
-    host.innerHTML = rows.length ? `<div class="wrap"><h2 class="h-xl" id="stories-h">What Our Clients Say.</h2>${rows.map(item).join('')}</div>` : '';
+    host.innerHTML = rows.length ? `<div class="wrap"><p class="eyebrow dk">Client experiences</p><h2 class="h-xl">In their own words.</h2>${rows.map(item).join('')}</div>` : '';
   }
 
   async function manage(box, sb, canApprove) {
