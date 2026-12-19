@@ -360,7 +360,7 @@
         <h2 class="ytt" tabindex="-1">Which home are you considering?</h2>
         <label class="sel ytsel"><span>Home · optional</span><select id="ytHome"><option value="">A home outside the selection</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <div class="bl-actions"><button class="btn" data-start="quick">Three quick checks</button><button class="lk" data-start="all">All twelve checks</button></div>
-        <p class="yttip">Start with registration, the full price and your commute. You can finish the rest later in this tab.</p></div>`;
+        <p class="yttip">Start with your commute, the full price and registration. You can finish the rest later in this tab.</p></div>`;
     } else if (yt.index >= seq.length) {
       const open = openItems(yt), rest = nextItems(yt);
       box.innerHTML = `<div class="ytres"><p class="eyebrow">${esc(homeName(yt))} · ${answered} of 12 answered</p>
