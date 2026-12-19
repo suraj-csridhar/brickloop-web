@@ -30,7 +30,7 @@ const sb = {
     onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
     getSession: async () => ({ data: { session: signedIn ? { user: { id: me } } : null } }),
     signInWithOtp: async a => { otp.push(a); return { error: null }; },
-    signOut: async a => { signOuts.push(a ? a.scope : 'global'); if (signOutFails && !a) return { error: { message: 'network' } }; signedIn = false; return { error: null }; },
+    signOut: async a => { signOuts.push(a ? a.scope : 'global'); if (signOutFails) return { error: { message: 'network' } }; signedIn = false; return { error: null }; },
   },
   from(name) {
     if (name === 'user_roles') return result(access.roles.map(role => ({ role, user_id: me })));
@@ -120,10 +120,12 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
 
   // Sign out: everywhere, or this browser if the server cannot be reached
   signOutFails = true;
+  w.localStorage.setItem('sb-db-auth-token', '{"fixture":true}');
   w.document.body.insertAdjacentHTML('beforeend', '<button data-signout id="so">Sign out</button>');
   $('#so').click(); await tick(60);
-  assert.equal(signOuts.join(), 'global,local');
+  assert.equal(signOuts.join(), 'local', 'sign-out ends the session on this device only');
+  assert.equal(w.localStorage.getItem('sb-db-auth-token'), null, 'offline, the stored session is removed anyway');
   assert.equal($('#acctLink').textContent, 'Sign in');
-  console.log('  ok sign-out ends every session, and falls back to this browser when offline');
+  console.log('  ok sign-out ends the session on this device, even when the server cannot be reached');
   console.log('RBAC console tests passed');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

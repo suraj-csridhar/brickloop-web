@@ -6,12 +6,11 @@
   if (!C || !U || !P || !window.supabase) return; // the rest of the site works without accounts
   const { $, $$, esc, byId, L, observe, single } = U;
   const { hero, draft, sel } = P.parts;
-  // Sign-in is by the link in Supabase's standard email (BL_CONFIG.signInCode turns on the six-digit code step
-  // once a custom email template carries the code). The link comes back to this page with the session in the
-  // address after '#', so it works even when the email is opened in another browser or on another device.
+  // A fragment-free return keeps the app router separate from Supabase's session fragment.
+  const callback = location.origin + location.pathname.replace(/index\.html$/, '');
   const CODE = !!C.signInCode;
   const back = new URLSearchParams(location.hash.slice(1));
-  const linkIn = back.has('access_token');
+  const linkIn = back.has('access_token') || back.has('refresh_token');
   let linkErr = !linkIn && (back.get('error_code') || back.get('error')) ? (back.get('error_code') || back.get('error')) : '';
   const NEXT = 'bl-next';
   const remember = () => { try { localStorage.setItem(NEXT, location.hash.slice(1) || '/account'); } catch (e) { /* fine without it */ } };
@@ -19,7 +18,12 @@
   // Take the session out of the address at once, so it stays out of this page's history and links,
   // and put back the page the person asked from (on another device, their account).
   const tokens = linkIn ? { access_token: back.get('access_token'), refresh_token: back.get('refresh_token') } : null;
-  if (linkIn || linkErr) history.replaceState(null, '', location.pathname + '#' + (linkIn ? (recall() || '/account') : '/account'));
+  if (linkIn || linkErr) {
+    const next = recall();
+    const safe = /^\/(console|account|brief|opinion|work-with-us)(\/[a-z0-9_-]+)*$/i.test(next || '') || /^home\/[a-z0-9-]+$/.test(next || '');
+    const target = back.get('type') === 'recovery' ? '/account/password' : safe ? next : '/account';
+    history.replaceState(null, '', location.pathname + '#' + (linkIn ? target : '/account'));
+  }
   const sb = window.supabase.createClient(C.url, C.key, {
     auth: { flowType: CODE ? 'pkce' : 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: CODE },
   });
@@ -36,24 +40,30 @@
 
   // Roles come from the database each time they matter. A deactivated account gets no team role here,
   // and the database refuses it anyway (BL-017). Before that database change, read user_roles directly.
+  let roleError = false;
   async function loadRoles() {
-    roles = []; active = true;
+    roles = []; active = true; roleError = false;
     if (!session) return;
+    const id = uid();
     let a;
     try { a = await sb.rpc('my_access'); } catch (e) { a = { error: e }; }
+    if (id !== uid()) return; // the signed-in person changed while this was loading
     if (a && !a.error && a.data && Array.isArray(a.data.roles)) {
       active = a.data.active !== false;
       roles = active ? a.data.roles : [];
       return;
     }
-    const { data } = await sb.from('user_roles').select('role').eq('user_id', uid());
+    const { data, error } = await sb.from('user_roles').select('role').eq('user_id', id);
+    if (id !== uid()) return;
+    roleError = !!error;
     roles = (data || []).map(r => r.role);
   }
-  // Sign out everywhere; if the server cannot be reached, at least forget the session in this browser.
+  // Sign out on this device (other devices stay signed in; a Super Admin's Deactivate ends every session).
+  // If the server cannot be reached, the session stored in this browser is removed anyway.
   async function signOut() {
     let r;
-    try { r = await sb.auth.signOut(); } catch (e) { r = { error: e }; }
-    if (r && r.error) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* already gone */ } }
+    try { r = await sb.auth.signOut({ scope: 'local' }); } catch (e) { r = { error: e }; }
+    if (r && r.error) { try { localStorage.removeItem('sb-' + new URL(C.url).hostname.split('.')[0] + '-auth-token'); } catch (e) { /* nothing stored */ } }
     session = null; roles = []; active = true; saved = null; PEOPLE = null; navLink();
   }
   function navLink() {
@@ -195,73 +205,130 @@
     return g || ((eois || []).length ? 'buyers' : '');
   };
 
-  /* ================= Sign in with an emailed link (or code) ================= */
-  // Puts an email step into box. Resolves once the person is signed in: here, or in another tab of this browser.
-  const linkNote = () => {
-    if (!linkErr) return '';
-    return /expired|otp/i.test(linkErr)
-      ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
-      : 'That sign-in link did not work. Enter your email for a new one.';
-  };
+  // The gate is also used inside enquiry forms. Never submit credentials to those forms.
   function gate(box, intro) {
     return new Promise(resolve => {
       if (session) return resolve(session);
       box.hidden = false;
-      box.innerHTML = `<div class="gate">
-        <p class="gl">${(intro || 'Sign in with your email to continue. We email you a link. No password.').replace(/a code/g, CODE ? 'a code' : 'a link')}</p>
-        <div class="g1"><label class="inp"><span>Email</span><input type="email" autocomplete="email" data-g-email></label>
-        <button class="btn" type="button" data-g-send>${CODE ? 'Email me a code' : 'Email me a sign-in link'}</button></div>
-        <div class="g2" hidden><label class="inp"><span>Code from the email</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="10" data-g-code></label>
-        <button class="btn" type="button" data-g-verify>Sign in</button>
-        <button class="lk" type="button" data-g-back>Use another email</button></div>
-        <div class="g3" hidden><button class="lk" type="button" data-g-again>Send it again</button>
-        <button class="lk" type="button" data-g-back2>Use another email</button></div>
-        <p class="gmsg" role="status" aria-live="polite"></p></div>`;
-      const msg = t => { $('.gmsg', box).textContent = t; };
-      const em = $('[data-g-email]', box), code = $('[data-g-code]', box);
-      let addr = '';
-      const send = async () => {
-        addr = em.value.trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { msg('Please enter your email address.'); em.focus(); return; }
-        $('[data-g-send]', box).disabled = true; msg('Sending…');
-        remember();
-        const { error } = await sb.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
-        $('[data-g-send]', box).disabled = false;
-        if (error) { msg(nice(error)); return; }
-        $('.g1', box).hidden = true;
-        if (CODE) {
-          $('.g2', box).hidden = false;
-          msg(`We sent an email to ${addr}. Enter the code from it, or open its link on this device.`);
-          code.focus();
-        } else {
-          $('.g3', box).hidden = false;
-          msg(`We sent a sign-in link to ${addr}. Open it on this device and you are in. Keep this page open; it carries on by itself. The email can take a minute, and may land in spam.`);
-        }
+      const embedded = !!box.closest('form');
+      const tag = embedded ? 'div' : 'form';
+      const staff = location.hash.startsWith('#/console');
+      box.innerHTML = `<${tag} class="gate authgate" novalidate>
+        <p class="gl">${intro}</p>
+        <div data-login>
+          <label class="inp"><span>Email</span><input type="email" autocomplete="username" required data-g-email></label>
+          <label class="inp"><span>Password</span><input type="password" autocomplete="current-password" data-g-pass></label>
+          <button class="btn" type="${embedded?'button':'submit'}" data-g-login>Sign in</button>
+          <button class="lk" type="button" data-g-reset>Set or reset password by email</button>
+          <button class="lk" type="button" data-g-send>${CODE?'Email me a code':'Email me a sign-in link'}</button>
+        </div>
+        <div data-sent hidden>
+          <label class="inp" hidden><span>Code from the email</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="10" data-g-code></label>
+          <button class="btn" hidden type="button" data-g-verify>Verify code</button>
+          <button class="lk" type="button" data-g-back>Back to sign in</button>
+        </div>
+        <p class="gmsg" role="status" aria-live="polite"></p></${tag}>`;
+      const root = box.firstElementChild;
+      const el = k => root.querySelector('[data-g-'+k+']');
+      const email = el('email'), password = el('pass'), code = el('code');
+      const msg = t => { root.querySelector('.gmsg').textContent = t; };
+      let busy=false, finished=false;
+      const finish = async s => {
+        if (!s || finished || !root.isConnected) return;
+        finished=true;
+        password.value=code.value='';
+        subscription.unsubscribe();
+        session=s;
+        await loadRoles(); navLink();
+        if (root.isConnected) { box.innerHTML=''; box.hidden=true; }
+        resolve(s);
       };
-      const verify = async () => {
-        const t = code.value.replace(/\D/g, '');
-        if (t.length < 6) { msg('Please enter the code from the email.'); code.focus(); return; }
-        $('[data-g-verify]', box).disabled = true; msg('Checking…');
-        const { data, error } = await sb.auth.verifyOtp({ email: addr, token: t, type: 'email' });
-        $('[data-g-verify]', box).disabled = false;
-        if (error) { msg(nice(error)); code.select(); return; }
-        session = data.session; await loadRoles(); navLink();
-        box.innerHTML = ''; box.hidden = true; resolve(session);
-      };
-      $('[data-g-send]', box).addEventListener('click', send);
-      em.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
-      $('[data-g-verify]', box).addEventListener('click', verify);
-      code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); verify(); } });
-      const again = () => { $('.g1', box).hidden = false; $('.g2', box).hidden = true; $('.g3', box).hidden = true; msg(''); em.focus(); };
-      $('[data-g-back]', box).addEventListener('click', again);
-      $('[data-g-back2]', box).addEventListener('click', again);
-      $('[data-g-again]', box).addEventListener('click', send);
-      if (linkErr) { msg(linkNote()); linkErr = ''; }
-      // A link opened in another tab signs this one in too
-      const off = sb.auth.onAuthStateChange((ev, s) => {
-        if (s && box.isConnected && !box.hidden) { off.data.subscription.unsubscribe(); setTimeout(async () => { session = s; await loadRoles(); navLink(); box.innerHTML = ''; box.hidden = true; resolve(s); }, 0); }
+      const {data:{subscription}} = sb.auth.onAuthStateChange((event,s) => {
+        if (event==='SIGNED_IN' && s) setTimeout(() => {
+          if (!root.isConnected) subscription.unsubscribe();
+          else finish(s);
+        },0);
       });
+      async function run(action) {
+        if (busy || finished) return;
+        const addr=email.value.trim();
+        if (!addr || !email.checkValidity()) { msg('Enter a valid email address.'); email.focus(); return; }
+        if (action==='login' && !password.value) { msg('Enter your password or use an email link.'); password.focus(); return; }
+        if (action==='verify' && !/^\d{6,10}$/.test(code.value.trim())) { msg('Enter the code from your email.'); return; }
+        busy=true;
+        const lock = flag => root.querySelectorAll('input,button').forEach(n=>n.disabled=flag);
+        lock(true);
+        msg(action==='login'||action==='verify'?'Signing in…':'Sending…');
+        try {
+          let result;
+          if (action==='login') result=await sb.auth.signInWithPassword({email:addr,password:password.value});
+          else if (action==='verify') result=await sb.auth.verifyOtp({email:addr,token:code.value.trim(),type:'email'});
+          else {
+            password.value='';
+            remember();
+            result=action==='reset'
+              ? await sb.auth.resetPasswordForEmail(addr,{redirectTo:callback})
+              : await sb.auth.signInWithOtp({email:addr,options:{shouldCreateUser:!staff,emailRedirectTo:callback}});
+          }
+          if (result.error) {
+            if (action==='login') password.value='';
+            msg(result.error.code==='invalid_credentials' || /invalid login credentials/i.test(result.error.message)
+              ? 'Email or password incorrect. If you previously used a link, set your password first.' : nice(result.error));
+            return;
+          }
+          if (action==='login'||action==='verify') {
+            if (!result.data?.session) { msg('Sign-in was not completed. Please try again.'); return; }
+            recall();
+            await finish(result.data.session);
+            return;
+          }
+          el('login').closest('[data-login]').hidden=true;
+          root.querySelector('[data-sent]').hidden=false;
+          const useCode=CODE && action==='send';
+          code.closest('label').hidden=el('verify').hidden=!useCode;
+          msg(action==='reset'?'If this account exists, check your inbox for a link to set your password.':useCode?'Enter the code from your email.':'Open the new sign-in link in your email. Check spam if it does not arrive.');
+        } catch { msg('Could not complete sign-in. Check your connection and retry.'); }
+        finally { busy=false; lock(false); }
+      }
+      if (!embedded) root.onsubmit=e=>{ e.preventDefault(); run('login'); };
+      else el('login').onclick=()=>run('login');
+      root.onkeydown=e=>{
+        if (e.key==='Enter' && e.target.tagName==='INPUT') { e.preventDefault(); run(e.target===code?'verify':'login'); }
+      };
+      for (const k of ['reset','send','verify']) el(k).onclick=()=>run(k);
+      el('back').onclick=()=>{
+        root.querySelector('[data-login]').hidden=false;
+        root.querySelector('[data-sent]').hidden=true;
+        code.value=''; msg(''); email.focus();
+      };
+      if (linkErr) { msg('This email link is invalid or expired. Request a new link.'); linkErr=''; }
     });
+  }
+
+  function setPassword(v) {
+    const owner=uid();
+    v.innerHTML=hero('Your account','Set your <em>password.</em>',esc(session.user.email || ''))+
+      `<section class="sec acsec"><div class="wrap narrow"><form class="gate authgate" novalidate>
+      <label class="inp"><span>New password · at least 12 characters</span><input type="password" autocomplete="new-password" required></label>
+      <label class="inp"><span>Confirm password</span><input type="password" autocomplete="new-password" required></label>
+      <button class="btn" type="submit">Save password</button><a class="lk" href="#/account">Cancel</a>
+      <p class="gmsg" role="status"></p></form></div></section>`;
+    const f=$('.authgate',v), [a,b]=f.querySelectorAll('input'), submit=$('button',f), status=$('.gmsg',f);
+    f.onsubmit=async e=>{
+      e.preventDefault();
+      if (submit.disabled || owner!==uid()) return;
+      if (a.value.length<12) { status.textContent='Use at least 12 characters.'; a.focus(); return; }
+      if (a.value!==b.value) { status.textContent='Passwords do not match.'; b.focus(); return; }
+      submit.disabled=true; status.textContent='Saving…';
+      try {
+        const {data,error}=await sb.auth.updateUser({password:a.value});
+        if (error || data?.user?.id!==owner) { status.textContent=error?nice(error):'Please request a fresh password link.'; return; }
+        f.reset();
+        f.innerHTML='<p role="status">Password saved.</p><a class="btn" href="'+(isStaff()?'#/console':'#/account')+'">'+(isStaff()?'Open console':'Open account')+'</a><button type="button" class="lk" data-signout>Sign out</button>';
+      } catch { status.textContent='Could not save the password. Please retry.'; }
+      finally { submit.disabled=false; }
+    };
+    return 'Set password';
   }
 
   /* ================= Sending a request ================= */
@@ -316,7 +383,7 @@
         const fm = e.target, done = $('.done', fm), say = t => { done.hidden = false; done.innerHTML = t; };
         if (!fm.elements.share.checked) { say('Please tick the box so we can share your details with the developer.'); fm.elements.share.focus(); return; }
         done.hidden = true;
-        await gate($('.gatebox', fm), 'Confirm your email to register. We email you a code. No password.');
+        await gate($('.gatebox', fm), 'Sign in to register your interest.');
         const ch = $('#eoich', fm).value;
         say('Registering…');
         try {
@@ -356,12 +423,19 @@
   }
 
   /* ================= Account page ================= */
-  async function account(v) {
+  async function account(v, mode) {
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Your account'; }
+    if (session && linkErr) {
+      linkErr='';
+      v.innerHTML=hero('Your account','Link expired or invalid.', 'You are already signed in as '+esc(session.user.email || '')+'.') +
+        '<section class="sec"><div class="wrap"><a class="btn" href="#/account">Your account</a> <button class="lk" data-signout>Sign out</button></div></section>';
+      return 'Invalid link';
+    }
+    if (session && mode === 'password') return setPassword(v);
     if (!session) {
-      v.innerHTML = hero('Your account', 'Sign in, <em>no password.</em>', 'Follow your requests, keep the homes you like, and choose how we contact you.') +
+      v.innerHTML = hero('Your account', 'Sign <em>in.</em>', 'Follow your requests, keep the homes you like, and choose how we contact you.') +
         `<section class="sec acsec"><div class="wrap narrow"><div class="gatebox"></div></div></section>`;
-      gate($('.gatebox', v), 'Enter your email. We email you a code to sign in. New here? The same step creates your account.').then(async () => {
+      gate($('.gatebox', v), 'Use your email and password, or request a sign-in link. New here? Use the link to create your account.').then(async () => {
         const id = sessionStorage.getItem('bl-save'); sessionStorage.removeItem('bl-save');
         if (id) { await sb.from('shortlist_items').insert({ project_id: id }); saved = null; }
         window.BLRoute();
@@ -415,7 +489,7 @@
           <p class="fine dk">Each change is recorded with the date.</p>
           <p class="done" id="prefMsg" role="status" hidden></p>
         </fieldset>
-        <div class="acfoot">${isStaff() ? `<a class="btn" href="#/console">Open the ${has('admin') ? 'admin' : 'team'} console</a>` : ''}<button class="lk" data-signout>Sign out</button></div>
+        <div class="acfoot"><a class="lk" href="#/account/password">Set or change password</a>${isStaff() ? `<a class="btn" href="#/console">Open the ${has('admin') ? 'admin' : 'team'} console</a>` : ''}<button class="lk" data-signout>Sign out</button></div>
       </aside>
     </div></section>`;
     observe(v);
@@ -496,7 +570,7 @@
       if (!phoneOk(phone)) { say('Please enter a 10-digit mobile number.'); fm.elements.mobile.focus(); return; }
       if (!fm.elements.consent.checked) { say('Please tick the consent box to continue.'); fm.elements.consent.focus(); return; }
       done.hidden = true;
-      await gate($('.gatebox', fm), 'One step to send it: confirm your email. We email you a code. No password.');
+      await gate($('.gatebox', fm), 'Sign in to send your request.');
       const payload = {};
       K.f.forEach(f => { const x = fm.elements[f.k].value.trim(); if (x) payload[f.k] = x; });
       fm.dataset.busy = '1'; say('Sending…');
@@ -556,10 +630,21 @@
   }
   async function consoleP(v, tab, rest) {
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Team console'; }
-    if (!session) { location.hash = '#/account'; return 'Sign in'; }
+    if (!session) {
+      v.innerHTML = hero('Brickloop team','Console <em>sign-in.</em>', 'Use the email associated with your team account.') +
+        '<section class="sec acsec"><div class="wrap narrow"><div class="gatebox"></div></div></section>';
+      gate($('.gatebox',v),'First time using a password? Choose “Set or reset password by email” below.').then(()=>{
+        if (location.hash.startsWith('#/console')) window.BLRoute();
+      });
+      return 'Console sign-in';
+    }
     await loadRoles(); // a role removed or an account deactivated since sign-in takes effect here too
     if (!active) {
       v.innerHTML = hero('Team console', 'This account is <em>deactivated.</em>', 'A Brickloop Super Admin has turned off this account. Contact them if you think this is a mistake.');
+      return 'Team console';
+    }
+    if (roleError) {
+      v.innerHTML = hero('Team console','Could not load your access.', 'Check your connection and refresh the page.');
       return 'Team console';
     }
     if (!isStaff()) {
@@ -573,7 +658,7 @@
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     v.innerHTML = `<section class="console"><div class="wrap">
-      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Super Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
+      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Super Admin</span>' : ''}<a class="lk" href="#/account">Your account</a><button class="lk" data-signout>Sign out</button></div>
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
@@ -1223,7 +1308,7 @@
 
   document.addEventListener('click', async e => {
     const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account') window.BLRoute(); return; }
-    if (e.target.closest('[data-signout]')) { await signOut(); location.hash = '#top'; return; }
+    if (e.target.closest('[data-signout]')) { await signOut(); recall(); $('#page-view').replaceChildren(); location.hash = '#top'; return; }
     const w = e.target.closest('[data-wd]');
     if (w) {
       if (w.dataset.confirm !== '1') { w.dataset.confirm = '1'; w.textContent = 'Confirm withdrawal'; return; }
@@ -1247,21 +1332,25 @@
   sb.auth.onAuthStateChange((ev, s) => {
     const changed = (s && s.user.id) !== uid();
     session = s;
-    if (!changed) return;
-    PEOPLE = null;
+    if (!changed || !ready) return;
+    // Do not carry staff-only lookups or an old account's UI into another session.
+    roles=[]; PEOPLE=null; saved=null;
+    if (!s && onOurPage()) $('#page-view').replaceChildren();
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
       // A request form keeps its own state through sign-in, so it is not redrawn.
-      if (onOurPage() && !location.hash.startsWith('#/brief')) window.BLRoute();
+      if (onOurPage() && !location.hash.startsWith('#/brief') && !(s && $('.authgate [data-g-email]'))) window.BLRoute();
       const sv = $('[data-save]'); if (sv) drawSave(sv.dataset.save);
     }, 0);
   });
   (async () => {
     // Back from the emailed link: sign in with the session it carried.
+    if (tokens && (!tokens.access_token || !tokens.refresh_token)) linkErr='invalid';
     if (tokens && tokens.access_token && tokens.refresh_token) {
       const { error } = await sb.auth.setSession(tokens);
       if (error) linkErr = 'invalid';
     }
+    if (linkErr) history.replaceState(null, '', location.pathname+'#/account');
     const { data } = await sb.auth.getSession();
     session = data.session; await loadRoles(); navLink(); ready = true;
     // The page before this file loaded was drawn from the link's address, so draw the right one now.

@@ -51,25 +51,41 @@ Only a Super Admin can give or remove a role (checked in the database, not only 
 
 **Tests**: `tests/rbac-db.cjs` (15 database checks, every role and escalation attempts, in an isolated PGlite database built from `supabase/tests/rbac_baseline.sql`, a copy of the live role objects) and `tests/rbac-console.cjs` (7 console checks). `tests/inventory.cjs` mock updated for `my_access`.
 
-## 4. Password recovery
+## 4. Passwords (BL-017 part 2, 19 Dec 2026)
 
-Brickloop has no passwords. The emailed link is both sign-in and recovery: someone who lost access asks for a new link. The two live accounts carry password hashes, which Supabase creates at random when an account starts from an email link; nobody knows them, so they are not a way in. No password screens were added.
+Suraj asked on 19 Dec for email and password sign-in, password reset and logout. This reuses PR #15's sign-in screen (its commit is merged into this branch) on top of the BL-017 roles.
+
+- **Sign in** with email and password (`signInWithPassword`), or ask for a sign-in link as before. Nothing on the sign-in screen signs anyone up; a link asked for from the console never creates an account.
+- **Set or reset password by email** sends Supabase's reset email; its link returns to `#/account/password`, where a new password (at least 12 characters, typed twice) is saved. A signed-in person can do the same from Your account → Set or change password. Existing link-only accounts set a password this way the first time.
+- **Sign out** ends the session on this device and clears the page; if the server cannot be reached, the session stored in the browser is removed anyway. A Super Admin's Deactivate still ends every session.
+- **Existing sessions** keep working: the Supabase client settings and storage are unchanged.
+- A deactivated person who tries their password sees "This account has been deactivated".
+
+## 4a. Where sign-in links go (checked live on 19 Dec 2026)
+
+- **Code:** every email (sign-in link, password reset) asks to return to the page's own address without `index.html` or `#`: on GitHub Pages `https://suraj-csridhar.github.io/brickloop-web/`.
+- **Supabase:** if that address is neither the Site URL nor on the allowed redirect list, Supabase sends people to the Site URL instead. That is what happened before: the sign-in email sent to suraj@brickloop.co.in at 07:04 UTC on 19 Dec carried `redirect_to=http://localhost:3000`, Supabase's default Site URL. The Auth settings were saved again at 07:08 UTC.
+- **Now:** a test request to Supabase's link checker (no email sent, no account touched) asking to return to the GitHub Pages address is sent there; one asking for `example.com` or `www.brickloop.co.in` is also sent to the GitHub Pages address. So the Site URL is the GitHub Pages address and other addresses are refused, as they should be.
+- **Email templates:** the sign-in and confirmation emails are Supabase's standard ones, whose link carries the return address above.
+- **Supabase settings read on 19 Dec:** email sign-in on, other providers off, Confirm email on (`mailer_autoconfirm` false), sign-ups open (members create accounts with a link, as before).
+- **At the domain switch** the Site URL must change to `https://www.brickloop.co.in/` and both `https://www.brickloop.co.in/` and `https://brickloop.co.in/` must be added to the redirect list, or links will go back to GitHub Pages.
 
 ## 5. Remaining risks
 
 - **Supabase Auth settings could not be read from here** (no tool reaches them). Section 6 lists what to check. The 16 Dec note said the Site URL pointed to `localhost:3000`; if that is still so, links fall back to it whenever a page's address is not on the redirect list.
 - **Email delivery**: Supabase's built-in email sender is limited to a few emails an hour and, on current projects, delivers only to addresses in the Supabase organisation's team. New staff may never get their link until a custom SMTP sender is set.
-- **"Confirm email" must stay on.** Invitations rely on the person proving they own the address. The 15 and 16 Dec accounts show confirmation emails were sent and opened, so it looks on, but check it.
+- **"Confirm email" must stay on** (it is on, read from Supabase on 19 Dec). Invitations rely on the person proving they own the address.
+- Supabase's own minimum password length is not readable from here (its default is 6). The site asks for 12; setting Supabase's minimum to 12 as well stops shorter passwords set outside the site. Leaked-password checking needs a paid Supabase plan.
 - A deactivated person's open tab keeps the page it already drew until its next action; every database call is refused.
 - Sign-in links use the implicit flow (session in the address after `#`), chosen on 15 Dec so a link works on another device. A crafted link could sign a visitor into someone else's account; low risk for this site.
-- Supabase's security advisor flags the SECURITY DEFINER functions callable by signed-in users. They are deliberate: each checks the role inside. "Leaked password protection" does not apply (no passwords).
+- Supabase's security advisor flags the SECURITY DEFINER functions callable by signed-in users. They are deliberate: each checks the role inside.
 - Free plan: no session time limit or inactivity timeout settings.
 
 ## 6. Production deployment and verification
 
-Step 4 (the migration) was applied on 19 Dec 2026 as version 20261219112844, and step 5 (merge) is done. The other steps change production and need Suraj's go-ahead.
+Steps 1, 4 and 5 are done (Site URL set, migration 20261219112844 applied, PR #17 merged). The other steps change production and need Suraj's go-ahead.
 
-1. **Supabase Auth → URL Configuration**: Site URL `https://suraj-csridhar.github.io/brickloop-web/` (later `https://www.brickloop.co.in/`). Redirect URLs: `https://suraj-csridhar.github.io/brickloop-web/`, and at the domain switch `https://www.brickloop.co.in/` and `https://brickloop.co.in/`.
+1. **Supabase Auth → URL Configuration**: Site URL `https://suraj-csridhar.github.io/brickloop-web/` (done, checked live on 19 Dec). At the domain switch: Site URL `https://www.brickloop.co.in/`, redirect URLs `https://www.brickloop.co.in/` and `https://brickloop.co.in/`.
 2. **Supabase Auth → Providers → Email**: Email provider on, Confirm email on. Leave sign-ups on (members sign in with the same link).
 3. **Custom SMTP** before inviting staff.
 4. **Apply the migration** (renamed to the version Supabase gives it, as with earlier migrations), then check:
@@ -81,6 +97,7 @@ Step 4 (the migration) was applied on 19 Dec 2026 as version 20261219112844, and
    - Invite it as Sales → "Email a sign-in link" → open the link: the Sales role appears, Enquiries tab only.
    - Assign it one test enquiry, check it sees only that one. Remove Sales: the enquiry disappears.
    - Deactivate it: its tab is refused on the next action, asking for a new link says the account is deactivated, the audit log shows the deactivation with the reason. Reactivate: it can sign in again.
-   - Sign out on one device signs out the others on their next refresh.
+   - Set a password with "Set or reset password by email", sign out, sign in with the password, refresh: still signed in, same console tab.
+   - Sign out on one device: that device is signed out, others stay signed in.
    - Content Manager: Listings and Client experiences only; typing `#/console/people` shows Today.
 7. **Rollback** if needed: run `supabase/rollback/20261219112844_admin_rbac.sql` and revert the merge. Deactivated accounts stay blocked from signing in after a rollback.

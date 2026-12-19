@@ -7,6 +7,7 @@ node --test tests/*.mjs
 deps=$(mktemp -d)
 npm install --prefix "$deps" jsdom@31.3.0 @electric-sql/pglite@0.6.3
 NODE_PATH="$deps/node_modules" node tests/buyer-journey.cjs
+NODE_PATH="$deps/node_modules" node tests/auth.cjs
 NODE_PATH="$deps/node_modules" node tests/client-stories-db.cjs
 ```
 
@@ -32,3 +33,11 @@ The console test uses simulated sessions. The isolated PostgreSQL test checks ro
 Brickloop Supabase has applied 20261219065355_inventory_lifecycle.sql. Deploy account.js and the updated loader version in index.html together. Refresh existing console tabs. To revert, pair the prior web release with the corresponding SQL in supabase/rollback. No inventory records are dropped.
 
 Under Team console → Listings, save a draft and check its sources, date, media, Life Profile, price and contact settings. Send for review. An approver or admin can return it to draft or approve and publish it. A delisting requires a reason and closes enquiries and EOIs. Restore to draft, explicitly review contact settings, then resubmit for approval. Check the buyer page in a fresh tab. The preview shows published samples whenever no real homes are published.
+
+## Account and staff sign-in
+
+The account email is the username. Staff can open #/console/listings directly and use Set or reset password by email for first-time setup. The console link option does not create an account. The public account page supports new members by email link.
+
+The Supabase Site URL and allowed redirect must match the deployed base, including the trailing slash and without a hash. For GitHub Pages this is https://suraj-csridhar.github.io/brickloop-web/. Update both settings at domain cutover. Use a fresh email after changing the destination.
+
+The auth test runs the vendored Supabase SDK against simulated HTTP responses. Test actual email delivery separately with an authorised user. Confirm the return destination, set a password privately, sign out, sign in, refresh and confirm the original console section and permissions.
