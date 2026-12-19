@@ -1,4 +1,4 @@
-/* Brickloop homepage, property pages and router. Visitors see only real published listings (BL-016R). */
+/* Brickloop Apple-style prototype. All listing data is invented sample content. */
 (() => {
   const BL = window.BL, S = window.Plates.scenes;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,14 +27,11 @@
     BL.categories.some(c => c.scene === l.scene) ? l.scene : 'apartment',
     'Illustrative sketch, not a photograph of this property'
   );
-  // With no approved photograph, a neutral panel says so instead of an illustration (BL-016R).
-  // Samples (shown only in previews and tests) keep their drawn scene, labelled Sample on the card.
-  const noPhoto = () => '<div class="plate nophoto"><span>Photography not yet available</span></div>';
-  // The cover photo where there is one
+  // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
     const c = l.photos && l.photos[0];
     return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
-      : l.sample === false ? noPhoto() : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
+      : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
   const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development' };
@@ -63,7 +60,7 @@
   });
   const byId = id => L.find(l => l.id === id);
   const catalog = {
-    message: BL.source === 'unavailable' ? 'Properties are temporarily unavailable.' : L.length ? '' : 'Our selection is being updated.',
+    message: BL.source === 'unavailable' ? 'Homes are temporarily unavailable.' : L.length ? '' : 'No homes are currently listed.',
     retry: BL.source === 'unavailable' ? '<button type="button" class="lk" data-catalog-retry>Retry</button>' : '',
     count(homes) { return `${homes.length} ${homes.length && homes.every(l => l.sample !== false) ? 'sample ' : ''}${homes.length === 1 ? 'home' : 'homes'}`; },
   };
@@ -101,31 +98,36 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="st">${esc(l.status)} · ${esc(l.dev)}</span><span class="lk">View property</span></div>
+      <div class="foot"><span class="st">${esc(l.status)} · ${esc(l.dev)}</span><span class="lk">View home</span></div>
     </div>
-    <a class="cover" href="#home/${l.id}" aria-label="View property: ${esc(l.name)}, ${esc(l.loc)}"></a>
+    <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
 
   /* ---------- Home ---------- */
-  const FEATURED = 6; // the homepage shows at most six; the Properties page lists them all
+  const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
+  const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
   function renderHome() {
-    // The Brickloop Selection (BL-016R): published real listings only, those with photographs first
-    const box = $('#selection'), st = $('#catalog-status');
-    const picks = catalog.message ? [] : [...L].sort((a, b) => !!b.photos.length - !!a.photos.length).slice(0, FEATURED);
-    box.innerHTML = picks.map((l, i) => card(l, 'm', i)).join('');
-    box.hidden = !picks.length;
-    $('#selAll').hidden = !picks.length;
-    if (!picks.length) {
-      // A load failure keeps its own message and Retry; a selection with nothing published gets the empty state.
+
+    // The Brickloop selection: only kinds of home with at least one published home, and no counts (BL-002)
+    const kinds = catalog.message ? [] : BL.categories.filter(c => L.some(l => match(l, c.id)));
+    $('#rail').innerHTML = kinds.map((c, ci) =>
+      `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p></div></a>`
+    ).join('');
+    if (!kinds.length) {
+      // A load failure keeps its own message and Retry; a catalogue with nothing to show gets the editorial note.
+      const st = $('#catalog-status');
       st.innerHTML = BL.source === 'unavailable'
         ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>`
-        : `<h3 class="sel-eh">Our selection is being updated.</h3><p>Tell us what you're looking for, and we'll help you find suitable options.</p><a class="sel-ec" href="#requirements" data-to="requirements">Share Your Requirements</a>`;
+        : `<h3 class="sel-eh">We're preparing our next selection.</h3><p>In the meantime, tell us a little about the home you have in mind.</p><a class="sel-ec" href="#/contact">Speak to an advisor <span aria-hidden="true">↗</span></a>`;
       st.hidden = false;
       $('#discover').classList.add('sel-none');
     }
 
     const hl = $('#homeLead');
-    if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, page: 'home', button: 'Share your requirements' });
+    if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
+
+    $('#fHomes').innerHTML = kinds.length ? kinds.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('') : '<li><a href="#/contact">Speak to an advisor</a></li>';
+    $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
 
   /* ---------- Property view drawings ---------- */
@@ -175,7 +177,7 @@
     const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} photos</button>` : ''}</div>`
-      : `<div class="xg xg-1">${l.sample === false ? noPhoto().replace('class="plate', 'class="xg-big plate') : `<div class="xg-big plate gold">${homeDrawing(l)}</div>`}</div>`;
+      : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
     const rera = l.rera ? esc(l.rera) : '<span class="tbc">To be checked</span>';
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
@@ -185,7 +187,7 @@
     <div class="wrap xp">
       <div class="xp-main">
         <section class="xp-top" id="p-over" aria-labelledby="p-h">
-          <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">Properties</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
+          <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">All homes</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
           <div class="xp-head">
             <div><p class="eyebrow dk">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
               <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
@@ -212,7 +214,8 @@
         <section class="xp-sec xp-assess" id="p-assess" aria-labelledby="p-assess-h">
           <p class="eyebrow dk">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">Brickloop Score, and what is still open</h2>
-          <p class="xp-note">Each check has a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <p class="bl-after"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
           ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
@@ -238,9 +241,9 @@
       </aside>
     </div>
 
-    ${others.length ? `<section class="sec xp-others">
-      <div class="wrap"><h2 class="h-l rv">More properties to consider</h2><div class="more">${others.map((o, i) => card(o, 'm', i)).join('')}</div></div>
-    </section>` : ''}`;
+    <section class="sec xp-others">
+      <div class="wrap"><h2 class="h-l rv">More homes to consider</h2><div class="more">${others.map((o, i) => card(o, 'm', i)).join('')}</div></div>
+    </section>`;
 
     const drawUnit = i => {
       const open = l.enquiries !== false;
@@ -300,9 +303,8 @@
   let current = '';
   // Moving between views jumps straight to the top; the page's own fade does the rest.
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
-  // Old homepage places land on what replaced them: the search and the category carousel on the selection,
-  // the retired Life Profile, lifestyle stories and assessment sections on the requirements form (BL-016R).
-  const HASH_ALIAS = { find: 'discover', 'life-profile': 'requirements', 'life-stories': 'requirements', intelligence: 'requirements', advisor: 'requirements' };
+  // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
+  const HASH_ALIAS = { find: 'discover' };
   function route() {
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
@@ -343,10 +345,34 @@
       if (el) {
         el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
         // Keyboard and screen reader users carry on from the section they asked for
-        const f = el.id === 'discover' ? $('#sel-h') : el.id === 'requirements' && $('#homeLead input[name="name"]');
-        if (f) f.focus({ preventScroll: true });
+        const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
       }
     }
+    const r = t.closest('[data-rail]');
+    if (r) moveRail(Number(r.dataset.rail));
+  });
+  const rail = $('#rail'), [previous, next] = $$('[data-rail]');
+  function syncRail() {
+    previous.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 1;
+  }
+  function moveRail(direction) {
+    const [first, second] = rail.children;
+    if (!second) return;
+    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    rail.scrollBy({ left: direction * stride, behavior: reduce ? 'instant' : 'smooth' });
+  }
+  rail.addEventListener('scroll', syncRail, { passive: true });
+  new ResizeObserver(syncRail).observe(rail);
+  rail.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    if (event.target === rail) return moveRail(direction);
+    const link = event.target.closest('.tile');
+    const target = direction > 0 ? link.nextElementSibling : link.previousElementSibling;
+    if (target) target.focus();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#mainnav').classList.contains('open')) {
@@ -363,5 +389,6 @@
   window.BLRoute = route;
   renderHome();
   observe(document);
+  syncRail();
   route();
 })();

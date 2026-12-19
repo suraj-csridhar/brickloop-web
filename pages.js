@@ -10,6 +10,19 @@
   const lakh = p => { const m = /([\d.]+)\s*(Cr|L)/.exec(p); return m ? +m[1] * (m[2] === 'Cr' ? 100 : 1) : 0; };
   const possKey = l => { const m = /(\w{3}) (\d{4})/.exec(l.poss || ''); return m ? +m[2] * 12 + 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3 : 0; };
 
+  /* ================= Compare tray (shared by Homes and Compare) ================= */
+  const cmp = [];
+  function tray() {
+    let t = $('#cmpTray');
+    if (!t) { t = document.createElement('div'); t.id = 'cmpTray'; t.className = 'tray'; t.setAttribute('role', 'region'); t.setAttribute('aria-label', 'Compare homes'); document.body.appendChild(t); }
+    const onPage = location.hash.startsWith('#/homes');
+    t.hidden = !cmp.length || !onPage;
+    t.innerHTML = `<div class="in"><span class="tl">Compare <b>${cmp.length}</b> of 3</span>
+      <div class="picks">${cmp.map(id => `<button data-uncmp="${id}" aria-label="Remove ${esc(byId(id).name)}">${esc(byId(id).name)}<i aria-hidden="true">×</i></button>`).join('')}</div>
+      <a class="btn" href="#/compare/${cmp.join(',')}" ${cmp.length < 2 ? 'aria-disabled="true" data-off' : ''}>${cmp.length < 2 ? 'Pick one more' : 'Compare now'}</a></div>`;
+    $$('[data-cmp]').forEach(b => { const on = cmp.includes(b.dataset.cmp); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Added' : 'Compare'; });
+  }
+
   /* ================= Shared bits ================= */
   const hero = (eyebrow, title, lede, cls = '', illustration = '') => `<section class="phero ${cls}"><div class="wrap">
       ${illustration ? U.drawing(illustration) : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
@@ -21,7 +34,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View property</span></div>
+      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -31,7 +44,7 @@
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
+    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
@@ -40,7 +53,7 @@
   function catalogPage(v, name, message = catalog.message, actions = catalog.retry) {
     v.innerHTML = hero(name, message, '') +
       (actions ? `<section class="sec"><div class="wrap center">${actions}</div></section>` : '') +
-      cta('Tell us what you’re looking for, and we’ll help you find suitable options.', { intent: 'shortlist', button: 'Share Your Requirements' });
+      cta('Tell us what you’re looking for.', { intent: 'shortlist', button: 'Get a shortlist' });
     return name;
   }
 
@@ -106,13 +119,13 @@
     $('#heoi').hidden = !list.some(l => l.eoi);
     $('#hcount').textContent = catalog.count(list);
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
-    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No properties match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
-    observe(box);
+    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
+    observe(box); tray();
   }
   function homes(v, query) {
-    if (catalog.message) return catalogPage(v, 'Properties');
+    if (catalog.message) return catalogPage(v, 'All homes');
     readHomeFilters(query);
-    v.innerHTML = hero('Properties', 'A selection worth <em>considering.</em>', `Properties selected by Brickloop. Filter by type, area, budget and stage.`) + `
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> ${NUM[SHORT.length] || SHORT.length} we would see first.</p>
@@ -132,16 +145,35 @@
     $('#hq').addEventListener('input', e => updateHomeFilters({ q: e.target.value }));
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
-    return 'Properties';
+    return 'All homes';
   }
 
-  /* ================= Retired public pages (BL-016R) =================
-     Comparison, the YES Test, Decision Notes and the true cost calculator are no longer public.
-     Their logic and stored records stay; old links get a working page instead of an error. */
-  function retired(v) {
-    v.innerHTML = hero('Page unavailable', 'This page is no longer <em>available.</em>', 'Explore our current selection, or tell us what you need and an advisor will shortlist suitable properties.') +
-      `<section class="sec"><div class="wrap center bl-actions"><a class="btn" href="#/homes">Explore Our Selection</a><a class="lk" href="#/contact">Tell Us What You Need</a></div></section>`;
-    return 'Page unavailable';
+  /* ================= Compare ================= */
+  function compare(v, arg) {
+    if (catalog.message) return catalogPage(v, 'Compare homes');
+    const ids = (arg || '').split(',').filter(id => byId(id)).slice(0, 3);
+    cmp.splice(0, cmp.length, ...ids);
+    const ls = ids.map(byId);
+    const rows = [
+      ['Type', l => single[l.type]], ['Area', l => `${l.loc}, ${l.mm}`], ['Homes', l => `${l.cb} ${l.cs}`],
+      ['From', l => l.price], ['Possession', l => l.pb], ['Stage', l => l.status], ['Developer', l => l.dev],
+    ];
+    const pick = L.filter(l => !ids.includes(l.id));
+    v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home.' : 'Choose two or three homes to compare.', 'tight') + `
+    <section class="sec cmpsec"><div class="wrap">
+      ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
+      ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
+      <div class="ctable" style="--n:${ls.length}">
+        <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc">${U.pic(l, PAL[i % 3])}<h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
+        ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
+        <div id="cmpAssess" class="cmpa"><div class="cr sub"><span>Brickloop assessment</span>${ls.map(() => '<small class="mute">Loading…</small>').join('')}</div></div>
+      </div>
+      <p class="fine dk">Only approved assessments appear here. A home we have not reviewed says Score pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
+    </div></section>` + cta();
+    const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
+    if (window.BLAssess) window.BLAssess.compare(ls, $('#cmpAssess'));
+    return 'Compare homes';
   }
 
   /* ================= Zones ================= */
@@ -235,7 +267,6 @@
       <div class="tcbar" aria-hidden="true"><i style="flex:${base}" class="b0"></i>${parts.map(([, , a], i) => a ? `<i style="flex:${a}" class="b${(i % 4) + 1}"></i>` : '').join('')}</div>
       <ul class="tcl"><li><span><i class="b0"></i>Quoted price</span><b>${fmt(base)}</b></li>${parts.map(([, t, a], i) => `<li><span><i class="b${(i % 4) + 1}"></i>${t}</span><b>${a ? fmt(a) : '—'}</b></li>`).join('')}</ul>`;
   }
-  // Not routed since BL-016R (the true cost page is retired); kept with its confirmed rates for later use.
   function cost(v) {
     v.innerHTML = hero('The true cost', 'The price after <em>the price.</em>', 'The quoted figure is where the bill starts. Change any number to see your own all-in cost.', '', 'cost') + `
     <section class="sec tcsec"><div class="wrap"><div class="tcgrid">
@@ -322,8 +353,8 @@
         <div><dt>Advisor</dt><dd>Your advisor compares the homes against your priorities. Ask for their name, the project relationship and the source behind each claim.</dd></div>
         <div><dt>Review</dt><dd>A second team member reviews findings before publication. Ask a qualified lawyer or engineer to review issues that need specialist advice.</dd></div>
         <div><dt>Who pays us?</dt><dd>For a channel partnership, the developer may pay Brickloop if a purchase goes ahead. This gives us a financial interest in the sale. Ask which homes carry a commission, how much it is and whether you owe a separate advisory fee. Confirm any terms in writing before committing.</dd></div>
-        <div><dt>Your information</dt><dd>You choose what you share with us. We don’t need a cheque image or KYC documents to start.</dd></div>
-      </dl></article><div class="bl-actions"><button class="lk" data-lead="callback" data-title="Ask about fees and affiliations">Ask about fees</button></div></div></section>
+        <div><dt>Your information</dt><dd>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</dd></div>
+      </dl></article><div class="bl-actions"><a class="lk" href="#/how-we-assess">How we assess</a><a class="lk" href="#/decision-note">Example Decision Note</a><button class="lk" data-lead="callback" data-title="Ask about fees and affiliations">Ask about fees</button></div></div></section>
     <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
@@ -359,11 +390,10 @@
 
   /* ================= Not found ================= */
   const nf = v => { v.innerHTML = hero('Page not found', 'This page <em>does not exist.</em>', '') + `<section class="sec"><div class="wrap center"><a class="lk" href="#top">Back to the homepage</a></div></section>`; return 'Not found'; };
-  const missingHome = v => catalog.message ? catalogPage(v, 'Property listing') :
-    catalogPage(v, 'Property listing', 'This property is no longer listed.', '<a class="lk" href="#/homes">See available properties</a>');
+  const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
+    catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  // how-we-assess stays reachable from property pages and second opinions, but is no longer in the navigation.
-  const routes = { homes, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': retired, 'decision-note': retired, 'true-cost': retired, journal, about, contact, privacy };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },
@@ -371,10 +401,8 @@
     render(path, v) {
       const [pathname, query] = path.split('?');
       const [k, arg, ...rest] = pathname.split('/');
-      // Old comparison links open the Properties page; replaceState fires no hashchange, so this cannot loop.
-      if (k === 'compare') history.replaceState(history.state, '', '#/homes');
-      const t = k === 'homes' || k === 'compare' ? homes(v, k === 'homes' ? query : '') : (routes[k] || nf)(v, arg, rest);
-      observe(v); grow();
+      const t = k === 'homes' ? homes(v, query) : (routes[k] || nf)(v, arg, rest);
+      observe(v); grow(); tray();
       // Pages that load data return a promise; the title follows once it settles.
       if (t && t.then) { t.then(x => { document.title = x + ' · Brickloop'; observe(v); }); return 'Loading'; }
       return t;
@@ -384,6 +412,10 @@
   /* ================= Events ================= */
   document.addEventListener('click', e => {
     const t = e.target;
+    const c = t.closest('[data-cmp]');
+    if (c) { e.preventDefault(); const id = c.dataset.cmp, i = cmp.indexOf(id); if (i > -1) cmp.splice(i, 1); else if (cmp.length < 3) cmp.push(id); tray(); return; }
+    const u = t.closest('[data-uncmp]'); if (u) { cmp.splice(cmp.indexOf(u.dataset.uncmp), 1); tray(); return; }
+    if (t.closest('[data-off]')) { e.preventDefault(); return; }
     const zn = t.closest('[data-zone]');
     if (zn) { zone = zn.dataset.zone; if (location.hash === '#/zones' || location.hash === '#/neighbourhoods') window.BLRoute(); }
     const ht = t.closest('[data-ht]'); if (ht) updateHomeFilters({ type: ht.dataset.ht });
@@ -391,6 +423,7 @@
     const hl = t.closest('[data-hl]'); if (hl) updateHomeFilters({ list: hl.dataset.hl });
     if (t.closest('[data-hreset]')) updateHomeFilters({ q: '', type: 'all', mm: '', band: '', status: '', list: 'all' });
   });
+  addEventListener('hashchange', tray);
 
   /* Homepage: time-of-day switch on the hero illustration */
   const sw = $('#tod');
