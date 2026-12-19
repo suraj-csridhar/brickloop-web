@@ -1,12 +1,11 @@
 /* Loads published listings before starting the site.
-   Real listings win: once any real listing is published, samples are left out.
-   Until then the published samples show, each one labelled Sample.
-   BL_CONFIG.previewOnly shows the bundled samples without asking the database. */
+   Only real (non-sample) published listings are shown to visitors (BL-016R). With none published, the
+   site shows its empty state instead of sample inventory. BL_CONFIG.showSamples: true brings the
+   published samples back, each labelled Sample, for testing; BL_CONFIG.previewOnly shows the bundled
+   samples without asking the database. */
 (() => {
   const C = window.BL_CONFIG || {}, BL = window.BL;
   window.BLHooks = window.BLHooks || {};
-  // Phone test of the homepage: ?browse=shortcuts puts four shortcuts in place of the card carousel
-  if (/[?&]browse=shortcuts(&|$)/.test(location.search)) document.documentElement.classList.add('bshort');
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
@@ -55,7 +54,7 @@
     try {
       const rows = await fetchRows();
       const real = rows.filter(r => r.is_sample === false);
-      BL.listings = real.length ? real.map(r => fromDb(r)) : rows.filter(r => r.is_sample === true).map(r => fromDb(r, bundled.get(r.id)));
+      BL.listings = real.length || C.showSamples !== true ? real.map(r => fromDb(r)) : rows.filter(r => r.is_sample === true).map(r => fromDb(r, bundled.get(r.id)));
       BL.source = 'live';
     } catch (e) {
       BL.source = 'unavailable';
@@ -67,7 +66,7 @@
   const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
   const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
   // The site's own scripts download while the listings load, so nothing waits twice.
-  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
+  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js', 'clients.js'], LATER = ['vendor/supabase-2.120.0.js', 'discovery-core.js', 'account.js', 'assess-console.js'];
   FIRST.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src + ver; document.head.appendChild(l); });
   // Accounts (about 240 KB) load once the page is showing, unless this visit needs them straight away:
   // an account page or the return from a sign-in link. A property page gets Save and interest forms when they arrive.

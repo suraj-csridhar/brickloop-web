@@ -247,7 +247,7 @@
     const go = $('.go', b);
     const onHome = !h.startsWith('#/') && !pm && $('#homeLead');
     go.toggleAttribute('data-jump', !!onHome);
-    if (onHome) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
+    if (onHome) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Share requirements'; }
     else if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
     else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
@@ -256,7 +256,7 @@
   /* On the homepage the bar's main button takes you to the homepage form, so there is one form, not two. */
   document.addEventListener('click', e => {
     const t = e.target.closest('#abar [data-jump]'); if (!t) return;
-    const sec = $('#advisor .xc-form') || $('#advisor'), f = $('#homeLead input:not([type=hidden]):not([type=checkbox]), #homeLead select, #homeLead textarea');
+    const sec = $('#requirements .xc-form') || $('#requirements'), f = $('#homeLead input:not([type=hidden]):not([type=checkbox]), #homeLead select, #homeLead textarea');
     if (!sec) return;
     const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     sec.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' });

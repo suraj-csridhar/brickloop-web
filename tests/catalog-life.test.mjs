@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const source = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-async function boot(rows, legacy = false) {
+async function boot(rows, legacy = false, config = {}) {
   const calls = [];
-  const window = { BL_CONFIG: { url: 'https://invalid.example' } };
+  const window = { BL_CONFIG: { url: 'https://invalid.example', ...config } };
   const document = { createElement: () => ({}), getElementById: () => null,
     head: {appendChild() {}}, body: {appendChild() {}} };
   const fetch = async url => {
@@ -30,12 +30,18 @@ test('Published real projects replace samples and never inherit fictional adviso
   const profile = {unit:'3 BHK'};
   assert.equal((await boot([{...real, life_profile:profile}])).listings[0].life,profile);
 });
+test('BL-016R visitors never see published samples as inventory', async () => {
+  const { calls, listings } = await boot([sample, {...sample, id:'p02'}]);
+  assert.equal(listings.length, 0);
+  // Every published real listing loads: the database query has no limit (the homepage shows six of them)
+  assert.ok(calls.every(url => url.includes('listing_state=eq.published') && !/[?&]limit=/.test(url)));
+});
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
-  const { calls, listings } = await boot([sample], true);
+  const { calls, listings } = await boot([sample], true, { showSamples:true });
   assert.equal(calls.length,2);
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
   assert.ok(!calls[1].includes('life_profile'));
   assert.ok(listings[0].life.tags.time);
-  const cleared = await boot([{...sample,life_profile:{}}]);
+  const cleared = await boot([{...sample,life_profile:{}}], false, { showSamples:true });
   assert.equal(cleared.listings[0].life.tags,undefined);
 });
