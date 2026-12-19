@@ -30,7 +30,7 @@ Only a Super Admin can give or remove a role (checked in the database, not only 
 
 ## 3. What BL-017 changes
 
-**Database** (`supabase/migrations/20261219110000_admin_rbac.sql`, rollback in `supabase/rollback/`):
+**Database** (`supabase/migrations/20261219112844_admin_rbac.sql`, rollback in `supabase/rollback/`):
 - New table `user_deactivations` (who, why, by whom, when). Super Admins can read it; nobody can write it except the two functions below. Audited.
 - New `admin_deactivate_user(target, reason)`: Super Admin only, never yourself, never the last active Super Admin, reason required. Blocks sign-in (`auth.users.banned_until`, the column Supabase's own ban uses), revokes refresh tokens and deletes every session.
 - New `admin_reactivate_user(target)`: lifts only that block. Roles were never removed, so they come back as they were.
@@ -67,7 +67,7 @@ Brickloop has no passwords. The emailed link is both sign-in and recovery: someo
 
 ## 6. Production deployment and verification
 
-Nothing below has been done. Each step changes production and needs Suraj's go-ahead.
+Step 4 (the migration) was applied on 19 Dec 2026 as version 20261219112844, and step 5 (merge) is done. The other steps change production and need Suraj's go-ahead.
 
 1. **Supabase Auth → URL Configuration**: Site URL `https://suraj-csridhar.github.io/brickloop-web/` (later `https://www.brickloop.co.in/`). Redirect URLs: `https://suraj-csridhar.github.io/brickloop-web/`, and at the domain switch `https://www.brickloop.co.in/` and `https://brickloop.co.in/`.
 2. **Supabase Auth → Providers → Email**: Email provider on, Confirm email on. Leave sign-ups on (members sign in with the same link).
@@ -83,4 +83,4 @@ Nothing below has been done. Each step changes production and needs Suraj's go-a
    - Deactivate it: its tab is refused on the next action, asking for a new link says the account is deactivated, the audit log shows the deactivation with the reason. Reactivate: it can sign in again.
    - Sign out on one device signs out the others on their next refresh.
    - Content Manager: Listings and Client experiences only; typing `#/console/people` shows Today.
-7. **Rollback** if needed: run `supabase/rollback/20261219110000_admin_rbac.sql` and revert the merge. Deactivated accounts stay blocked from signing in after a rollback.
+7. **Rollback** if needed: run `supabase/rollback/20261219112844_admin_rbac.sql` and revert the merge. Deactivated accounts stay blocked from signing in after a rollback.

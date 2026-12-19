@@ -1,4 +1,4 @@
--- Undo BL-017 (supabase/migrations/20261219110000_admin_rbac.sql). Pair with the previous account.js release.
+-- Undo BL-017 (supabase/migrations/20261219112844_admin_rbac.sql). Pair with the previous account.js release.
 -- Restores the role functions and enquiry rules exactly as they were live on 19 Dec 2026.
 -- Accounts deactivated under BL-017 stay blocked from signing in (auth.users.banned_until is left as is), so
 -- rolling back never lets a removed person back in. To let one back in, clear their ban in
