@@ -52,7 +52,7 @@ select t.fails($q$insert into public.discovery_events (session_id, event, client
 select t.fails($q$insert into public.discovery_events (event) values ('results_viewed')$q$, 'missing session id');
 do $$ begin
   perform t.ok(not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'discovery_events'
-    and column_name not in ('id','created_at','session_id','event','step','elapsed_ms','result_rank','results_count','client_version')), 'no column can hold answers');
+    and column_name not in ('id','created_at','session_id','event','step','elapsed_ms','result_rank','results_count','client_version','story')), 'no column can hold answers (story holds only a fixed story name, BL-005)');
 end $$;
 
 -- 3. Visitors and staff below admin cannot read, change or delete events

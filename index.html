@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="ink.css?v=5">
 <link rel="stylesheet" href="discovery.css?v=20261219bl4">
+<link rel="stylesheet" href="stories.css?v=20261219bl5">
 
 </head>
 <body>
@@ -77,7 +78,20 @@
     <div class="wrap"><div class="lp-stage" id="lpStage"><p class="lp-load">Loading…</p></div></div>
   </section>
 
-  <!-- 04 The method -->
+  <!-- 04 Different lives. Different homes. (BL-005 + BL-006): five fictional lifestyle stories and the time calculator.
+       These are illustrative scenarios, not testimonials. Genuine customer stories keep the separate #stories slot below. -->
+  <section class="sec ls" id="life-stories" aria-labelledby="ls-h">
+    <div class="wrap">
+      <header class="ls-head">
+        <div><p class="eyebrow dk">Life after the move</p>
+        <h2 class="ls-h" id="ls-h"><span class="ln">Different lives.</span> <span class="ln">Different homes<span class="dot">.</span></span></h2></div>
+        <p class="ls-sub">The right home depends on what you want an ordinary day to look like.</p>
+      </header>
+      <div class="ls-book" id="lsBook"><p class="lp-load">Loading…</p></div>
+    </div>
+  </section>
+
+  <!-- 05 The method -->
   <section class="sec dark xm" id="intelligence">
     <div class="wrap">
       <div class="xm-head">
@@ -90,7 +104,7 @@
     </div>
   </section>
 
-  <!-- 05 Two tools -->
+  <!-- 06 Two tools -->
   <section class="sec xt">
     <div class="wrap xt-grid">
       <div class="xt-intro"><p class="eyebrow dk rv">Before you say yes</p><h2 class="h-l rv d1">Buyer tools</h2><p class="lede rv d2">Work out what to settle before you sign, and what the home really costs.</p></div>
@@ -102,7 +116,7 @@
   <!-- Customer stories: hidden until approved testimonials exist -->
   <section id="stories" hidden aria-hidden="true"></section>
 
-  <!-- 06 Talk to an advisor: the homepage's one enquiry form -->
+  <!-- 07 Talk to an advisor: the homepage's one enquiry form -->
   <section class="xc" id="advisor" aria-labelledby="xc-h">
     <div class="wrap xc-grid">
       <div class="xc-side dark">
@@ -141,6 +155,9 @@
 <script src="config.js?v=20261217ink2"></script>
 <script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261219bl4"></script>
+<script src="boot.js?v=20261219bl5"></script>
+<!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
+<script src="stories-core.js?v=20261219bl5" defer></script>
+<script src="stories.js?v=20261219bl5" defer></script>
 </body>
 </html>

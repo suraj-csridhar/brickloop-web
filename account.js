@@ -1066,7 +1066,25 @@
       <h2 class="h-s">After the results</h2><div class="ttiles">
         ${tile(n('saw_results'), 'Saw results')}${tile(pc(n('opened_a_home'), n('saw_results')), 'Opened a home')}
         ${tile(pc(n('refined'), n('saw_results')), 'Refined their choices')}
-        ${tile(pc(n('enquired_after_completing'), n('completed')), 'Started an enquiry after completing')}</div>`;
+        ${tile(pc(n('enquired_after_completing'), n('completed')), 'Started an enquiry after completing')}</div>
+      <div id="lsSum"><p class="mute">Loading the lifestyle stories…</p></div>`;
+    lifestyle($('#lsSum', box), d);
+  }
+  // Different lives. Different homes. (BL-005 + BL-006): the same anonymous events, by story
+  async function lifestyle(box, d) {
+    if (!box) return;
+    const { data: s, error } = await sb.rpc('lifestyle_summary', { p_days: d });
+    if (error) { box.innerHTML = `<h2 class="h-s">Lifestyle stories</h2><p>${esc(/lifestyle_summary|does not exist|schema cache/i.test(error.message || '') ? 'Lifestyle story measurement is not switched on in the database yet.' : nice(error))}</p>`; return; }
+    const n = k => Number(s[k] || 0), pc = (a, b) => b ? `${Math.round(100 * a / b)}%` : '·';
+    const tile = (v, t) => `<div class="ttile"><b>${esc(String(v))}</b><span>${esc(t)}</span></div>`;
+    const NAME = { time: 'Time', space: 'Space', family: 'Family', quiet: 'Quiet', freedom: 'Freedom' };
+    box.innerHTML = `<h2 class="h-s">Lifestyle stories</h2>
+      <p class="mute">Visits that saw Different lives. Different homes. Calculator numbers are never recorded. A home opened or an enquiry counts for a story when it follows that story's button in the same visit.</p>
+      <div class="ttiles">${tile(n('saw_section'), 'Saw the stories')}${tile(pc(n('interacted'), n('saw_section')), 'Interacted')}
+        ${tile(n('calculator_opened'), 'Opened the time calculator')}${tile(n('calculator_adjusted'), 'Changed a number')}${tile(n('calculator_completed'), 'Finished with a result')}</div>
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Story</th><th>Viewed</th><th>Chose its button</th><th>Saw homes</th><th>Opened a home</th><th>Enquired</th><th>Asked us to search</th></tr></thead><tbody>
+        ${(s.stories || []).map(r => `<tr><td>${esc(NAME[r.story] || r.story)}</td><td>${r.viewed}</td><td>${r.chose} (${pc(r.chose, r.viewed)})</td><td>${r.matches}</td><td>${r.opened_home} (${pc(r.opened_home, r.chose)})</td><td>${r.enquired} (${pc(r.enquired, r.chose)})</td><td>${r.sourcing}</td></tr>`).join('')}
+      </tbody></table></div>`;
   }
 
   /* ================= Today: what needs the team next, by role ================= */

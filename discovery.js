@@ -10,12 +10,12 @@
   if (!UI || !K || !root) return;
   const { esc, $, $$ } = UI;
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const VERSION = 'bl004r1';
+  const VERSION = 'bl005r1';
   const label = id => (K.PRIORITIES.find(p => p.id === id) || {}).label || '';
 
   /* ---------- State, kept for this tab only ---------- */
   const KEY = 'bl-life-profile';
-  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, commute: null, loan: null });
+  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, commute: null, loan: null, fromStory: '' });
   let S = fresh();
   try { S = { ...S, ...JSON.parse(sessionStorage.getItem(KEY) || '{}') }; } catch (e) { /* start fresh */ }
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* fine without it */ } };
@@ -193,7 +193,7 @@
       ? `<a class="lp-route" href="https://www.google.com/maps/dir/?api=1&amp;origin=${encodeURIComponent(l.loc + ', Bengaluru')}&amp;destination=${encodeURIComponent(S.commute.place)}&amp;travelmode=driving" target="_blank" rel="noopener noreferrer">Route from ${esc(l.loc)} in Google Maps <span aria-hidden="true">↗</span><span class="lp-vh"> (opens in a new tab)</span></a>` : '';
     return `<div class="lp-item" data-rank="${i + 1}">${UI.card(quoted, 'm', i)}${why.length || route ? `<div class="lp-why"><p class="lp-wh">Why it's here</p>${why.length ? `<ul>${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}${route}</div>` : ''}</div>`;
   }
-  let lastCount = 0;
+  let lastCount = 0, pendingStory = '';
   function results() {
     const cat = UI.catalog;
     const list = cat.message ? [] : K.suggest(UI.L, S);
@@ -201,8 +201,11 @@
     const summary = told(), rc = refineCount(S.refine || {});
     const full = list.some(o => o.group === 'full');
     const partial = list.some(o => o.group === 'partial');
+    // Arriving from a lifestyle story with nothing that fits: the personal sourcing journey (BL-005, section 12)
+    const story = S.fromStory && window.BLStoriesCore && window.BLStoriesCore.byId(S.fromStory);
+    const beyond = story && !cat.message && !list.length;
     const heading = cat.message ? 'Your selection' : full ? K.headline(S.priorities)
-      : partial ? 'Close to what you have in mind.' : 'Let’s look beyond our selection.';
+      : partial ? 'Close to what you have in mind.' : beyond ? 'Your home might be beyond our current selection.' : 'Let’s look beyond our selection.';
     const groups = [
       ['full', 'Matches your priorities'],
       ['partial', 'Some of what you asked for'],
@@ -216,14 +219,15 @@
       if (key === 'check') return `<details class="lp-pending"><summary>${title} (${rows.length})</summary><p class="lp-basis">These homes are outside your shortlist until we confirm the full cost.</p>${grid}</details>`;
       return `<h3 class="lp-group">${title}</h3>${grid}`;
     }).join('');
-    const advisor = `<div class="lp-adv"><p>${full ? 'Want a second pair of eyes on these homes?' :
-      'A Brickloop advisor can look beyond these listings for you.'}</p>
+    const advisor = `<div class="lp-adv"><p>${full ? 'Want a second pair of eyes on these homes?' : beyond
+      ? 'Tell us what matters to you. A Brickloop advisor can personally explore other options across Bengaluru.'
+      : 'A Brickloop advisor can look beyond these listings for you.'}</p>
       <button type="button" class="btn" data-lp="enquire" data-source="${full ? 'review' : 'search'}">${full ? 'Talk to an advisor' : 'Find a home for me'}</button></div>`;
     return `${top(0)}
       <h2 class="lp-head" id="lp-h" tabindex="-1">${esc(heading)}</h2>
       <div class="lp-sum">
         <p class="lp-told">${summary.map(esc).join(' · ')}</p>
-        <p class="lp-ctl"><button type="button" class="lp-link" data-lp="edit">Edit answers</button><button type="button" class="lp-link" data-lp="reset">Start again</button></p>
+        <p class="lp-ctl">${story ? `<a class="lp-link lp-backstory" href="#life-stories" data-lp="story-back"><span aria-hidden="true">←</span> Back to ${esc(story.headline.replace(/\.$/, ''))}</a>` : ''}<button type="button" class="lp-link" data-lp="edit">Edit answers</button><button type="button" class="lp-link" data-lp="reset">Start again</button></p>
       </div>
       ${cat.message ? `<p class="lp-empty">${esc(cat.message)} ${cat.retry}</p>` : ''}
       ${list.length ? `<p class="lp-basis">${list[0].l.sample ? 'Illustrative sample homes. ' : ''}All-in costs apply to the configuration shown.</p>` : ''}
@@ -251,6 +255,7 @@
       if (step === 'results') {
         UI.observe(root);
         if (prev !== 'results') track('results_viewed', { results_count: lastCount, elapsed_ms: since() });
+        if (pendingStory) { track('story_matches_viewed', { story: pendingStory, results_count: lastCount }); pendingStory = ''; }
       }
       if (focus) {
         const h = $('#lp-h', root);
@@ -291,6 +296,7 @@
   }
   function openEnquiry(el) {
     track('enquiry_initiated', { elapsed_ms: since() });
+    if (el.dataset.source === 'search') track('sourcing_initiated', { story: S.fromStory || undefined });
     const t = told();
     const sourcing = el.dataset.source === 'search';
     if (window.BLLead) window.BLLead.open('shortlist', {
@@ -343,6 +349,7 @@
       case 'show': return complete(false);
       case 'edit': return show(1);
       case 'reset': try { sessionStorage.removeItem('bl-disc-done'); } catch {} S = fresh(); return show(1);
+      case 'story-back': e.preventDefault(); return window.BLStories && window.BLStories.focusStory(S.fromStory);
       case 'refine': {
         const p = $('#lp-refine', root), open = p.hidden;
         p.hidden = !open; t.setAttribute('aria-expanded', open);
@@ -403,5 +410,16 @@
   // A returning visit in the same tab picks up where it left off
   const ok = VIEWS[S.step] && (S.step === 1 || S.step === 'results' || S.priorities.length);
   show(ok ? S.step : 1, { focus: false, animate: false });
-  window.BLDiscovery = { state: () => JSON.parse(JSON.stringify(S)), show };
+  // Lifestyle stories (BL-005) hand a profile over here, so there is one matching engine and one results view.
+  // next comes from BLStoriesCore.handoff/useStory, which keep the budget, firm limit and refinements as they were.
+  function fromStory(next) {
+    const had = S.startedAt;
+    S = { ...fresh(), ...S, ...next, step: 'results', startedAt: had || Date.now() };
+    if (S.context !== 'emi') S.loan = null;
+    if (K.gap(S.priorities[0], S.context) !== 'commute') S.commute = null;
+    pendingStory = S.fromStory || '';
+    try { sessionStorage.setItem('bl-disc-done', '1'); } catch (e) { /* fine */ }
+    show('results', { animate: false });
+  }
+  window.BLDiscovery = { state: () => JSON.parse(JSON.stringify(S)), show, fromStory, track };
 })();
