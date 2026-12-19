@@ -26,7 +26,7 @@
   window.BLDB = sb;
 
   /* ================= State ================= */
-  let session = null, roles = [], ready = false;
+  let session = null, roles = [], ready = false, active = true;
   const STAFF = ['advisor', 'listings_editor', 'approver', 'admin'];
   const has = r => roles.includes(r) || roles.includes('admin');
   const isStaff = () => roles.some(r => STAFF.includes(r));
@@ -34,11 +34,27 @@
   const PAGES = ['account', 'work-with-us', 'brief', 'console', 'opinion'];
   const onOurPage = () => PAGES.includes(location.hash.slice(2).split('/')[0]);
 
+  // Roles come from the database each time they matter. A deactivated account gets no team role here,
+  // and the database refuses it anyway (BL-017). Before that database change, read user_roles directly.
   async function loadRoles() {
-    roles = [];
+    roles = []; active = true;
     if (!session) return;
+    let a;
+    try { a = await sb.rpc('my_access'); } catch (e) { a = { error: e }; }
+    if (a && !a.error && a.data && Array.isArray(a.data.roles)) {
+      active = a.data.active !== false;
+      roles = active ? a.data.roles : [];
+      return;
+    }
     const { data } = await sb.from('user_roles').select('role').eq('user_id', uid());
     roles = (data || []).map(r => r.role);
+  }
+  // Sign out everywhere; if the server cannot be reached, at least forget the session in this browser.
+  async function signOut() {
+    let r;
+    try { r = await sb.auth.signOut(); } catch (e) { r = { error: e }; }
+    if (r && r.error) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* already gone */ } }
+    session = null; roles = []; active = true; saved = null; PEOPLE = null; navLink();
   }
   function navLink() {
     const a = $('#acctLink'); if (!a) return;
@@ -49,6 +65,7 @@
   const nice = e => {
     const m = String((e && (e.message || e.error_description)) || e || '');
     if (/rate limit|security purposes|only request this after/i.test(m)) return 'Please wait a minute before asking for another email.';
+    if (/banned|deactivated/i.test(m) && !/reactivate it first|already deactivated|not deactivated|own account/i.test(m)) return 'This account has been deactivated. Please contact a Brickloop Super Admin.';
     if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code did not work. Check it, or ask for a new one.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now.';
     if (/not taking EOIs/.test(m)) return 'This home is not taking EOIs right now.';
@@ -523,8 +540,11 @@
   let PEOPLE = null; // admin's list of everyone, kept for names in other tabs
   const people = async () => { if (!PEOPLE) { const { data } = await sb.rpc('admin_users'); PEOPLE = data || []; } return PEOPLE; };
   const whoName = (id, list) => { if (!id) return 'System'; const p = list.find(x => x.id === id); return p ? (p.full_name || p.email || id.slice(0, 8)) : id.slice(0, 8); };
-  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Advisor', listings_editor: 'Listings editor', approver: 'Approver', admin: 'Admin' };
-  const ROLE_SAYS = { partner: 'Sends partner requests', advisor: 'Handles enquiries assigned to them', listings_editor: 'Adds and edits draft listings, photos and brochures', approver: 'Publishes, delists and approves changes', admin: 'Controls everything, including people and roles' };
+  // BL-017: Super Admin, Content Manager and Sales are the existing admin, listings_editor and advisor roles.
+  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Sales', listings_editor: 'Content Manager', approver: 'Approver', admin: 'Super Admin' };
+  const ROLE_SAYS = { advisor: 'Works the enquiries and EOIs assigned to them, and sees those clients', listings_editor: 'Adds and edits draft listings, photos, brochures and client experiences, and sends them for review',
+    admin: 'Controls everything, including people, roles, deactivation and the audit log', approver: 'Publishes, delists and approves listing changes', partner: 'Sends partner requests' };
+  const INVITE_DAYS = 14;
 
   /* ================= Team console ================= */
   const CT = { tab: '' };
@@ -537,8 +557,13 @@
   async function consoleP(v, tab, rest) {
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Team console'; }
     if (!session) { location.hash = '#/account'; return 'Sign in'; }
+    await loadRoles(); // a role removed or an account deactivated since sign-in takes effect here too
+    if (!active) {
+      v.innerHTML = hero('Team console', 'This account is <em>deactivated.</em>', 'A Brickloop Super Admin has turned off this account. Contact them if you think this is a mistake.');
+      return 'Team console';
+    }
     if (!isStaff()) {
-      v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. An admin can add one.');
+      v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. A Super Admin can add one.');
       return 'Team console';
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
@@ -548,7 +573,7 @@
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     v.innerHTML = `<section class="console"><div class="wrap">
-      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
+      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Super Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
@@ -559,12 +584,14 @@
   }
 
   async function cEnq(box, openId) {
-    const [inb, adv] = await Promise.all([
+    const [inb, adv, off] = await Promise.all([
       sb.from('advisor_inbox').select('*').order('created_at', { ascending: false }).limit(has('admin') ? 2000 : 300),
       has('admin') ? sb.from('user_roles').select('user_id, role').in('role', ['advisor', 'admin']) : Promise.resolve({ data: [] }),
+      has('admin') ? sb.from('user_deactivations').select('user_id') : Promise.resolve({ data: [] }),
     ]);
     if (inb.error) { box.innerHTML = `<p>${esc(nice(inb.error))}</p>`; return; }
-    const rows = inb.data, advIds = [...new Set((adv.data || []).map(a => a.user_id))];
+    const offIds = new Set(((off && off.data) || []).map(x => x.user_id));
+    const rows = inb.data, advIds = [...new Set((adv.data || []).map(a => a.user_id))], pickIds = advIds.filter(a => !offIds.has(a));
     let names = {};
     if (advIds.length) { const { data } = await sb.from('profiles').select('id, full_name').in('id', advIds); names = Object.fromEntries((data || []).map(x => [x.id, x.full_name || x.id.slice(0, 8)])); }
     const kindOf = r => r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload), advOf = r => r.assigned_advisor ? (names[r.assigned_advisor] || 'Advisor') : '';
@@ -604,7 +631,7 @@
           <label class="consent"><input type="checkbox" name="tell"><span>Show this to the client</span></label>
           <button class="btn" type="submit">Add to timeline</button></form>
         ${!isEoi && window.BLAssessConsole && (r.kind === 'second_opinion' || (r.payload || {}).intent === 'second_opinion') && (has('advisor') || has('approver')) ? `<p><a class="btn" href="#/console/opinions/${esc(id)}">Open the second opinion</a></p>` : ''}
-        ${has('admin') ? `<form class="cform2" data-act="assign">${sel('cadv', 'Assign to', [['', 'Choose an advisor'], ...advIds.map(a => [a, names[a] || a.slice(0, 8)])], r.assigned_advisor || '')}<button class="btn" type="submit">Assign</button></form>` : ''}
+        ${has('admin') ? `<form class="cform2" data-act="assign">${sel('cadv', 'Assign to', [['', 'Choose a Sales person'], ...pickIds.map(a => [a, names[a] || a.slice(0, 8)])], pickIds.includes(r.assigned_advisor) ? r.assigned_advisor : '')}<button class="btn" type="submit">Assign</button></form>` : ''}
         <p class="done" role="status" hidden></p></div>`;
       const msg = $('.done', d);
       $$('form', d).forEach(f => f.addEventListener('submit', async e => {
@@ -985,25 +1012,29 @@
   async function cPeople(box) {
     PEOPLE = null;
     const [list, pend] = await Promise.all([people(), sb.from('pending_roles').select('email, role, added_at').order('added_at', { ascending: false })]);
-    const me = session.user.id, ROLES = ['partner', 'advisor', 'listings_editor', 'approver', 'admin'];
-    const team = list.filter(p => p.roles.some(r => r !== 'member'));
+    const me = session.user.id, ROLES = ['advisor', 'listings_editor', 'admin', 'approver', 'partner'];
+    const team = list.filter(p => p.roles.some(r => r !== 'member')), isOff = p => !!p.deactivated_at;
+    const until = t => new Date(new Date(t).getTime() + INVITE_DAYS * 864e5), expired = t => until(t).getTime() < Date.now();
     box.innerHTML = `<div class="ttiles">
         <div class="ttile st"><b>${list.length}</b><span>People with an account</span></div>
         <div class="ttile st"><b>${team.length}</b><span>On the Brickloop team</span></div>
-        <div class="ttile st"><b>${list.filter(p => p.roles.includes('admin')).length}</b><span>Admins</span></div>
-        <div class="ttile st"><b>${(pend.data || []).length}</b><span>Waiting for first sign-in</span></div></div>
+        <div class="ttile st"><b>${list.filter(p => p.roles.includes('admin') && !isOff(p)).length}</b><span>Super Admins</span></div>
+        <div class="ttile st"><b>${(pend.data || []).filter(x => !expired(x.added_at)).length}</b><span>Waiting for first sign-in</span></div>
+        ${list.some(isOff) ? `<div class="ttile st"><b>${list.filter(isOff).length}</b><span>Deactivated</span></div>` : ''}</div>
       <form class="cpanel cform2 padd" novalidate aria-labelledby="padh"><h2 class="h-s" id="padh">Add someone to the team</h2>
-        <p class="mute">Enter the email they will sign in with. If they already have an account the role applies now. If not, it applies the first time they sign in from their email link. Nobody gets a password.</p>
+        <p class="mute">Enter the email they will sign in with. If they already have an account the role applies now. If not, it applies the first time they sign in from a link sent to that email, within ${INVITE_DAYS} days. Nobody gets a password.</p>
         <label class="inp"><span>Email</span><input type="email" id="pa-email" autocomplete="off" required></label>
         ${sel('pa-role', 'Role', ROLES.map(r => [r, ROLE_NAME[r]]), 'advisor')}
         <button class="btn" type="submit">Add</button><p class="done" role="status" hidden></p></form>
-      ${(pend.data || []).length ? `<h2 class="h-s">Waiting for their first sign-in</h2><ul class="pend">${pend.data.map(x => `<li><b>${esc(x.email)}</b> <span class="mute">${esc(ROLE_NAME[x.role])} · added ${when(x.added_at)}</span> <button class="lk" data-cancel="${esc(x.email)}" data-r="${esc(x.role)}">Cancel</button></li>`).join('')}</ul>` : ''}
+      ${(pend.data || []).length ? `<h2 class="h-s">Waiting for their first sign-in</h2><ul class="pend">${pend.data.map(x => `<li><b>${esc(x.email)}</b> <span class="mute">${esc(ROLE_NAME[x.role] || x.role)} · added ${when(x.added_at)} · ${expired(x.added_at) ? 'expired, add them again to renew' : 'expires ' + when(until(x.added_at))}</span>
+        ${expired(x.added_at) ? '' : `<button class="lk" data-invite="${esc(x.email)}">Email a sign-in link</button>`} <button class="lk" data-cancel="${esc(x.email)}" data-r="${esc(x.role)}">Cancel</button></li>`).join('')}</ul>` : ''}
       <h2 class="h-s">Everyone</h2>
       <details class="rkey"><summary>What each role can do</summary><dl class="kv">${ROLES.map(r => `<div><dt>${ROLE_NAME[r]}</dt><dd>${esc(ROLE_SAYS[r])}</dd></div>`).join('')}<div><dt>Member</dt><dd>Every signed-in person: saved homes, requests and EOIs</dd></div></dl></details>
-      ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]])]]])}
+      ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]]), ...(list.some(isOff) ? [['off', 'Deactivated']] : [])]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
-      ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : ''].join(' '))}">
-        <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></td>
+      ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : '', isOff(p) ? 'off' : ''].join(' '))}">
+        <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}${isOff(p) ? ' <span class="label">Deactivated</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
+          ${isOff(p) ? `<br><span class="mute">Deactivated ${when(p.deactivated_at)}: ${esc(p.deactivation_reason || '')}</span> <button class="lk" data-react="${p.id}">Reactivate</button>` : p.id !== me && 'deactivated_at' in p ? `<br><button class="lk" data-deact="${p.id}">Deactivate</button>` : ''}</td>
         ${cell(p.last_sign_in_at ? whenT(p.last_sign_in_at) : '<span class="mute">Never</span>')}
         <td class="roles">${p.roles.map(r => r === 'member' || (r === 'admin' && p.id === me) ? `<span class="label">${ROLE_NAME[r] || esc(r)}</span>` : `<button class="chip" data-rev="${esc(r)}" data-u="${p.id}" aria-label="Remove ${ROLE_NAME[r] || esc(r)} from ${esc(p.full_name || p.email || 'this person')}">${ROLE_NAME[r] || esc(r)} <i aria-hidden="true">×</i></button>`).join(' ')}</td>
         <td><label class="sr" for="g-${p.id}">Role to add for ${esc(p.full_name || p.email || 'this person')}</label><select id="g-${p.id}" class="mini"><option value="">Choose</option>${ROLES.filter(r => !p.roles.includes(r)).map(r => `<option value="${r}">${ROLE_NAME[r]}</option>`).join('')}</select> <button class="lk" data-grant="${p.id}">Add</button></td></tr>`; }).join('')}
@@ -1016,7 +1047,7 @@
       const em = $('#pa-email', f).value.trim().toLowerCase(), r = $('#pa-role', f).value;
       fm.hidden = false;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { fm.textContent = 'Please enter a full email address.'; return; }
-      if (r === 'admin' && !confirm(`Make ${em} an admin? Admins control everything, including people and roles.`)) return;
+      if (r === 'admin' && !confirm(`Make ${em} a Super Admin? Super Admins control everything, including people and roles.`)) return;
       const { data, error } = await sb.rpc('admin_add_person', { person_email: em, r });
       if (error) { fm.textContent = nice(error); return; }
       await cPeople(box);
@@ -1024,9 +1055,30 @@
       m2.textContent = data === 'granted' ? `${ROLE_NAME[r]} role added for ${em}.` : `${em} gets the ${ROLE_NAME[r]} role the first time they sign in.`;
     });
     $$('[data-cancel]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('admin_cancel_pending', { person_email: b.dataset.cancel, r: b.dataset.r }, msg)) cPeople(box); }));
+    // The standard Supabase sign-in email, sent to the invited address. Its role applies once they open the link.
+    $$('[data-invite]', box).forEach(b => b.addEventListener('click', async () => {
+      const em = b.dataset.invite;
+      if (!confirm(`Email a Brickloop sign-in link to ${em}? Their role applies once they open it.`)) return;
+      b.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+      b.disabled = false; msg.hidden = false;
+      msg.textContent = error ? nice(error) : `Sign-in link sent to ${em}. It can take a minute, and may land in spam.`;
+    }));
+    $$('[data-deact]', box).forEach(b => b.addEventListener('click', async () => {
+      const who = nameOf(b.dataset.deact);
+      const why = prompt(`Deactivate ${who}? They are signed out everywhere, cannot sign in, and lose every team permission until a Super Admin reactivates them. Their roles and records are kept.\n\nReason (kept in the audit log):`);
+      if (why == null) return;
+      if (!why.trim()) { msg.hidden = false; msg.textContent = 'Please give a reason.'; return; }
+      if (await rpc('admin_deactivate_user', { target: b.dataset.deact, reason: why.trim().slice(0, 500) }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${who} is deactivated and signed out everywhere.`; }
+    }));
+    $$('[data-react]', box).forEach(b => b.addEventListener('click', async () => {
+      const who = nameOf(b.dataset.react);
+      if (!confirm(`Reactivate ${who}? They can sign in again with the roles shown.`)) return;
+      if (await rpc('admin_reactivate_user', { target: b.dataset.react }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${who} can sign in again.`; }
+    }));
     $$('[data-grant]', box).forEach(b => b.addEventListener('click', async () => {
       const r = $('#g-' + b.dataset.grant).value; if (!r) return;
-      if (r === 'admin' && !confirm(`Make ${nameOf(b.dataset.grant)} an admin? Admins control everything, including people and roles.`)) return;
+      if (r === 'admin' && !confirm(`Make ${nameOf(b.dataset.grant)} a Super Admin? Super Admins control everything, including people and roles.`)) return;
       if (await rpc('grant_role', { target: b.dataset.grant, r }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${ROLE_NAME[r]} role added for ${nameOf(b.dataset.grant)}.`; }
     }));
     $$('[data-rev]', box).forEach(b => b.addEventListener('click', async () => {
@@ -1036,10 +1088,11 @@
     }));
   }
 
-  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', settings: 'Setting' };
+  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
     if (t === 'user_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role given` : `${ROLE_NAME[b.role] || b.role} role removed`;
+    if (t === 'user_deactivations') return a.action === 'insert' ? `Account deactivated: ${x.reason || ''}` : 'Account reactivated';
     if (t === 'pending_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role kept for ${x.email}` : `Waiting ${ROLE_NAME[b.role] || b.role} role cleared for ${b.email}`;
     if (t === 'settings') return `${String(x.key || '').replace(/_/g, ' ')} set to ${JSON.stringify(x.value)}`;
     if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) return `${x.name || a.row_id}: ${STATUS[b.listing_state] || b.listing_state} to ${STATUS[x.listing_state] || x.listing_state}${x.delist_reason && x.listing_state === 'delisted' ? ' (' + x.delist_reason + ')' : ''}`;
@@ -1057,7 +1110,7 @@
     const [lg, list] = await Promise.all([sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(1000), people()]);
     if (lg.error) { box.innerHTML = `<p>${esc(nice(lg.error))}</p>`; return; }
     const data = lg.data, actors = [...new Set(data.map(a => a.actor || 'system'))];
-    const subject = a => a.table_name === 'user_roles' ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
+    const subject = a => ['user_roles', 'user_deactivations'].includes(a.table_name) ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
     box.innerHTML = `<div class="crow"><p class="mute">Every change to listings, enquiries, roles and settings, newest first. What clients wrote in their requests is never copied here.</p>${data.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
       ${fbar('fa', 'Listing, person or change', [['area', 'Area', Object.entries(AREA).filter(([k]) => data.some(a => a.table_name === k))], ['who', 'Who', actors.map(x => [x, esc(x === 'system' ? 'System or website' : whoName(x, list))])]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th><th>Record</th></tr></thead><tbody>
@@ -1170,7 +1223,7 @@
 
   document.addEventListener('click', async e => {
     const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account') window.BLRoute(); return; }
-    if (e.target.closest('[data-signout]')) { await sb.auth.signOut(); session = null; roles = []; saved = null; navLink(); location.hash = '#top'; return; }
+    if (e.target.closest('[data-signout]')) { await signOut(); location.hash = '#top'; return; }
     const w = e.target.closest('[data-wd]');
     if (w) {
       if (w.dataset.confirm !== '1') { w.dataset.confirm = '1'; w.textContent = 'Confirm withdrawal'; return; }
@@ -1195,6 +1248,7 @@
     const changed = (s && s.user.id) !== uid();
     session = s;
     if (!changed) return;
+    PEOPLE = null;
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
       // A request form keeps its own state through sign-in, so it is not redrawn.
