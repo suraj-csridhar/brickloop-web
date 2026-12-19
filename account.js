@@ -26,7 +26,7 @@
   window.BLDB = sb;
 
   /* ================= State ================= */
-  let session = null, roles = [], ready = false;
+  let session = null, roles = [], ready = false, active = true;
   const STAFF = ['advisor', 'listings_editor', 'approver', 'admin'];
   const has = r => roles.includes(r) || roles.includes('admin');
   const isStaff = () => roles.some(r => STAFF.includes(r));
@@ -34,11 +34,27 @@
   const PAGES = ['account', 'work-with-us', 'brief', 'console', 'opinion'];
   const onOurPage = () => PAGES.includes(location.hash.slice(2).split('/')[0]);
 
+  // Roles come from the database each time they matter. A deactivated account gets no team role here,
+  // and the database refuses it anyway (BL-017). Before that database change, read user_roles directly.
   async function loadRoles() {
-    roles = [];
+    roles = []; active = true;
     if (!session) return;
+    let a;
+    try { a = await sb.rpc('my_access'); } catch (e) { a = { error: e }; }
+    if (a && !a.error && a.data && Array.isArray(a.data.roles)) {
+      active = a.data.active !== false;
+      roles = active ? a.data.roles : [];
+      return;
+    }
     const { data } = await sb.from('user_roles').select('role').eq('user_id', uid());
     roles = (data || []).map(r => r.role);
+  }
+  // Sign out everywhere; if the server cannot be reached, at least forget the session in this browser.
+  async function signOut() {
+    let r;
+    try { r = await sb.auth.signOut(); } catch (e) { r = { error: e }; }
+    if (r && r.error) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* already gone */ } }
+    session = null; roles = []; active = true; saved = null; PEOPLE = null; navLink();
   }
   function navLink() {
     const a = $('#acctLink'); if (!a) return;
@@ -49,6 +65,7 @@
   const nice = e => {
     const m = String((e && (e.message || e.error_description)) || e || '');
     if (/rate limit|security purposes|only request this after/i.test(m)) return 'Please wait a minute before asking for another email.';
+    if (/banned|deactivated/i.test(m) && !/reactivate it first|already deactivated|not deactivated|own account/i.test(m)) return 'This account has been deactivated. Please contact a Brickloop Super Admin.';
     if (/expired|invalid.*(otp|token)|token.*invalid/i.test(m)) return 'That code did not work. Check it, or ask for a new one.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now.';
     if (/not taking EOIs/.test(m)) return 'This home is not taking EOIs right now.';
@@ -523,8 +540,11 @@
   let PEOPLE = null; // admin's list of everyone, kept for names in other tabs
   const people = async () => { if (!PEOPLE) { const { data } = await sb.rpc('admin_users'); PEOPLE = data || []; } return PEOPLE; };
   const whoName = (id, list) => { if (!id) return 'System'; const p = list.find(x => x.id === id); return p ? (p.full_name || p.email || id.slice(0, 8)) : id.slice(0, 8); };
-  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Advisor', listings_editor: 'Listings editor', approver: 'Approver', admin: 'Admin' };
-  const ROLE_SAYS = { partner: 'Sends partner requests', advisor: 'Handles enquiries assigned to them', listings_editor: 'Adds and edits draft listings, photos and brochures', approver: 'Publishes, delists and approves changes', admin: 'Controls everything, including people and roles' };
+  // BL-017: Super Admin, Content Manager and Sales are the existing admin, listings_editor and advisor roles.
+  const ROLE_NAME = { member: 'Member', partner: 'Partner', advisor: 'Sales', listings_editor: 'Content Manager', approver: 'Approver', admin: 'Super Admin' };
+  const ROLE_SAYS = { advisor: 'Works the enquiries and EOIs assigned to them, and sees those clients', listings_editor: 'Adds and edits draft listings, photos, brochures and client experiences, and sends them for review',
+    admin: 'Controls everything, including people, roles, deactivation and the audit log', approver: 'Publishes, delists and approves listing changes', partner: 'Sends partner requests' };
+  const INVITE_DAYS = 14;
 
   /* ================= Team console ================= */
   const CT = { tab: '' };
@@ -537,34 +557,41 @@
   async function consoleP(v, tab, rest) {
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Team console'; }
     if (!session) { location.hash = '#/account'; return 'Sign in'; }
+    await loadRoles(); // a role removed or an account deactivated since sign-in takes effect here too
+    if (!active) {
+      v.innerHTML = hero('Team console', 'This account is <em>deactivated.</em>', 'A Brickloop Super Admin has turned off this account. Contact them if you think this is a mistake.');
+      return 'Team console';
+    }
     if (!isStaff()) {
-      v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. An admin can add one.');
+      v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. A Super Admin can add one.');
       return 'Team console';
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')], ['corridors', 'Corridors', has('advisor') || has('listings_editor') || has('approver')],
-      ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['clients', 'Client experiences', has('listings_editor') || has('approver')], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
     v.innerHTML = `<section class="console"><div class="wrap">
-      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
+      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Super Admin</span>' : ''}<a class="lk" href="#/account">Your account</a></div>
       <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit,
+    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, has('approver')), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
 
   async function cEnq(box, openId) {
-    const [inb, adv] = await Promise.all([
+    const [inb, adv, off] = await Promise.all([
       sb.from('advisor_inbox').select('*').order('created_at', { ascending: false }).limit(has('admin') ? 2000 : 300),
       has('admin') ? sb.from('user_roles').select('user_id, role').in('role', ['advisor', 'admin']) : Promise.resolve({ data: [] }),
+      has('admin') ? sb.from('user_deactivations').select('user_id') : Promise.resolve({ data: [] }),
     ]);
     if (inb.error) { box.innerHTML = `<p>${esc(nice(inb.error))}</p>`; return; }
-    const rows = inb.data, advIds = [...new Set((adv.data || []).map(a => a.user_id))];
+    const offIds = new Set(((off && off.data) || []).map(x => x.user_id));
+    const rows = inb.data, advIds = [...new Set((adv.data || []).map(a => a.user_id))], pickIds = advIds.filter(a => !offIds.has(a));
     let names = {};
     if (advIds.length) { const { data } = await sb.from('profiles').select('id, full_name').in('id', advIds); names = Object.fromEntries((data || []).map(x => [x.id, x.full_name || x.id.slice(0, 8)])); }
     const kindOf = r => r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload), advOf = r => r.assigned_advisor ? (names[r.assigned_advisor] || 'Advisor') : '';
@@ -604,7 +631,7 @@
           <label class="consent"><input type="checkbox" name="tell"><span>Show this to the client</span></label>
           <button class="btn" type="submit">Add to timeline</button></form>
         ${!isEoi && window.BLAssessConsole && (r.kind === 'second_opinion' || (r.payload || {}).intent === 'second_opinion') && (has('advisor') || has('approver')) ? `<p><a class="btn" href="#/console/opinions/${esc(id)}">Open the second opinion</a></p>` : ''}
-        ${has('admin') ? `<form class="cform2" data-act="assign">${sel('cadv', 'Assign to', [['', 'Choose an advisor'], ...advIds.map(a => [a, names[a] || a.slice(0, 8)])], r.assigned_advisor || '')}<button class="btn" type="submit">Assign</button></form>` : ''}
+        ${has('admin') ? `<form class="cform2" data-act="assign">${sel('cadv', 'Assign to', [['', 'Choose a Sales person'], ...pickIds.map(a => [a, names[a] || a.slice(0, 8)])], pickIds.includes(r.assigned_advisor) ? r.assigned_advisor : '')}<button class="btn" type="submit">Assign</button></form>` : ''}
         <p class="done" role="status" hidden></p></div>`;
       const msg = $('.done', d);
       $$('form', d).forEach(f => f.addEventListener('submit', async e => {
@@ -633,7 +660,55 @@
   const STAGES = [['pre_launch', 'Pre-launch'], ['new_launch', 'New launch'], ['under_construction', 'Under construction'], ['ready_to_move', 'Ready to move']];
   const EOI_STAGES = ['pre_launch', 'new_launch'];
   const stageName = k => (STAGES.find(x => x[0] === k) || [k, k || ''])[1];
-  async function cList(box, editId) {
+  // One configuration ties each public reason to the same dated quote.
+  function lifeFields(life) {
+    const K = window.BLDiscoveryCore;
+    if (!K) return '';
+    const x = life || {};
+    return `<fieldset class="eoiopt" id="lf-life"><legend>Life Profile</legend>
+      <p class="fine dk">Optional. Choose one configuration. Everything here is public after publication. Tick only the answers your explanation supports. Clear all priorities to remove this home from matching.</p>
+      <div class="lgrid">
+        <label class="inp"><span>Configuration or plot</span><input id="life-unit" maxlength="100" value="${esc(x.unit || '')}"></label>
+        <label class="inp"><span>Bedrooms (leave blank for plots)</span><input id="life-bhk" type="number" min="1" max="20" value="${x.bhk ?? ''}"></label>
+        <label class="inp"><span>Verified all-in cost in ₹, including mandatory charges</span><input id="life-total" type="number" min="1" max="999999999999" value="${x.total ?? ''}"></label>
+        <label class="inp"><span>Quote valid through</span><input id="life-until" type="date" value="${esc(x.until || '')}"></label>
+      </div>
+      <p class="fine dk">Leave cost and date blank if unconfirmed. An expired quote cannot establish a budget match.</p>
+      ${K.PRIORITIES.map(({ id, label }) => {
+        const tag = x.tags?.[id];
+        return `<div data-priority="${id}">
+          <label class="consent"><input type="checkbox" data-tag ${tag ? 'checked' : ''}><span>${label}</span></label>
+          <div data-proof ${tag ? '' : 'hidden'}>
+            <label class="inp ta"><span>Why this fits · ${label}</span><textarea rows="2" maxlength="320">${esc(tag?.reason || '')}</textarea></label>
+            <div class="checks">${K.CONTEXT[id].options.map(([key, title]) =>
+              `<label class="consent"><input type="checkbox" data-answer value="${key}" ${tag?.answers.includes(key) ? 'checked' : ''}><span>${title}</span></label>`).join('')}</div>
+          </div></div>`;
+      }).join('')}
+    </fieldset>`;
+  }
+  function readLife(f) {
+    const tags = {};
+    for (const block of f.querySelectorAll('[data-priority]')) {
+      if (!$('[data-tag]', block).checked) continue;
+      const reason = $('textarea', block).value.trim();
+      if (!reason) throw Error('Add a public reason for each selected priority.');
+      const answers = Array.from(block.querySelectorAll('[data-answer]:checked'), x => x.value);
+      tags[block.dataset.priority] = { reason, answers };
+    }
+    if (!Object.keys(tags).length) return null;
+    const unit = $('#life-unit', f).value.trim(), until = $('#life-until', f).value || null;
+    const number = id => {
+      const input = $(id, f);
+      if (!input.checkValidity()) throw Error('Check the bedroom count and all-in cost. Use whole numbers.');
+      return input.value ? Number(input.value) : null;
+    };
+    const bhk = number('#life-bhk'), total = number('#life-total');
+    if (!unit) throw Error('Name the configuration or plot these reasons describe.');
+    if (!!total !== !!until) throw Error('Enter both cost and quote expiry or leave both blank.');
+    return { unit, bhk, total, until, tags };
+  }
+
+  async function cList(box, editId, notice = '') {
     const [pj, ch] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
       sb.from('project_changes').select('*').eq('state', 'submitted').order('submitted_at'),
@@ -642,22 +717,29 @@
     const rows = pj.data, canPub = has('approver');
     const act = r => {
       const b = [];
-      if (canPub || ['draft', 'in_review'].includes(r.listing_state)) b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
-      else b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
-      if (has('listings_editor')) b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
+      if ((canPub && r.listing_state !== 'delisted') || r.listing_state === 'draft') b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
+      else if (r.listing_state === 'published') b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
+      if (has('listings_editor') && r.listing_state !== 'delisted') b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
       if (has('advisor') || has('listings_editor') || has('approver')) b.push(`<a class="lk" href="#/console/assess/${esc(r.id)}">Assessment</a>`);
       if (r.listing_state === 'draft') b.push(`<button class="lk" data-st="in_review" data-id="${r.id}">Send for review</button>`);
-      if (canPub && ['draft', 'in_review', 'delisted'].includes(r.listing_state)) b.push(`<button class="lk" data-st="published" data-id="${r.id}">${r.listing_state === 'delisted' ? 'List again' : 'Publish'}</button>`);
+      if (r.listing_state === 'in_review') {
+        if (canPub) b.push(`<button class="lk" data-st="published" data-id="${r.id}">Approve and publish</button>`);
+        b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Return to draft</button>`);
+      }
+      if (canPub && r.listing_state === 'delisted') b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Restore as draft</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       return b.join(' ');
     };
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add projects as drafts, then upload photos and a brochure before publishing.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
+    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only an approver or admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
+    const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
+    if (notice) report(notice);
+    if (ch.error && canPub) report('Change requests could not be loaded. Refresh to retry.');
     wireFilter(box, 'fl', 'listings');
     const editor = r => {
       const d = $('#cdetail'), isNew = !r;
@@ -676,6 +758,9 @@
           <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
           <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
         </div>
+        ${isNew || 'life_profile' in r
+          ? lifeFields(r.life_profile ?? (r.is_sample && L.find(l => l.sample && l.id === r.id && l.name === r.name)?.life))
+          : '<p class="fine dk">Life Profile storage is not available yet.</p>'}
         <fieldset class="eoiopt"><legend>Expressions of interest</legend>
           <label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
           <p class="fine dk" id="lf-eoi-hint"></p>
@@ -685,6 +770,9 @@
         <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
         <p class="done" role="status" hidden></p></form>`;
       const f = $('form', d), m = $('.done', f);
+      f.querySelectorAll('[data-tag]').forEach(input => input.addEventListener('change', () => {
+        $('[data-proof]', input.closest('[data-priority]')).hidden = !input.checked;
+      }));
       const eoiBox = $('#lf-eoi_open', f), eoiHint = $('#lf-eoi-hint', f), stageSel = $('#lf-sales_stage', f);
       const syncEoi = () => {
         const ok = EOI_STAGES.includes(stageSel.value);
@@ -703,21 +791,39 @@
       f.addEventListener('submit', async e => {
         e.preventDefault();
         const row = {};
+        if ($('#lf-life', f)) {
+          try {
+            const profile = readLife(f);
+            const sample = $('#lf-is_sample', f).checked;
+            if (profile && r.is_sample && !sample) throw Error('Clear all sample priorities before switching to a real listing.');
+            if (profile && !isNew && !('life_profile' in r)) throw Error('Life Profile storage is not available yet.');
+            // An empty object suppresses bundled sample defaults after an explicit clear.
+            if (profile || r.life_profile || (r.is_sample && 'life_profile' in r)) {
+              row.life_profile = profile || (sample ? {} : null);
+            }
+          } catch (error) { m.hidden = false; m.textContent = error.message; return; }
+        }
         LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
         if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
+        if (row.name.length < 2 || row.name.length > 120) { m.textContent = 'Use 2 to 120 characters for the project name.'; return; }
+        const save = $('button[type=submit]', f);
+        if (save.disabled) return;
+        save.disabled = true;
         let res;
         if (isNew) {
           row.id = row.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'listing';
-          if (rows.some(x => x.id === row.id)) row.id += '-' + Math.random().toString(36).slice(2, 6);
+          if (row.id.length < 2 || rows.some(x => x.id === row.id)) row.id += '-' + Math.random().toString(36).slice(2, 6);
           row.listing_state = 'draft';
           res = await sb.from('projects').insert(row);
-        } else res = await sb.from('projects').update(row).eq('id', r.id);
-        if (res.error) { m.textContent = nice(res.error); return; }
-        cList(box);
+        } else res = await sb.from('projects').update(row).eq('id', r.id).eq('updated_at', r.updated_at).select('id').maybeSingle();
+        save.disabled = false;
+        if (res.error) { m.textContent = res.error.code === '23505' ? 'Listing ID already exists. Refresh and try again.' : nice(res.error); return; }
+        if (!isNew && !res.data) { m.textContent = 'Listing changed or unavailable. Copy your edits and refresh.'; return; }
+        cList(box, null, isNew ? 'Draft saved.' : 'Changes saved.');
       });
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -742,16 +848,28 @@
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => cMedia($('#cdetail'), rows.find(r => r.id === b.dataset.media))));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
     $$('[data-st]', box).forEach(b => b.addEventListener('click', async () => {
+      const r = rows.find(x => x.id === b.dataset.id);
+      if (!r || b.disabled) return;
       let reason = null;
+      if (b.dataset.st === 'published' && !confirm('Publish ' + r.name + ' (' + (r.is_sample ? 'sample' : 'real listing') + ')? Enquiries ' + (r.accepts_enquiries ? 'on' : 'off') + '. EOIs ' + (r.eoi_open ? 'on' : 'off') + '.')) return;
       if (b.dataset.st === 'delisted') {
         reason = prompt('Why is this listing coming down? The reason is kept with the listing.');
         if (reason === null) return;
-        if (!reason.trim()) { msg.hidden = false; msg.textContent = 'A reason is needed to delist.'; return; }
+        if (!reason.trim()) return report('A reason is needed to delist.');
       }
-      if (await rpc('set_listing_state', { project: b.dataset.id, new_state: b.dataset.st, reason }, msg)) cList(box);
+      b.disabled = true;
+      const ok = await rpc('transition_listing', { project: r.id, new_state: b.dataset.st, expected_at: r.updated_at, reason }, msg);
+      b.disabled = false;
+      if (!ok) return report(msg.textContent);
+      const notes = { draft: r.listing_state === 'delisted' ? 'Restored as draft. Review enquiry and EOI settings before resubmitting.' : 'Returned to draft.', in_review: 'Sent for review.', published: 'Published.', delisted: 'Delisted. Enquiries and EOIs are off.' };
+      cList(box, null, r.name + ' · ' + notes[b.dataset.st]);
     }));
     $$('[data-rv]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('review_project_change', { change: b.dataset.id, approve: b.dataset.rv === '1' }, msg)) cList(box); }));
-    if (editId) editor(rows.find(r => r.id === editId));
+    if (editId) {
+      const item = rows.find(r => r.id === editId);
+      if (item && item.listing_state !== 'delisted' && (canPub || item.listing_state === 'draft')) editor(item);
+      else report('Listing unavailable for editing.');
+    }
   }
 
   /* ---------- Photos and one brochure for a listing ----------
@@ -894,25 +1012,29 @@
   async function cPeople(box) {
     PEOPLE = null;
     const [list, pend] = await Promise.all([people(), sb.from('pending_roles').select('email, role, added_at').order('added_at', { ascending: false })]);
-    const me = session.user.id, ROLES = ['partner', 'advisor', 'listings_editor', 'approver', 'admin'];
-    const team = list.filter(p => p.roles.some(r => r !== 'member'));
+    const me = session.user.id, ROLES = ['advisor', 'listings_editor', 'admin', 'approver', 'partner'];
+    const team = list.filter(p => p.roles.some(r => r !== 'member')), isOff = p => !!p.deactivated_at;
+    const until = t => new Date(new Date(t).getTime() + INVITE_DAYS * 864e5), expired = t => until(t).getTime() < Date.now();
     box.innerHTML = `<div class="ttiles">
         <div class="ttile st"><b>${list.length}</b><span>People with an account</span></div>
         <div class="ttile st"><b>${team.length}</b><span>On the Brickloop team</span></div>
-        <div class="ttile st"><b>${list.filter(p => p.roles.includes('admin')).length}</b><span>Admins</span></div>
-        <div class="ttile st"><b>${(pend.data || []).length}</b><span>Waiting for first sign-in</span></div></div>
+        <div class="ttile st"><b>${list.filter(p => p.roles.includes('admin') && !isOff(p)).length}</b><span>Super Admins</span></div>
+        <div class="ttile st"><b>${(pend.data || []).filter(x => !expired(x.added_at)).length}</b><span>Waiting for first sign-in</span></div>
+        ${list.some(isOff) ? `<div class="ttile st"><b>${list.filter(isOff).length}</b><span>Deactivated</span></div>` : ''}</div>
       <form class="cpanel cform2 padd" novalidate aria-labelledby="padh"><h2 class="h-s" id="padh">Add someone to the team</h2>
-        <p class="mute">Enter the email they will sign in with. If they already have an account the role applies now. If not, it applies the first time they sign in from their email link. Nobody gets a password.</p>
+        <p class="mute">Enter the email they will sign in with. If they already have an account the role applies now. If not, it applies the first time they sign in from a link sent to that email, within ${INVITE_DAYS} days. Nobody gets a password.</p>
         <label class="inp"><span>Email</span><input type="email" id="pa-email" autocomplete="off" required></label>
         ${sel('pa-role', 'Role', ROLES.map(r => [r, ROLE_NAME[r]]), 'advisor')}
         <button class="btn" type="submit">Add</button><p class="done" role="status" hidden></p></form>
-      ${(pend.data || []).length ? `<h2 class="h-s">Waiting for their first sign-in</h2><ul class="pend">${pend.data.map(x => `<li><b>${esc(x.email)}</b> <span class="mute">${esc(ROLE_NAME[x.role])} · added ${when(x.added_at)}</span> <button class="lk" data-cancel="${esc(x.email)}" data-r="${esc(x.role)}">Cancel</button></li>`).join('')}</ul>` : ''}
+      ${(pend.data || []).length ? `<h2 class="h-s">Waiting for their first sign-in</h2><ul class="pend">${pend.data.map(x => `<li><b>${esc(x.email)}</b> <span class="mute">${esc(ROLE_NAME[x.role] || x.role)} · added ${when(x.added_at)} · ${expired(x.added_at) ? 'expired, add them again to renew' : 'expires ' + when(until(x.added_at))}</span>
+        ${expired(x.added_at) ? '' : `<button class="lk" data-invite="${esc(x.email)}">Email a sign-in link</button>`} <button class="lk" data-cancel="${esc(x.email)}" data-r="${esc(x.role)}">Cancel</button></li>`).join('')}</ul>` : ''}
       <h2 class="h-s">Everyone</h2>
       <details class="rkey"><summary>What each role can do</summary><dl class="kv">${ROLES.map(r => `<div><dt>${ROLE_NAME[r]}</dt><dd>${esc(ROLE_SAYS[r])}</dd></div>`).join('')}<div><dt>Member</dt><dd>Every signed-in person: saved homes, requests and EOIs</dd></div></dl></details>
-      ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]])]]])}
+      ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]]), ...(list.some(isOff) ? [['off', 'Deactivated']] : [])]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
-      ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : ''].join(' '))}">
-        <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></td>
+      ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : '', isOff(p) ? 'off' : ''].join(' '))}">
+        <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}${isOff(p) ? ' <span class="label">Deactivated</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
+          ${isOff(p) ? `<br><span class="mute">Deactivated ${when(p.deactivated_at)}: ${esc(p.deactivation_reason || '')}</span> <button class="lk" data-react="${p.id}">Reactivate</button>` : p.id !== me && 'deactivated_at' in p ? `<br><button class="lk" data-deact="${p.id}">Deactivate</button>` : ''}</td>
         ${cell(p.last_sign_in_at ? whenT(p.last_sign_in_at) : '<span class="mute">Never</span>')}
         <td class="roles">${p.roles.map(r => r === 'member' || (r === 'admin' && p.id === me) ? `<span class="label">${ROLE_NAME[r] || esc(r)}</span>` : `<button class="chip" data-rev="${esc(r)}" data-u="${p.id}" aria-label="Remove ${ROLE_NAME[r] || esc(r)} from ${esc(p.full_name || p.email || 'this person')}">${ROLE_NAME[r] || esc(r)} <i aria-hidden="true">×</i></button>`).join(' ')}</td>
         <td><label class="sr" for="g-${p.id}">Role to add for ${esc(p.full_name || p.email || 'this person')}</label><select id="g-${p.id}" class="mini"><option value="">Choose</option>${ROLES.filter(r => !p.roles.includes(r)).map(r => `<option value="${r}">${ROLE_NAME[r]}</option>`).join('')}</select> <button class="lk" data-grant="${p.id}">Add</button></td></tr>`; }).join('')}
@@ -925,7 +1047,7 @@
       const em = $('#pa-email', f).value.trim().toLowerCase(), r = $('#pa-role', f).value;
       fm.hidden = false;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { fm.textContent = 'Please enter a full email address.'; return; }
-      if (r === 'admin' && !confirm(`Make ${em} an admin? Admins control everything, including people and roles.`)) return;
+      if (r === 'admin' && !confirm(`Make ${em} a Super Admin? Super Admins control everything, including people and roles.`)) return;
       const { data, error } = await sb.rpc('admin_add_person', { person_email: em, r });
       if (error) { fm.textContent = nice(error); return; }
       await cPeople(box);
@@ -933,9 +1055,30 @@
       m2.textContent = data === 'granted' ? `${ROLE_NAME[r]} role added for ${em}.` : `${em} gets the ${ROLE_NAME[r]} role the first time they sign in.`;
     });
     $$('[data-cancel]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('admin_cancel_pending', { person_email: b.dataset.cancel, r: b.dataset.r }, msg)) cPeople(box); }));
+    // The standard Supabase sign-in email, sent to the invited address. Its role applies once they open the link.
+    $$('[data-invite]', box).forEach(b => b.addEventListener('click', async () => {
+      const em = b.dataset.invite;
+      if (!confirm(`Email a Brickloop sign-in link to ${em}? Their role applies once they open it.`)) return;
+      b.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+      b.disabled = false; msg.hidden = false;
+      msg.textContent = error ? nice(error) : `Sign-in link sent to ${em}. It can take a minute, and may land in spam.`;
+    }));
+    $$('[data-deact]', box).forEach(b => b.addEventListener('click', async () => {
+      const who = nameOf(b.dataset.deact);
+      const why = prompt(`Deactivate ${who}? They are signed out everywhere, cannot sign in, and lose every team permission until a Super Admin reactivates them. Their roles and records are kept.\n\nReason (kept in the audit log):`);
+      if (why == null) return;
+      if (!why.trim()) { msg.hidden = false; msg.textContent = 'Please give a reason.'; return; }
+      if (await rpc('admin_deactivate_user', { target: b.dataset.deact, reason: why.trim().slice(0, 500) }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${who} is deactivated and signed out everywhere.`; }
+    }));
+    $$('[data-react]', box).forEach(b => b.addEventListener('click', async () => {
+      const who = nameOf(b.dataset.react);
+      if (!confirm(`Reactivate ${who}? They can sign in again with the roles shown.`)) return;
+      if (await rpc('admin_reactivate_user', { target: b.dataset.react }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${who} can sign in again.`; }
+    }));
     $$('[data-grant]', box).forEach(b => b.addEventListener('click', async () => {
       const r = $('#g-' + b.dataset.grant).value; if (!r) return;
-      if (r === 'admin' && !confirm(`Make ${nameOf(b.dataset.grant)} an admin? Admins control everything, including people and roles.`)) return;
+      if (r === 'admin' && !confirm(`Make ${nameOf(b.dataset.grant)} a Super Admin? Super Admins control everything, including people and roles.`)) return;
       if (await rpc('grant_role', { target: b.dataset.grant, r }, msg)) { await cPeople(box); const m2 = $('#pmsg'); m2.hidden = false; m2.textContent = `${ROLE_NAME[r]} role added for ${nameOf(b.dataset.grant)}.`; }
     }));
     $$('[data-rev]', box).forEach(b => b.addEventListener('click', async () => {
@@ -945,10 +1088,11 @@
     }));
   }
 
-  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', settings: 'Setting' };
+  const AREA = { projects: 'Listing', listing_media: 'Photo or brochure', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
     if (t === 'user_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role given` : `${ROLE_NAME[b.role] || b.role} role removed`;
+    if (t === 'user_deactivations') return a.action === 'insert' ? `Account deactivated: ${x.reason || ''}` : 'Account reactivated';
     if (t === 'pending_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role kept for ${x.email}` : `Waiting ${ROLE_NAME[b.role] || b.role} role cleared for ${b.email}`;
     if (t === 'settings') return `${String(x.key || '').replace(/_/g, ' ')} set to ${JSON.stringify(x.value)}`;
     if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) return `${x.name || a.row_id}: ${STATUS[b.listing_state] || b.listing_state} to ${STATUS[x.listing_state] || x.listing_state}${x.delist_reason && x.listing_state === 'delisted' ? ' (' + x.delist_reason + ')' : ''}`;
@@ -966,7 +1110,7 @@
     const [lg, list] = await Promise.all([sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(1000), people()]);
     if (lg.error) { box.innerHTML = `<p>${esc(nice(lg.error))}</p>`; return; }
     const data = lg.data, actors = [...new Set(data.map(a => a.actor || 'system'))];
-    const subject = a => a.table_name === 'user_roles' ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
+    const subject = a => ['user_roles', 'user_deactivations'].includes(a.table_name) ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
     box.innerHTML = `<div class="crow"><p class="mute">Every change to listings, enquiries, roles and settings, newest first. What clients wrote in their requests is never copied here.</p>${data.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
       ${fbar('fa', 'Listing, person or change', [['area', 'Area', Object.entries(AREA).filter(([k]) => data.some(a => a.table_name === k))], ['who', 'Who', actors.map(x => [x, esc(x === 'system' ? 'System or website' : whoName(x, list))])]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th><th>Record</th></tr></thead><tbody>
@@ -976,6 +1120,49 @@
     const shown = wireFilter(box, 'fa', 'changes'), byId = Object.fromEntries(data.map(a => [String(a.id), a]));
     $('[data-csv]', box).addEventListener('click', () => csv(`brickloop-audit-${today()}.csv`, ['When', 'Who', 'Area', 'What changed', 'Record'],
       shown().map(tr => byId[tr.dataset.id]).map(a => [a.at, a.actor ? whoName(a.actor, list) : 'System or website', AREA[a.table_name] || a.table_name, auditSays(a), subject(a)])));
+  }
+
+  /* ================= Life Profile: anonymous funnel (BL-003 revision) ================= */
+  // Counts visits, not people. The events hold no answers, budgets, places or contact details.
+  async function cDiscovery(box, days) {
+    const d = [7, 30, 90].includes(+days) ? +days : 30;
+    const { data: s, error } = await sb.rpc('discovery_summary', { p_days: d });
+    if (error) { box.innerHTML = `<p>${esc(/discovery_summary|does not exist|schema cache/i.test(error.message || '') ? 'Life Profile measurement is not switched on in the database yet.' : nice(error))}</p>`; return; }
+    const n = k => Number(s[k] || 0), pc = (a, b) => b ? `${Math.round(100 * a / b)}%` : '·';
+    const tile = (v, t) => `<div class="ttile"><b>${esc(String(v))}</b><span>${esc(t)}</span></div>`;
+    box.innerHTML = `<div class="crow"><p class="mute">Anonymous visits to the homepage Life Profile. A visit is one browser tab. Answers, budgets, places and contact details are never recorded. The 15-second target is a hypothesis to check against these numbers.</p>
+      <p>${[7, 30, 90].map(x => x === d ? `<b>Last ${x} days</b>` : `<a class="lk" href="#/console/discovery/${x}">Last ${x} days</a>`).join(' · ')}</p></div>
+      <h2 class="h-s">Completion</h2><div class="ttiles">
+        ${tile(n('viewed'), 'Saw the Life Profile')}${tile(n('started'), 'Started')}${tile(n('completed'), 'Completed')}
+        ${tile(pc(n('completed'), n('started')), 'Completed, of those who started')}
+        ${tile(s.median_seconds == null ? '·' : s.median_seconds + ' s', 'Median time to complete')}
+        ${tile(s.p75_seconds == null ? '·' : s.p75_seconds + ' s', 'Three in four finish within')}
+        ${tile(pc(n('completed_within_15s'), n('completed')), 'Finished within 15 seconds')}</div>
+      <h2 class="h-s">Where people stop</h2><div class="ttiles">
+        ${tile(n('skipped_at_start'), 'Skipped to all homes')}${tile(n('stopped_at_step_1'), 'Stopped at step 1')}
+        ${tile(n('stopped_at_step_2'), 'Stopped at step 2')}${tile(n('stopped_at_step_3'), 'Stopped at step 3')}</div>
+      <h2 class="h-s">After the results</h2><div class="ttiles">
+        ${tile(n('saw_results'), 'Saw results')}${tile(pc(n('opened_a_home'), n('saw_results')), 'Opened a home')}
+        ${tile(pc(n('refined'), n('saw_results')), 'Refined their choices')}
+        ${tile(pc(n('enquired_after_completing'), n('completed')), 'Started an enquiry after completing')}</div>
+      <div id="lsSum"><p class="mute">Loading the lifestyle stories…</p></div>`;
+    lifestyle($('#lsSum', box), d);
+  }
+  // Different lives. Different homes. (BL-005 + BL-006): the same anonymous events, by story
+  async function lifestyle(box, d) {
+    if (!box) return;
+    const { data: s, error } = await sb.rpc('lifestyle_summary', { p_days: d });
+    if (error) { box.innerHTML = `<h2 class="h-s">Lifestyle stories</h2><p>${esc(/lifestyle_summary|does not exist|schema cache/i.test(error.message || '') ? 'Lifestyle story measurement is not switched on in the database yet.' : nice(error))}</p>`; return; }
+    const n = k => Number(s[k] || 0), pc = (a, b) => b ? `${Math.round(100 * a / b)}%` : '·';
+    const tile = (v, t) => `<div class="ttile"><b>${esc(String(v))}</b><span>${esc(t)}</span></div>`;
+    const NAME = { time: 'Time', space: 'Space', family: 'Family', quiet: 'Quiet', freedom: 'Freedom' };
+    box.innerHTML = `<h2 class="h-s">Lifestyle stories</h2>
+      <p class="mute">Visits that saw Different lives. Different homes. Calculator numbers are never recorded. A home opened or an enquiry counts for a story when it follows that story's button in the same visit.</p>
+      <div class="ttiles">${tile(n('saw_section'), 'Saw the stories')}${tile(pc(n('interacted'), n('saw_section')), 'Interacted')}
+        ${tile(n('calculator_opened'), 'Opened the time calculator')}${tile(n('calculator_adjusted'), 'Changed a number')}${tile(n('calculator_completed'), 'Finished with a result')}</div>
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Story</th><th>Viewed</th><th>Chose its button</th><th>Saw homes</th><th>Opened a home</th><th>Enquired</th><th>Asked us to search</th></tr></thead><tbody>
+        ${(s.stories || []).map(r => `<tr><td>${esc(NAME[r.story] || r.story)}</td><td>${r.viewed}</td><td>${r.chose} (${pc(r.chose, r.viewed)})</td><td>${r.matches}</td><td>${r.opened_home} (${pc(r.opened_home, r.chose)})</td><td>${r.enquired} (${pc(r.enquired, r.chose)})</td><td>${r.sourcing}</td></tr>`).join('')}
+      </tbody></table></div>`;
   }
 
   /* ================= Today: what needs the team next, by role ================= */
@@ -1036,7 +1223,7 @@
 
   document.addEventListener('click', async e => {
     const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account') window.BLRoute(); return; }
-    if (e.target.closest('[data-signout]')) { await sb.auth.signOut(); session = null; roles = []; saved = null; navLink(); location.hash = '#top'; return; }
+    if (e.target.closest('[data-signout]')) { await signOut(); location.hash = '#top'; return; }
     const w = e.target.closest('[data-wd]');
     if (w) {
       if (w.dataset.confirm !== '1') { w.dataset.confirm = '1'; w.textContent = 'Confirm withdrawal'; return; }
@@ -1061,6 +1248,7 @@
     const changed = (s && s.user.id) !== uid();
     session = s;
     if (!changed) return;
+    PEOPLE = null;
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
       // A request form keeps its own state through sign-in, so it is not redrawn.

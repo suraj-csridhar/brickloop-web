@@ -21,11 +21,17 @@
     return l;
   };
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
+  const drawing = (name, alt = '') =>
+    `<img class="etch" loading="lazy" decoding="async" width="512" height="512" src="drawings/${esc(name)}.webp" alt="${esc(alt)}">`;
+  const homeDrawing = l => drawing(
+    BL.categories.some(c => c.scene === l.scene) ? l.scene : 'apartment',
+    'Illustrative sketch, not a photograph of this property'
+  );
   // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
     const c = l.photos && l.photos[0];
     return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
-      : `<div class="plate ${pal}">${draw ? draw() : S[l.scene]()}</div>`;
+      : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
   const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development' };
@@ -91,7 +97,7 @@
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
-      <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
+      <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
       <div class="foot"><span class="st">${esc(l.status)} · ${esc(l.dev)}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
@@ -102,66 +108,27 @@
   const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
   function renderHome() {
 
-    $('#rail').innerHTML = catalog.message ? '' : BL.categories.map((c, ci) => {
-      const homes = L.filter(l => match(l, c.id));
-      return `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${S[c.scene]()}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p><span class="count lk">${homes.length ? catalog.count(homes) : 'No homes listed yet'}</span></div></a>`;
-    }).join('');
-
-    const steps = [
-      ['Who is building it?', 'Their delivery record, past projects and how they handled delays.', 'Developer', [61, 25]],
-      ['Is the paperwork clean?', 'Title, approvals and the K-RERA registration, read line by line.', 'Approvals', [72, 87]],
-      ['What will it really cost?', 'The price after charges, parking, GST and the payment plan, set against nearby homes.', 'Value', [64, 56]],
-      ['Will the neighbourhood hold up?', 'Water, roads, flooding, schools and the commute, checked at the address.', 'Neighbourhood', [20, 70]],
-    ];
-    $('#steps').innerHTML = steps.map((s, i) => `<li class="rv${i ? ' d' + i : ''}"><span class="n">0${i + 1}</span><span class="k">${s[2]}</span><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
-    const ah = $('#allHomes'); if (ah) ah.textContent = `See all ${L.length} homes`;
-    if (catalog.message) {
-      $('#find .box').hidden = true;
-      $('#discover').hidden = true;
-      $('#catalog-status').innerHTML = `${catalog.message} ${catalog.retry}`;
-      $('#catalog-status').hidden = false;
+    // The Brickloop selection: only kinds of home with at least one published home, and no counts (BL-002)
+    const kinds = catalog.message ? [] : BL.categories.filter(c => L.some(l => match(l, c.id)));
+    $('#rail').innerHTML = kinds.map((c, ci) =>
+      `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p></div></a>`
+    ).join('');
+    if (!kinds.length) {
+      // A load failure keeps its own message and Retry; a catalogue with nothing to show gets the editorial note.
+      const st = $('#catalog-status');
+      st.innerHTML = BL.source === 'unavailable'
+        ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>`
+        : `<h3 class="sel-eh">We're preparing our next selection.</h3><p>In the meantime, tell us a little about the home you have in mind.</p><a class="sel-ec" href="#/contact">Speak to an advisor <span aria-hidden="true">↗</span></a>`;
+      st.hidden = false;
+      $('#discover').classList.add('sel-none');
     }
 
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
-    $('#fHomes').innerHTML = BL.categories.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('');
+    $('#fHomes').innerHTML = kinds.length ? kinds.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('') : '<li><a href="#/contact">Speak to an advisor</a></li>';
     $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
-
-  /* ---------- Search with grouped suggestions ---------- */
-  function setupSearch() {
-    const q = $('#q'), box = $('#sugg');
-    let items = [], act = -1;
-    const index = [
-      ...L.map(l => ({ g: 'Projects', t: l.name, s: l.loc, go: () => (location.hash = 'home/' + l.id) })),
-      ...[...new Set(L.map(l => l.dev))].map(d => ({ g: 'Developers', t: d, s: catalog.count(L.filter(l => l.dev === d)), go: () => (location.hash = 'home/' + L.find(l => l.dev === d).id) })),
-      ...[...new Set(L.map(l => l.loc))].map(c => ({ g: 'Locations', t: c, s: L.find(l => l.loc === c).mm, go: () => (location.hash = 'home/' + L.find(l => l.loc === c).id) })),
-      ...BL.markets.map(m => ({ g: 'Micro-markets', t: m, s: catalog.count(L.filter(l => l.mm === m)), go: () => showMarket(m) })),
-    ];
-    const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); act = -1; };
-    const draw = () => {
-      const v = q.value.trim().toLowerCase();
-      if (!v) return close();
-      items = index.filter(i => i.t.toLowerCase().includes(v) || i.s.toLowerCase().includes(v)).slice(0, 12);
-      const groups = [...new Set(items.map(i => i.g))];
-      // Options stay in group order, so the arrow keys move down the list as it is shown
-      items = groups.flatMap(g => items.filter(i => i.g === g));
-      box.innerHTML = items.length ? groups.map((g, gi) => `<div role="group" aria-labelledby="sg${gi}"><h4 id="sg${gi}" role="presentation">${g}</h4>` + items.map((i, k) => i.g === g ? `<div role="option" id="so${k}" data-k="${k}" aria-selected="${k === act}" class="${k === act ? 'act' : ''}">${esc(i.t)}<span>${esc(i.s)}</span></div>` : '').join('') + '</div>').join('')
-        : `<p class="none">No matches for “${esc(q.value)}”. <a class="lk" href="#advisor">Ask us for a shortlist</a></p>`;
-      box.hidden = false; q.setAttribute('aria-expanded', 'true');
-      if (act > -1) q.setAttribute('aria-activedescendant', 'so' + act); else q.removeAttribute('aria-activedescendant');
-    };
-    q.addEventListener('input', () => { act = -1; draw(); });
-    q.addEventListener('keydown', e => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; act = (act + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; draw(); }
-      else if (e.key === 'Enter' && items.length) { e.preventDefault(); items[Math.max(act, 0)].go(); close(); }
-      else if (e.key === 'Escape') close();
-    });
-    box.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { items[+b.dataset.k].go(); close(); } });
-    document.addEventListener('click', e => { if (!e.target.closest('.box')) close(); });
-  }
-  function showMarket(m) { location.hash = '#/homes?' + new URLSearchParams({ area: m }); }
 
   /* ---------- Property view drawings ---------- */
   function plan(name, n, kind) {
@@ -206,12 +173,11 @@
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
     const visit = (cls, t) => open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
-    const plateKind = l.type === 'apartment' && l.tags.includes('ready') ? 'ready' : l.type === 'apartment' && l.tags.includes('launch') ? 'launch' : l.type;
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} photos</button>` : ''}</div>`
-      : `<div class="xg xg-1"><div class="xg-big plate gold">${S.wide(plateKind, 1600, 900)}</div></div>`;
+      : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
     const rera = l.rera ? esc(l.rera) : '<span class="tbc">To be checked</span>';
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
@@ -249,6 +215,7 @@
           <p class="eyebrow dk">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">Brickloop Score, and what is still open</h2>
           <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <p class="bl-after"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
           ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
@@ -336,6 +303,8 @@
   let current = '';
   // Moving between views jumps straight to the top; the page's own fade does the rest.
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
+  // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
+  const HASH_ALIAS = { find: 'discover' };
   function route() {
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
@@ -355,7 +324,7 @@
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
       document.title = 'Brickloop Advisors · Bengaluru homes';
-      const id = location.hash.slice(1), el = id && document.getElementById(id);
+      const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       else if (wasProp) jump(() => scrollTo(0, 0));
@@ -370,22 +339,56 @@
     const retry = t.closest('[data-catalog-retry]');
     if (retry) { retry.disabled = true; location.reload(); return; }
     const to = t.closest('[data-to]');
-    if (to) { e.preventDefault(); const el = document.getElementById(to.dataset.to); el && el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
+    if (to) {
+      e.preventDefault();
+      const el = document.getElementById(to.dataset.to);
+      if (el) {
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+        // Keyboard and screen reader users carry on from the section they asked for
+        const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
+      }
+    }
     const r = t.closest('[data-rail]');
-    if (r) { const rail = $('#rail'); rail.scrollBy({ left: +r.dataset.rail * rail.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); }
+    if (r) moveRail(Number(r.dataset.rail));
   });
-  $('#rail').addEventListener('scroll', () => {
-    const rail = $('#rail'), [p, n] = $$('[data-rail]');
-    p.disabled = rail.scrollLeft < 4; n.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 4;
-  }, { passive: true });
+  const rail = $('#rail'), [previous, next] = $$('[data-rail]');
+  function syncRail() {
+    previous.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 1;
+  }
+  function moveRail(direction) {
+    const [first, second] = rail.children;
+    if (!second) return;
+    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    rail.scrollBy({ left: direction * stride, behavior: reduce ? 'instant' : 'smooth' });
+  }
+  rail.addEventListener('scroll', syncRail, { passive: true });
+  new ResizeObserver(syncRail).observe(rail);
+  rail.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    if (event.target === rail) return moveRail(direction);
+    const link = event.target.closest('.tile');
+    const target = direction > 0 ? link.nextElementSibling : link.previousElementSibling;
+    if (target) target.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#mainnav').classList.contains('open')) {
+      $('.menu').click(); $('.menu').focus();
+    }
+  });
+  $('#mainnav').addEventListener('click', e => {
+    if (e.target.closest('a') && $('#mainnav').classList.contains('open')) $('.menu').click();
+  });
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, catalog, card, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
-  if (!catalog.message) setupSearch();
   observe(document);
-  $('[data-rail="-1"]').disabled = true;
+  syncRail();
   route();
 })();

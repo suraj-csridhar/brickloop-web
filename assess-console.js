@@ -77,8 +77,15 @@
   const SCOPE_OPTS = Object.entries(SCOPE);
   const COST_KIND = { base_price: 'Base price', mandatory_charge: 'Mandatory charge', tax: 'Tax, as quoted', parking: 'Parking', refundable_deposit: 'Refundable deposit', maintenance_advance: 'Maintenance advance', optional: 'Optional' };
 
+  /* Until the 32-check database change is applied, the old twelve-check tables have no colours, scores or corridors.
+     The assessment and corridor screens then say so instead of failing. */
+  let schema = null;
+  const ready = () => schema || (schema = (async () => { try { return !(await A().sb.from('assessment_checks').select('n').limit(1)).error; } catch (e) { return false; } })());
+  const notReady = box => { box.innerHTML = '<div class="aed-note"><b>Waiting for the database change</b><p>The 32-check assessment, its scores and corridors need a database change that has not been applied yet. Nothing here can be edited until then, and every home shows Score pending.</p></div>'; return 'Assessments'; };
+
   /* ================= Assessments tab ================= */
   async function assessTab(box, arg) {
+    if (!(await ready())) return notReady(box);
     if (arg && arg.startsWith('v-')) return editor(box, arg.slice(2));
     const { sb } = A();
     const [pj, as, vs] = await Promise.all([
@@ -359,6 +366,7 @@
   const srcText = xs => (xs || []).map(x => [x.name, x.url, x.dated, x.covers].map(y => y || '').join(' | ')).join('\n');
   const srcParse = t => (t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, url, dated, covers] = l.split('|').map(x => x.trim()); return { name, url: url || null, dated: dated || null, covers: covers || null }; });
   async function corridorTab(box, arg, flash) {
+    if (!(await ready())) return notReady(box);
     const { sb, has } = A();
     if (arg) return corridorEditor(box, arg, flash);
     const [ar, pm, sn] = await Promise.all([sb.from('market_areas').select('*').order('name'), sb.from('project_markets').select('*'), sb.from('market_snapshots').select('id, market_area_id, state, as_of')]);
@@ -680,7 +688,7 @@
       return `<div class="atags">${AS.chipFd(c.finding)}<span class="chip ${c.basis === 'observed' ? 'obs' : c.basis === 'estimated' ? 'est' : c.basis === 'awaiting' ? 'pen' : 'own'}">${esc(BASIS[c.basis] || 'Awaiting')}</span></div>${c.output ? `<p>${esc(c.output)}</p>` : ''}${c.implication ? `<p><b>${esc(c.implication)}</b></p>` : ''}${c.next_action ? `<p class="mute">Next: ${esc(c.next_action)}</p>` : ''}`; };
     const grid = (k, f, cls = '') => `<div class="k ${cls}">${k}</div>${homes.map(h => `<div class="${cls}">${f(h)}</div>`).join('')}`;
     const inp = o.inputs || {}, told = INPUTS.filter(([k]) => inp[k]);
-    v.innerHTML = a.hero('Your second opinion', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Only you and your Brickloop advisor can see this page.`, 'tight') + `
+    v.innerHTML = a.hero('Your Decision Note', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Private buyer review.`, 'tight') + `
     <section class="sec"><div class="wrap so">
       ${o.summary ? `<p class="alede">${esc(o.summary)}</p>` : ''}
       ${o.decisive_tradeoffs ? `<div class="aed-note"><b>What decides it</b><p>${esc(o.decisive_tradeoffs)}</p></div>` : ''}
@@ -695,7 +703,7 @@
         ${grid('Verify next', h => `<p>${esc(h.next_verification || '')}</p>`)}
       </div>
       ${told.length ? `<details class="cpanel"><summary><b>What you told us</b></summary><dl class="kv">${told.map(([k, t]) => `<div><dt>${esc(t)}</dt><dd>${esc(inp[k])}</dd></div>`).join('')}</dl></details>` : ''}
-      <p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      <button class="lk" data-print-note>Print Decision Note</button><p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
     </div></section>`;
     return 'Your second opinion';
   }
@@ -708,7 +716,7 @@
     const br = await sb.from('briefs').select('id, ref, user_id').in('id', xs.map(x => x.brief_id));
     const mine = xs.filter(x => (br.data || []).some(b => b.id === x.brief_id && b.user_id === uid()));
     if (!el.isConnected) return;
-    el.innerHTML = mine.length ? `<h2 class="h-m">Your second opinions</h2><ul class="reqs">${mine.map(x => `<li class="req"><div class="rh"><b>Second opinion</b><span class="tag matched">Ready</span></div><p class="mute">Shared ${esc(AS.day(x.shared_at))}</p><a class="lk" href="#/opinion/${esc(x.id)}">Read it</a></li>`).join('')}</ul>` : '';
+    el.innerHTML = mine.length ? `<h2 class="h-m">Your Decision Notes</h2><ul class="reqs">${mine.map(x => `<li class="req"><div class="rh"><b>Decision Note</b><span class="tag matched">Ready</span></div><p class="mute">Shared ${esc(AS.day(x.shared_at))}</p><a class="lk" href="#/opinion/${esc(x.id)}">Read it</a></li>`).join('')}</ul>` : '';
   }
 
   P.add('opinion', buyerPage);

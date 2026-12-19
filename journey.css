@@ -1,0 +1,75 @@
+/* The end of the homepage, private buyer notes and evidence checklists */
+#life-profile,#life-stories,#stories,#advisor,#yt,.bl-method { scroll-margin-top:calc(var(--hh, 72px) + 20px) }
+.bl-method,#stories { border-top:1px solid var(--line); padding-block:clamp(52px,7vw,108px) }
+.bl-spread { display:grid; grid-template-columns:1.15fr 1fr; gap:clamp(32px,6vw,88px); align-items:start }
+.bl-method h2.h-xl { font-size:clamp(2.4rem,4.6vw,4.25rem); line-height:1.04; letter-spacing:-.045em; margin:18px 0 }
+.bl-method h2 em { color:var(--spot) }
+.bl-intro { font:400 clamp(1.05rem,1.45vw,1.25rem)/1.55 var(--sans); color:var(--mute); max-width:50ch; margin:18px 0 22px }
+.bl-checks details,.bl-case details { border-block-start:1px solid var(--line); padding-block:4px }
+.bl-checks summary,.bl-case summary { display:flex; justify-content:space-between; align-items:center; list-style:none; cursor:pointer; gap:14px; padding-block:16px; font:400 clamp(1.35rem,2vw,1.75rem)/1.15 var(--serif) }
+.bl-checks summary::-webkit-details-marker,.bl-case summary::-webkit-details-marker {display:none}
+.bl-checks summary:after,.bl-case summary:after {content:'+';color:var(--spot);font:400 22px var(--sans)}
+.bl-checks details[open] summary:after,.bl-case details[open] summary:after {content:'−'}
+.bl-checks p,.bl-checks details a { margin:0 0 18px; color:var(--mute); font-size:1rem }
+.bl-paths { margin-top:clamp(36px,5vw,76px); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:26px }
+.bl-paths a { display:flex; align-items:center; gap:16px; padding-top:20px; border-top:1px solid var(--black); font:400 clamp(1.35rem,2vw,1.75rem)/1.12 var(--serif) }
+.bl-paths img { width:clamp(58px,6vw,92px); height:auto; mix-blend-mode:multiply }
+.bl-paths small {display:block; font:400 .92rem/1.4 var(--sans); color:var(--mute); margin-bottom:6px }
+.bl-paths a:hover { color:var(--spot); border-color:currentColor }
+.bl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; margin:24px 0 }
+.bl-after { margin-top:24px; font-size:1rem; color:var(--mute); line-height:1.65 }
+.bl-after button,.bl-actions button.lk,.bl-note button.lk { background:none; border:0; cursor:pointer; color:inherit; text-decoration:underline; text-underline-offset:4px; min-height:44px }
+#stories { background:var(--ivory) }
+.bl-case { margin-top:32px; padding-top:28px; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.bl-case blockquote { font:400 clamp(1.65rem,3vw,2.65rem)/1.25 var(--serif); letter-spacing:-.025em; margin:0; max-width:44ch }
+.bl-by { margin:18px 0 22px; font-size:1rem }
+.bl-paper { max-width:900px }
+.bl-note { margin:38px 0; border-top:2px solid var(--black); padding-top:26px; overflow-wrap:anywhere }
+.bl-note p,.bl-note dd,.bl-case dd { margin:10px 0; font-size:1.05rem; line-height:1.6 }
+.bl-note dl,.bl-case dl { margin:26px 0 }
+.bl-note dl>div,.bl-case dl>div { display:grid; grid-template-columns:minmax(140px,1fr) 2fr; gap:24px; border-top:1px solid var(--line); padding:22px 0 }
+.bl-note dt,.bl-case dt {font:400 1.45rem/1.2 var(--serif)}
+.bl-note dt .lk {font:500 .95rem var(--sans)}
+.bl-note dd,.bl-case dd {margin:0}
+.bl-note dd p {color:var(--mute)}
+#yt {margin-top:36px}
+#yt .yttip,#yt .ytfound,#yt .ytsel span,#yt .ytg p {color:var(--mute)}
+#yt .yta button { background:var(--white); color:var(--black); padding:18px 8px }
+#yt .yta button:is(:hover,[aria-pressed=true]) {background:var(--black);color:var(--white)}
+#yt .yta button:focus-visible {outline-offset:-5px;outline:2px solid var(--spot)}
+#yt .ytg .chip {color:var(--black);border-color:var(--line)}
+#mainnav {gap:clamp(12px,1.6vw,30px)}
+#mainnav.open {max-height:calc(100dvh - 90px); overflow-y:auto; gap:0}
+@media(max-width:1100px) and (min-width:901px) {
+  .gnav .cta {display:none}
+  #mainnav {font-size:14px;gap:12px}
+}
+@media(max-width:850px) {
+  .bl-spread,.bl-paths {grid-template-columns:1fr}
+  .bl-paths { gap:16px }
+  .bl-paths a { padding-top:14px }
+}
+@media(max-width:600px) {
+  .bl-note dl>div,.bl-case dl>div {grid-template-columns:1fr;gap:10px}
+  .bl-actions .btn {max-width:100%;white-space:normal}
+  #yt .yta button {font-size:1.23rem}
+  .yt .ythead .h-hero {font-size:2.8rem}
+}
+@media print {
+  [data-print-note],.bl-actions,.bl-note button,.bl-after,.skip,.abar,.gnav,.proto,footer,.tray {display:none!important}
+  .bl-note dl>div,.bl-case dl>div,.so-grid>div {break-inside:avoid}
+  .bl-note,.bl-paper,.so,.so-grid {max-width:100%;overflow:visible;padding:0}
+  .so-grid {grid-template-columns:18% repeat(var(--n),minmax(0,1fr))!important;font-size:10pt}
+  .so-grid>* {min-width:0;overflow-wrap:anywhere}
+  .rv {opacity:1!important;transform:none!important}
+}
+.dark .btn,.yt.dark .btn {color:var(--white);background:var(--black);border-color:var(--black)}
+.dark .btn:hover,.yt.dark .btn:hover {color:var(--white);background:#383632;border-color:#383632}
+#yt .ytg .chip {white-space:nowrap}
+#yt .ytg li {grid-template-columns: max-content 1fr}
+#yt .ytq select {color:var(--black);background-color:var(--white);border-color:var(--mute)}
+#yt .ytfound :is(.fd-acceptable,.fd-not_applicable,.fd-trade_off) {color:var(--black)}
+@media(max-width:900px) {
+  #mainnav a,#mainnav a.acct {font-size:16px}
+  .proto {font-size:.75rem;gap:12px}
+}

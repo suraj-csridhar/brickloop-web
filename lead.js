@@ -76,15 +76,19 @@
         <label class="sel"><span>Move in by</span><select id="${id}-timeline" name="timeline"><option value="">Choose one</option>${MOVE.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
         <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
       </details>`;
+    if (intent === 'shortlist' && o.profile) {
+      extra = `<label class="consent"><input type="checkbox" name="shareProfile" value="${esc(o.profile)}"><span>Include my Life Profile in this request<br>${esc(o.profile)}</span></label>
+        <label class="inp ta"><span>Anything else? (optional)</span><textarea name="message" rows="2" maxlength="500"></textarea></label>`;
+    }
     if (o.full) extra = chips(id, 'home', 'Looking for <i>Optional</i>', KINDS, 'checkbox')
       + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
-    if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>`;
-    const data = { intent, project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
+    if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="${o.open ? 780 : 1000}"></textarea></label>`;
+    const data = { intent, sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
     return `<form class="form lead" novalidate data-fid="${id}" ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
       ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
       ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
-      ${o.open ? `<p class="lp">Your open questions from the Yes Test go with this request, so the advisor can prepare.</p>` : ''}
+      ${o.open ? `<label class="consent"><input name="includeChecks" type="checkbox"><span>Share these open questions with my advisor<br>${esc(o.open)}</span></label>` : ''}
       <div class="two">
         <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
         <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
@@ -124,7 +128,8 @@
       const r = await fetch(`${C.url}/rest/v1/rpc/submit_lead`, { method: 'POST', headers: h, body: JSON.stringify(a), signal: ctl.signal });
       const j = await r.json().catch(() => null);
       if (!r.ok) throw new Error((j && (j.message || j.hint)) || 'status ' + r.status);
-      return j;
+      if (typeof j !== 'string' || !j.trim()) throw new Error('Missing enquiry reference');
+      return j.trim();
     } finally { clearTimeout(t); }
   }
 
@@ -159,11 +164,17 @@
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
     if (homes) details.home = homes;
     ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' ? d.area : ''); if (v) details[k] = v; });
-    if (d.open) details.open_items = d.open.slice(0, 200);
+    if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
     const args = {
       full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
       project: d.project || null, preferred_time: picked('time')[0] || null,
-      message: val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
+      message: d.sourcing ? [
+        d.sourcing === 'search' ? 'Please source homes beyond the current selection.' : 'Please review my home options.',
+        f.shareProfile?.checked ? 'Life Profile shared by buyer — ' + f.shareProfile.value : '',
+        val('message')
+      ].filter(Boolean).join('\n') : d.open
+        ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
+        : val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };
     keep({ name, phone });
     if (val('website')) { done(fm, name, 'BL-TEST', phone); return; } // a form-filling robot: say thanks, send nothing

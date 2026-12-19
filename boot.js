@@ -17,6 +17,7 @@
     const tags = old ? old.tags : STAGE_TAG[r.sales_stage] ? [STAGE_TAG[r.sales_stage]] : [/launch/i.test(st) ? 'launch' : '', /ready/i.test(st) ? 'ready' : ''].filter(Boolean);
     return {
       ...(old || {}),
+      life: r.life_profile ?? (r.is_sample && old?.name === r.name && old.cfg === r.configuration ? old.life : null),
       id: r.id, name: r.name, dev: r.developer, loc: r.locality, mm: r.micro_market, type,
       cfg: r.configuration || '', price: r.price_label || 'Price on request', status: st || 'Status to be confirmed',
       poss: r.possession || '', tags,
@@ -29,13 +30,17 @@
 
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
-    const url = `${C.url}/rest/v1/projects?select=${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`;
+    let url = `${C.url}/rest/v1/projects?select=life_profile,${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`;
     let last;
     for (const wait of [8000, 8000]) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
       try {
         // The public key goes in the address, so the browser makes a plain request with no preflight.
         const res = await fetch(url, { signal: ctl.signal });
+        if ([400,403].includes(res.status) && url.includes("select=life_profile,")) {
+          url = url.replace("select=life_profile,", "select=");
+          continue; // Older database still supports ordinary browsing.
+        }
         if (!res.ok) throw new Error(res.status);
         return await res.json();
       } catch (e) { last = e; } finally { clearTimeout(timer); }
@@ -62,7 +67,7 @@
   const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
   const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
   // The site's own scripts download while the listings load, so nothing waits twice.
-  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
+  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
   FIRST.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src + ver; document.head.appendChild(l); });
   // Accounts (about 240 KB) load once the page is showing, unless this visit needs them straight away:
   // an account page or the return from a sign-in link. A property page gets Save and interest forms when they arrive.

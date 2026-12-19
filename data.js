@@ -1,14 +1,15 @@
 /* Illustrative sample inventory for the concept prototypes only.
    Every project, developer, price and date below is invented. None is a real or listed project. */
 window.BL = {
+  // note: the editorial line under each kind of home on the homepage (BL-002)
   categories: [
-    { id: 'apartment', name: 'Apartments', note: 'Towers and mid-rise communities', scene: 'apartment' },
-    { id: 'villa', name: 'Villas', note: 'Independent homes on their own land', scene: 'villa' },
-    { id: 'rowvilla', name: 'Row villas', note: 'Shared walls, private gardens', scene: 'rowvilla' },
-    { id: 'villament', name: 'Villaments', note: 'Duplex homes stacked with terraces', scene: 'villament' },
-    { id: 'plot', name: 'Plotted developments', note: 'Approved layouts to build on', scene: 'plot' },
-    { id: 'launch', name: 'New launches', note: 'Recently opened for booking', scene: 'launch' },
-    { id: 'ready', name: 'Ready to move', note: 'Occupancy certificate stage', scene: 'ready' },
+    { id: 'apartment', name: 'Apartments', note: 'A little closer to the life of the city.', scene: 'apartment' },
+    { id: 'villa', name: 'Villas', note: 'A front door, a garden and a little more privacy.', scene: 'villa' },
+    { id: 'rowvilla', name: 'Row villas', note: 'A home of your own. A neighbourhood to belong to.', scene: 'rowvilla' },
+    { id: 'villament', name: 'Villaments', note: 'Room to spread out, with a community close by.', scene: 'villament' },
+    { id: 'plot', name: 'Plotted developments', note: 'A place to build life on your own terms.', scene: 'plot' },
+    { id: 'launch', name: 'New launches', note: 'An opportunity to plan your next chapter early.', scene: 'launch' },
+    { id: 'ready', name: 'Ready to move', note: 'See the home. Walk through it. Imagine tomorrow.', scene: 'ready' },
   ],
   markets: ['North Bengaluru', 'East Bengaluru', 'South Bengaluru', 'West Bengaluru', 'Central Bengaluru'],
   listings: [
@@ -28,3 +29,35 @@ window.BL = {
   ],
   priceBands: ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr'],
 };
+
+// Fictional examples for the preview only. Never attach by ID to real projects.
+(() => {
+  const tag = (reason, ...answers) => ({ reason, answers });
+  const sample = (unit, bhk, total, tags) => ({ unit, bhk, total, until: total ? '2027-12-31' : null, tags });
+  const examples = {
+    p01: sample('3 BHK', 3, 19200000, {
+      space: tag('The study has a door, so calls can carry on after the children come home.', 'office'),
+      time: tag('The office shuttle to Manyata stops at the gate. Check your shift timings.', 'commute') }),
+    p02: sample('4 BHK row villa', 4, 35600000, {
+      privacy: tag('Each home has its own street entrance.', 'independent'),
+      greenery: tag('The kitchen opens onto a private garden.', 'garden') }),
+    p03: sample('3 BHK duplex', 3, 25200000, {
+      greenery: tag('A walking loop runs through the landscaped courtyard.', 'trail'),
+      space: tag('The living room opens onto a private terrace.', 'outdoors') }),
+    p04: sample('1,200 sq ft plot', null, 7800000, {
+      financial: tag('This quote covers the plot alone. Building the house costs extra.', 'price') }),
+    p05: sample('4 BHK villa', 4, 62500000, {
+      privacy: tag('The bedrooms face an internal garden away from the main road. Check noise on a visit.', 'quiet'),
+      greenery: tag('A private garden runs along the rear of the villa.', 'garden') }),
+    p06: sample('2 BHK', 2, 11200000, {
+      time: tag('A school bus picks up inside the compound. Confirm your school’s route.', 'school'),
+      convenience: tag('A grocer and pharmacy operate next to the entrance.', 'essentials') }),
+    p07: sample('3 BHK', 3, null, {
+      greenery: tag('A public park is across the road from the pedestrian gate.', 'park'),
+      privacy: tag('Only two apartments share a landing.', 'neighbours') }),
+    p08: sample('3 BHK', 3, 33000000, {
+      convenience: tag('The pedestrian gate faces the operating metro station entrance.', 'metro'),
+      space: tag('The third bedroom is separate from the living room.', 'bedroom') })
+  };
+  for (const l of window.BL.listings) { l.sample = true; l.life = examples[l.id]; }
+})();

@@ -4,90 +4,28 @@
 <base href="../../">
 <meta charset="utf-8">
 <title>Brickloop Advisors · Bengaluru homes</title>
-<meta name="claude:search" content="Brickloop website prototype: Apple-style full site for Bengaluru homes with sample listings, zones, assessment method, Yes Test, true cost tool and journal">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts/fonts.css?v=20261217s1">
-<link rel="stylesheet" href="site.css?v=20261217s1">
-<link rel="stylesheet" href="pages.css?v=20261217s1">
-<link rel="stylesheet" href="eoi.css?v=20261217s1">
-<link rel="stylesheet" href="account.css?v=20261217s1">
-<link rel="stylesheet" href="v4.css?v=20261217s1">
-<link rel="stylesheet" href="v5.css?v=20261217s1">
-<link rel="stylesheet" href="assess.css?v=20261217s1">
-<style>
-/* Loading screen: shown only when the page takes more than a moment, with real progress from 0 to 100 */
-.bl-load{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#0B0B0B;color:#fff;transition:opacity .5s ease-out,visibility 0s linear .5s}
-.bl-load.out{opacity:0;visibility:hidden}
-.bl-load img{width:150px;height:auto}
-.bl-num{font:300 clamp(56px,9vw,112px)/1 var(--serif,Georgia,serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.bl-num small{font:600 13px/1 var(--sans,Arial,sans-serif);letter-spacing:.14em;color:#C6A15B;margin-left:6px;vertical-align:super}
-.bl-track{position:relative;width:min(240px,60vw);height:1px;background:rgba(255,255,255,.2)}
-.bl-track i{position:absolute;inset:0;background:#C6A15B;transform:scaleX(0);transform-origin:left}
-@media (prefers-reduced-motion:reduce){.bl-load{transition:none}}
-</style>
-<script>(function(d,h){d.classList.add('js','arrive');/^#(\/|home\/)/.test(h)?d.classList.add('deep'):d.classList.add('over')})(document.documentElement,location.hash)</script>
+<link rel="stylesheet" href="fonts/fonts.css?v=20261217ink3">
+<link rel="stylesheet" href="site.css?v=20261217ink2">
+<link rel="stylesheet" href="pages.css?v=20261218bl2fix1">
+<link rel="stylesheet" href="eoi.css?v=20261217ink2">
+<link rel="stylesheet" href="account.css?v=20261217ink2">
+<link rel="stylesheet" href="v4.css?v=20261217ink2">
+<link rel="stylesheet" href="v5.css?v=20261217ink2">
+<link rel="stylesheet" href="assess.css?v=20261219s32">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="ink.css?v=5">
+<link rel="stylesheet" href="discovery.css?v=20261219bl4">
+<link rel="stylesheet" href="stories.css?v=20261219journey">
+
+<link rel="stylesheet" href="journey.css?v=20261219journey">
 </head>
 <body>
-<script>
-/* Real progress: the page structure, the fonts, the listings, the site's scripts and, on the homepage, the first photograph.
-   The screen appears only if loading takes longer than 0.4 seconds, never holds the page longer than 8 seconds, and lets clicks through. */
-(function (d) {
-  var home = !/^#(\/|home\/)/.test(location.hash), W = { dom: 15, fonts: 15, data: 25, app: 20 }, total = 0, got = 0, seen = {}, k;
-  if (home) W.hero = 25;
-  for (k in W) total += W[k];
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var el = null, num, bar, val = 0, said = -1, raf = 0, gone = false;
-  function finish() {
-    if (gone) return; gone = true; clearTimeout(wait);
-    if (!el) return;
-    el.classList.add('out');
-    setTimeout(function () { el.parentNode && el.parentNode.removeChild(el); }, reduce ? 0 : 520);
-  }
-  function paint() {
-    raf = 0;
-    var t = Math.round(got / total * 100);
-    val = reduce ? t : Math.min(t, val + Math.max(1, (t - val) * 0.16));
-    var v = Math.floor(val);
-    num.textContent = v; bar.style.transform = 'scaleX(' + v / 100 + ')';
-    if (Math.floor(v / 10) !== Math.floor(said / 10) || v === 100) { el.setAttribute('aria-valuenow', v); said = v; }
-    if (v < t) raf = requestAnimationFrame(paint); else if (v >= 100) setTimeout(finish, reduce ? 0 : 180);
-  }
-  function show() {
-    if (gone || got >= total) return finish();
-    el = d.createElement('div');
-    el.className = 'bl-load';
-    el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading Brickloop');
-    el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', '100'); el.setAttribute('aria-valuenow', '0');
-    el.style.pointerEvents = 'none';
-    el.innerHTML = '<img src="horizontal_white.svg" alt="" width="150" height="42"><span class="bl-num" aria-hidden="true"><b>0</b><small>%</small></span><span class="bl-track" aria-hidden="true"><i></i></span>';
-    d.body.appendChild(el);
-    num = el.querySelector('b'); bar = el.querySelector('i');
-    paint();
-  }
-  function done(n) {
-    if (!(n in W) || seen[n]) return;
-    seen[n] = true; got += W[n];
-    if (el) { if (!raf) raf = requestAnimationFrame(paint); } else if (got >= total) finish();
-  }
-  window.BLLoad = { done: done };
-  var wait = setTimeout(show, 400);
-  setTimeout(function () { for (k in W) done(k); }, 8000);
-  if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { done('fonts'); }, function () { done('fonts'); }); else done('fonts');
-  d.addEventListener('DOMContentLoaded', function () {
-    done('dom');
-    if (!home) return;
-    var img = d.querySelector('#heroPlate img.on');
-    if (!img || (img.complete && img.naturalWidth)) return done('hero');
-    var ok = function () { done('hero'); };
-    img.addEventListener('load', ok); img.addEventListener('error', ok);
-  });
-})(document);
-</script>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
-<aside class="proto" aria-label="Preview notice"><b>Preview site.</b> Listings marked Sample are illustrative. Enquiries sent here reach the Brickloop team.</aside>
+<aside class="proto" aria-label="Preview notice"><span>Bengaluru, India</span><span>Preview · Sample listings are illustrative. Enquiries reach Brickloop.</span></aside>
 
 <header class="gnav">
   <div class="in">
@@ -95,10 +33,10 @@
     <button class="menu" aria-expanded="false" aria-controls="mainnav">Menu</button>
     <nav id="mainnav" aria-label="Main"><a class="mhome" href="#top">Home</a>
       <a href="#/homes">Homes</a>
-      <a href="#/zones">Zones</a>
+      <a href="#life-profile">Life Profile</a>
       <a href="#/how-we-assess">How we assess</a>
-      <a href="#/yes-test">The Yes Test</a>
-      <a href="#/journal">Journal</a>
+      <a href="#/yes-test">The YES Test</a>
+      <a href="#/decision-note">Decision Note</a>
       <a href="#/about">About</a>
     </nav>
     <a class="cta btn" href="#/contact">Contact us</a>
@@ -106,98 +44,98 @@
 </header>
 
 <main id="home-view">
-  <!-- 01 First screen: the city at full size, the promise, one way forward -->
-  <section class="vh" id="top" aria-labelledby="vh-h">
-    <div class="vh-media" id="heroPlate">
-      <img class="dawn" data-src="img/hero/morning-1600.webp" data-srcset="img/hero/morning-960.webp 960w, img/hero/morning-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, in morning light." decoding="async">
-      <img class="gold on" src="img/hero/golden-1600.webp" srcset="img/hero/golden-960.webp 960w, img/hero/golden-1600.webp 1600w" fetchpriority="high" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at golden hour." decoding="async">
-      <img class="dusk" data-src="img/hero/night-1600.webp" data-srcset="img/hero/night-960.webp 960w, img/hero/night-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="Central Bengaluru: a tower above the Cubbon Park canopy, with the Vidhana Soudha behind, at night." decoding="async">
-    </div>
-    <div class="vh-veil" aria-hidden="true"></div>
-    <div class="vh-in">
-      <p class="vh-e">Brickloop Advisors · Bengaluru</p>
-      <h1 class="vh-t" id="vh-h"><span class="ln"><span>Not every property</span></span> <span class="ln"><span>deserves your <em>YES.</em></span></span></h1>
-      <p class="vh-l">Every home is looked into before it reaches you.</p>
-      <a class="vh-cta" href="#find" data-to="find">Find your home</a>
-    </div>
-    <div class="vh-bar">
-      <div class="vh-tod" id="vhTod" role="group" aria-label="Photo: time of day">
-        <button type="button" data-tod="dawn" aria-pressed="false"><span>Morning</span><i aria-hidden="true"></i></button>
-        <button type="button" data-tod="gold" aria-pressed="true"><span>Golden hour</span><i aria-hidden="true"></i></button>
-        <button type="button" data-tod="dusk" aria-pressed="false"><span>Night</span><i aria-hidden="true"></i></button>
-        <button type="button" class="vh-pause" id="vhPause" hidden>Pause</button>
+  <section class="edition wrap" id="top" aria-labelledby="vh-h">
+    <div class="opening">
+      <p class="kicker">BENGALURU · RESIDENTIAL ADVISORY</p>
+      <h1 id="vh-h"><span class="ln">A home changes</span> <span class="ln">more than your</span> <span class="ln"><em>address</em><span class="dot">.</span></span></h1>
+      <p class="intro">It changes when you wake up. How much time you spend on the road. Where your children grow up. And how much of the day you get to call your own.</p>
+      <p class="hx-close">Let's find a home that changes things for the better.</p>
+      <div class="actions">
+        <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
+        <p class="hx-alt"><span class="hx-ctx">Already shortlisted a home?</span> <a href="#/brief/second_opinion" data-lead="second_opinion">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
       </div>
-      <span class="vh-scroll" aria-hidden="true">Scroll</span>
     </div>
+    <figure class="city"><img src="bengaluru.webp?v=landmarks" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
   </section>
-
-  <!-- 02 Find: the search, given room of its own -->
-  <section class="vf" id="find" aria-labelledby="vf-h">
-    <div class="wrap">
-      <p class="eyebrow dk rv">Find your home</p>
-      <h2 class="vf-t rv d1" id="vf-h">Where would you like <em>to live?</em></h2>
-      <div class="box rv d2">
-        <label class="sr" for="q">Search homes</label>
-        <div class="field">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.6"/></svg>
-          <input id="q" type="search" autocomplete="off" placeholder="A project, developer or area" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
-        </div>
-        <div class="sugg" id="sugg" role="listbox" hidden></div>
-      </div>
-      <p id="catalog-status" class="empty" hidden></p>
-    </div>
-  </section>
-
-
-  <!-- 03 Browse by kind of home -->
-  <section class="sec xb" id="discover">
+  <!-- 02 The Brickloop selection: curated discovery by kind of home -->
+  <section class="sec xb" id="discover" aria-labelledby="sel-h">
     <div class="wrap">
       <div class="xhead">
-        <div><p class="eyebrow dk rv">Browse</p><h2 class="h-l rv d1">Every kind of home, <em>one place to start.</em></h2></div>
-        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">See all homes</a><div class="arrows"><button data-rail="-1" aria-label="Previous kinds of home">‹</button><button data-rail="1" aria-label="Next kinds of home">›</button></div></div>
+        <div class="sel-intro">
+          <p class="eyebrow dk rv">The Brickloop selection</p>
+          <h2 class="h-l sel-h rv d1" id="sel-h" tabindex="-1"><span class="ln">A few homes.</span> <span class="ln">A few different <em>ways to live</em>.</span></h2>
+          <p class="sel-copy rv d2">Some homes give you a little more space. Others give you a little more time. And a few change what an ordinary day feels like.</p>
+          <p class="sel-close rv d2">Explore our handpicked selection of homes across Bengaluru.</p>
+        </div>
+        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">View the full selection <span class="sel-ar" aria-hidden="true">↗</span></a><div class="arrows"><button aria-controls="rail" data-rail="-1" aria-label="Previous kinds of home">←</button><button aria-controls="rail" data-rail="1" aria-label="Next kinds of home">→</button></div></div>
       </div>
       <div class="rail" id="rail" tabindex="0" role="region" aria-label="Kinds of home"></div>
+      <div class="sel-state" id="catalog-status" role="status" hidden></div>
       <nav class="vf-short" aria-label="Browse homes"><a href="#/homes?stage=ready">Ready to move</a><a href="#/homes?stage=launch">New launches</a><a href="#/homes?type=villa">Villas</a><a href="#/homes?type=plot">Plots</a></nav>
     </div>
   </section>
 
-  <!-- 04 The method -->
-  <section class="sec dark xm" id="intelligence">
+  <!-- 03 Life Profile (BL-003 revision): three quick decisions, then suggestions in the same place -->
+  <section class="sec lp" id="life-profile" aria-label="Life Profile">
+    <div class="wrap"><div class="lp-stage" id="lpStage"><p class="lp-load">Loading…</p></div></div>
+  </section>
+
+  <!-- 04 Different lives. Different homes. (BL-005 + BL-006): five fictional lifestyle stories and the time calculator.
+       These are illustrative scenarios, not testimonials. Genuine customer stories keep the separate #stories slot below. -->
+  <section class="sec ls" id="life-stories" aria-labelledby="ls-h">
     <div class="wrap">
-      <div class="xm-head">
-        <p class="eyebrow rv">How we assess</p>
-        <h2 class="h-xl rv d1">The brochure tells you what the developer wants you to know. <em>We find out the rest.</em></h2>
+      <header class="ls-head">
+        <div><p class="eyebrow dk">Life after the move</p>
+        <h2 class="ls-h" id="ls-h"><span class="ln">Different lives.</span> <span class="ln">Different homes<span class="dot">.</span></span></h2></div>
+        <p class="ls-sub">The right home depends on what you want an ordinary day to look like.</p>
+      </header>
+      <div class="ls-book" id="lsBook"><p class="lp-load">Loading…</p></div>
+    </div>
+  </section>
+
+  <section class="sec bl-method" id="intelligence" aria-labelledby="method-h">
+    <div class="wrap">
+      <div class="bl-spread">
+        <div>
+          <p class="eyebrow dk">The Brickloop Difference</p>
+          <h2 class="h-xl" id="method-h">Not Every Property<br>Deserves Your <em>YES.</em></h2>
+          <p class="bl-intro">A bigger home can mean a longer drive. A lower quote can leave out parking. We check what could change your mind.</p>
+          <a class="lk" href="#/how-we-assess">See our 32 checks</a>
+        </div>
+        <div class="bl-checks">
+          <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
+          <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
+          <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
+          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#life-stories">Compare your commute</a></details>
+          <details><summary>Who pays Brickloop?</summary><p>A developer may pay us a commission if you buy through us. Ask who pays, what we receive and whether any separate fee applies to you before you proceed.</p><a class="lk" href="#/about">Our roles and registration</a></details>
+        </div>
       </div>
-      <ol class="xm-q" id="steps"><li class="rv"><span class="n">01</span><span class="k">Land and approvals</span><h3>Is the land and paperwork clean?</h3><p>Khata, title with a lawyer’s opinion, conversion, the plan for the exact tower or plot, and lake and drain buffers.</p></li><li class="rv d1"><span class="n">02</span><span class="k">Developer</span><h3>Who is building it?</h3><p>Their delivery record, progress on site, and any complaints or court cases.</p></li><li class="rv d2"><span class="n">03</span><span class="k">Price and daily life</span><h3>What will it cost, and how will it live?</h3><p>Every mandatory charge, nearby prices, refund terms, today’s commute and flood history.</p></li><li class="rv d3"><span class="n">04</span><span class="k">Growth</span><h3>Will it hold its value?</h3><p>Metro and roads by their official status, supply in the corridor, and past prices and rents, each with its source and date.</p></li></ol>
-      <div class="xm-foot rv"><p>A Brickloop Score out of 100 from 25 checks, and a separate Growth outlook from 7 more. Each colour says how we know it, and nothing is published until a second person approves it.</p><a class="lk" href="#/how-we-assess">See the full method</a></div>
+      <div class="bl-paths">
+        <a href="#/yes-test"><img src="drawings/checklist.webp" width="92" height="92" loading="lazy" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
+        <a href="#/decision-note"><img src="drawings/review.webp" width="92" height="92" loading="lazy" alt=""><span><small>Deciding between homes?</small>Read a Decision Note</span></a>
+        <a href="#/true-cost"><img src="drawings/cost.webp" width="92" height="92" loading="lazy" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
+      </div>
     </div>
   </section>
 
-  <!-- 05 Two tools -->
-  <section class="sec xt">
-    <div class="wrap xt-grid">
-      <div class="xt-intro"><p class="eyebrow dk rv">Before you say yes</p><h2 class="h-l rv d1">Two tools. <em>No sign-up.</em></h2><p class="lede rv d2">Work out what to settle before you sign, and what the home really costs.</p></div>
-      <a class="xtool rv" href="#/yes-test"><span class="n">32 checks</span><h3>The Yes Test</h3><p>Our 32 checks, asked of you before you visit, negotiate or pay. You get the list of what to settle.</p><span class="lk">Take the test</span></a>
-      <a class="xtool rv d1" href="#/true-cost"><span class="n">Calculator</span><h3>The true cost</h3><p>See everything that comes after the quoted price, from GST to the parking spot.</p><span class="lk">Work it out</span></a>
-    </div>
-  </section>
-
-  <!-- Customer stories: hidden until approved testimonials exist -->
+  <!-- 06 Published client experiences only -->
   <section id="stories" hidden aria-hidden="true"></section>
 
-  <!-- 06 Talk to an advisor: the homepage's one enquiry form -->
+  <!-- 07 Talk to an advisor: the homepage's one enquiry form -->
   <section class="xc" id="advisor" aria-labelledby="xc-h">
     <div class="wrap xc-grid">
       <div class="xc-side dark">
-        <p class="eyebrow rv">Not sure where to start?</p>
-        <h2 class="h-l rv d1" id="xc-h">Tell us what you need. <em>We do the legwork.</em></h2>
+        <img class="etch" src="drawings/advisors.webp" width="512" height="512" alt="" loading="lazy">
+        <p class="eyebrow rv">Speak to an advisor</p>
+        <h2 class="h-l rv d1" id="xc-h">The best part of buying a home is <em>living in it.</em></h2>
         <ol class="xc-steps rv d2"><li><b>A call back</b><span>An advisor calls to understand what you need.</span></li><li><b>A shortlist</b><span>Homes that fit, with what we know about each and what we do not yet.</span></li><li><b>Visits together</b><span>We come along and ask the questions with you.</span></li></ol>
-        <p class="draftnote"><span>Draft copy</span>Response steps for Brickloop to confirm.</p>
+        
       </div>
       <div class="xc-form">
         <h3 class="xc-fh">Get a shortlist</h3>
-        <p class="xc-fp">Your budget and area are enough to start. No sign-up.</p>
+        <p class="xc-fp">Tell us what matters. If our selection falls short, we can look beyond it.</p>
         <div id="homeLead"></div>
+        <p class="bl-after">Already shortlisted a home? <button type="button" class="lk" data-lead="second_opinion">Get a second opinion</button></p>
       </div>
     </div>
   </section>
@@ -209,22 +147,25 @@
 <!-- 08 Footer -->
 <footer>
   <div class="wrap">
-    <div class="top"><img src="horizontal_gold_on_black.svg" alt="Brickloop Advisors"><span class="footer-tagline">Not Every Property Deserves Your YES.</span></div>
+    <div class="top"><img src="horizontal_two_color.svg" alt="Brickloop Advisors"><span class="footer-tagline">Not Every Property Deserves Your YES.</span></div>
     <div class="cols">
       <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
-      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
+      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#life-profile">Life Profile</a></li><li><a href="#life-stories">Lifestyle stories</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/about">About and fees</a></li><li><a href="#/account">My account</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop · GSTIN 29KENPS1135D1Z6</span><span>K-RERA agent registration PRM/KA/RERA/1251/446/AG/250514/005771 · <a href="#/privacy">Privacy notice</a></span></div>
   </div>
 </footer>
 
-<script src="config.js?v=20261217s1"></script>
-<script src="data.js?v=20261217s1"></script>
+<script src="config.js?v=20261219s32"></script>
+<script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
 <script src="app-preview/assess/fixtures.js"></script>
 <div style="position:fixed;left:0;right:0;bottom:0;z-index:999;background:#0B0B0B;color:#fff;font:13px/1.4 Geist,system-ui,sans-serif;padding:6px 12px;text-align:center">Preview of the 32-check assessment. Raintree Court and Gulmohar Plots show labelled QA test cases; every other home shows Score pending.</div>
-<script src="boot.js?v=20261217s1"></script>
+<script src="boot.js?v=20261219s32"></script>
+<!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
+<script src="stories-core.js?v=20261219journey" defer></script>
+<script src="stories.js?v=20261219journey" defer></script>
 </body>
 </html>
