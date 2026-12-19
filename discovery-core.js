@@ -1,8 +1,4 @@
-/* Life Profile discovery (BL-003 revision): the rules behind the three steps, with no page code.
-   Wording for the questions, options, budget bands, the button and the three example headlines is Brickloop's
-   own (BL-003 revision spec). Matching uses only what each listing states: its kind of home, configuration,
-   starting price, zone and sales stage. It never claims a commute, an EMI that is affordable, or a buyer need
-   that was not given. Loads in the browser as window.BLDiscoveryCore and in Node for the tests. */
+/* Life Profile questions, advisor matching and analytics. */
 (function (root) {
   const PRIORITIES = [
     { id: 'time', label: 'More time' },
@@ -87,7 +83,6 @@
     const nums = (s.match(/\b\d\b/g) || []).map(Number).filter(n => n > 0 && n < 10);
     return nums.length ? Math.max(...nums) : null;
   }
-  const KIND = { apartment: 'An apartment', villa: 'A villa', rowvilla: 'A row villa', villament: 'A villament', plot: 'A plotted development' };
   function stageOf(l) {
     const s = l.stage || '';
     if (s === 'ready_to_move' || (l.tags || []).includes('ready') || /ready to move/i.test(l.status || '')) return 'ready';
@@ -96,82 +91,59 @@
     return '';
   }
 
-  /* ---------- How each answer is matched, using listing facts only ---------- */
-  // Each rule returns a short reason built from what the listing states, or '' when it does not apply.
-  // An answer with no rule here (commute, schools, metro, quiet, trails, parks, maintenance) is not matched,
-  // because no listing states it. The results say so instead of guessing.
-  const kinds = list => l => list.includes(l.type) ? KIND[l.type] : '';
-  const bigger = n => l => { const b = maxBhk(l.cfg); return b && b >= n ? `Has ${b} BHK homes` : ''; };
-  const RULES = {
-    space: {
-      _: l => kinds(['villa', 'rowvilla', 'villament', 'plot'])(l) || bigger(3)(l),
-      bedroom: bigger(3), office: bigger(3),
-      living: kinds(['villa', 'rowvilla', 'villament']),
-      outdoors: kinds(['villa', 'rowvilla', 'villament', 'plot']),
-    },
-    privacy: {
-      _: kinds(['villa', 'rowvilla', 'plot']),
-      neighbours: kinds(['villa', 'rowvilla', 'plot']),
-      independent: kinds(['villa', 'plot']),
-    },
-    greenery: { garden: kinds(['villa', 'rowvilla', 'plot']) },
-    financial: {},
-  };
+  // One reviewed configuration per listing. A generic tag cannot answer a
+  // specific follow-up, e.g. a park does not establish a private garden.
   function reasonFor(priority, context, l) {
-    const r = RULES[priority];
-    if (!r) return '';
-    const f = context ? r[context] : r._;
-    return f ? f(l) : '';
+    const tag = l.life?.tags?.[priority];
+    if (typeof tag?.reason !== 'string') return '';
+    if (context && !tag.answers?.includes(context)) return '';
+    return tag.reason.trim();
   }
-  // Answers the listings cannot speak to, and what the results say about them
-  const UNKNOWN = {
-    'time:commute': 'commute', 'time:school': 'commute', 'convenience:work': 'commute', 'convenience:schools': 'commute',
-    'time:errands': 'none', 'time:': 'commute', 'convenience:metro': 'none', 'convenience:essentials': 'none', 'convenience:': 'none',
-    'privacy:quiet': 'none', 'greenery:trail': 'none', 'greenery:park': 'none', 'greenery:': 'none',
-    'financial:emi': 'emi', 'financial:maintenance': 'none',
-  };
-  function gap(priority, context) { return UNKNOWN[`${priority}:${context || ''}`] || ''; }
-  const sortsByPrice = (priority, context) => priority === 'financial' && (context === 'price' || context === 'emi' || !context);
-
-  /* ---------- Suggestions ---------- */
-  // profile: { priorities: [first, second?], context, budget, firm, refine: { kinds, bhk, zones, stages } }
-  function suggest(listings, profile) {
-    const p = profile || {}, pr = p.priorities || [], b = BUDGETS.find(x => x.id === p.budget);
-    const rf = p.refine || {};
+  function gap(priority, context) {
+    if ((priority === 'time' && context !== 'errands') ||
+        (priority === 'convenience' && ['work','schools'].includes(context))) return 'commute';
+    return priority === 'financial' && context === 'emi' ? 'emi' : '';
+  }
+  function suggest(listings, profile = {}, today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' })) {
+    const { priorities = [], context, budget, firm, refine = {} } = profile;
+    const band = BUDGETS.find(x => x.id === budget);
     const out = [];
     for (const l of listings || []) {
-      const price = priceCr(l.price), reasons = [];
-      let score = 0, above = false;
-      // Budget: the listing's stated starting price against the range given
-      if (b && b.hi != null && b.lo != null) {
-        if (price == null) reasons.push('Price not listed yet');
-        else if (price > b.hi * (p.firm ? 1 : 1 + STRETCH)) continue;
-        else if (price > b.hi) { above = true; reasons.push(`Starts at ${l.price}, a little above your range`); }
-        else if (price < b.lo) reasons.push(`Starts at ${l.price}, under your budget`);
-        else reasons.push(`Starts at ${l.price}, within your range`);
-      } else if (b && b.id === '5+') {
-        if (price != null && price < b.lo) continue;
-        reasons.push(price == null ? 'Price not listed yet' : `Starts at ${l.price}`);
-      }
-      // Refine my choices: hard limits the buyer chose
-      if (rf.kinds && rf.kinds.length && !rf.kinds.includes(l.type)) continue;
-      if (rf.bhk) { const m = maxBhk(l.cfg); if (!m || m < rf.bhk) continue; }
-      if (rf.zones && rf.zones.length && !rf.zones.includes(l.mm)) continue;
-      if (rf.stages && rf.stages.length && !rf.stages.includes(stageOf(l))) continue;
-      // Priorities: the first counts twice as much as the second
-      pr.forEach((id, i) => {
-        const why = reasonFor(id, i === 0 ? p.context : '', l);
-        if (why) { score += i === 0 ? 2 : 1; if (!reasons.includes(why)) reasons.push(why); }
+      const life = l.life;
+      if (!life?.unit || (l.listing_state && l.listing_state !== 'published')) continue;
+      if (refine.kinds?.length && !refine.kinds.includes(l.type)) continue;
+      if (refine.bhk && !(life.bhk >= refine.bhk)) continue;
+      if (refine.zones?.length && !refine.zones.includes(l.mm)) continue;
+      if (refine.stages?.length && !refine.stages.includes(stageOf(l))) continue;
+
+      const reasons = [], missing = [];
+      priorities.forEach((id, i) => {
+        const answer = i === 0 && context;
+        const reason = reasonFor(id, answer, l);
+        const title = CONTEXT[id]?.options.find(([key]) => key === answer)?.[1]
+          || PRIORITIES.find(p => p.id === id)?.label;
+        if (reason) reasons.push(title + ' — ' + reason);
+        else missing.push(title);
       });
-      if (rf.zones && rf.zones.length) reasons.push(`In ${l.mm}`);
-      out.push({ l, score, price, above, reasons });
+      if (!reasons.length) continue;
+      const primary = Boolean(reasonFor(priorities[0], context, l));
+      const priced = Number.isSafeInteger(life.total) && life.total > 0 && life.until >= today;
+      const price = priced ? life.total / 1e7 : null;
+      const capped = band?.hi != null;
+      const above = priced && capped && (price > band.hi || (budget === 'u1' && price === 1));
+      if (above && (firm || life.total > Math.round(band.hi * 1e7 * (1 + STRETCH)))) continue;
+      if (priced && budget === '5+' && price < 5) continue;
+      const pending = !priced && band?.lo != null;
+      const group = pending ? 'check' : above ? 'stretch' : missing.length ? 'partial' : 'full';
+      reasons.push(priced
+        ? 'Quote valid through ' + life.until
+        : 'All-in cost needs confirmation');
+      if (missing.length) reasons.push('Still to check — ' + missing.join(', '));
+      out.push({ l, reasons, group, primary, price, above });
     }
-    const byPrice = pr.some((id, i) => sortsByPrice(id, i === 0 ? p.context : ''));
-    out.sort((x, y) =>
-      (x.above - y.above) || (y.score - x.score) ||
-      (byPrice ? ((x.price == null) - (y.price == null)) || ((x.price || 0) - (y.price || 0)) : 0));
-    if (byPrice) out.forEach(o => { if (o.price != null && !o.reasons.some(r => /^Starts at/.test(r))) o.reasons.push(`Starts at ${o.l.price}`); });
-    return out;
+    const order = ['full', 'partial', 'stretch', 'check'];
+    return out.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)
+      || b.primary - a.primary || (context === 'price' ? (a.price ?? Infinity) - (b.price ?? Infinity) : 0));
   }
 
   /* ---------- Indicative EMI, only from inputs the buyer gives in Refine ---------- */

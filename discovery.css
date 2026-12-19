@@ -140,3 +140,12 @@
   .lp-stage, .lp-stage * { transition: none !important; animation: none !important; }
   .lp-stage.lp-out, .lp-stage.lp-in { opacity: 1; transform: none; }
 }
+
+.lp-group, .lp-pending summary {
+  margin: 32px 0 12px;
+  font: 400 clamp(22px, 2vw, 30px)/1.2 var(--serif);
+}
+.lp-pending summary { cursor: pointer; padding-block: 10px; }
+.lp-pending summary:focus-visible { outline: 2px solid var(--spot); }
+.lp-why li, .lp-told { overflow-wrap: anywhere; }
+.lp-stage .lp-adv { margin-bottom: 18px; }

@@ -29,3 +29,35 @@ window.BL = {
   ],
   priceBands: ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr'],
 };
+
+// Fictional examples for the preview only. Never attach by ID to real projects.
+(() => {
+  const tag = (reason, ...answers) => ({ reason, answers });
+  const sample = (unit, bhk, total, tags) => ({ unit, bhk, total, until: total ? '2027-12-31' : null, tags });
+  const examples = {
+    p01: sample('3 BHK', 3, 19200000, {
+      space: tag('The study has a door, so calls can carry on after the children come home.', 'office'),
+      time: tag('The office shuttle to Manyata stops at the gate. Check your shift timings.', 'commute') }),
+    p02: sample('4 BHK row villa', 4, 35600000, {
+      privacy: tag('Each home has its own street entrance.', 'independent'),
+      greenery: tag('The kitchen opens onto a private garden.', 'garden') }),
+    p03: sample('3 BHK duplex', 3, 25200000, {
+      greenery: tag('A walking loop runs through the landscaped courtyard.', 'trail'),
+      space: tag('The living room opens onto a private terrace.', 'outdoors') }),
+    p04: sample('1,200 sq ft plot', null, 7800000, {
+      financial: tag('This quote covers the plot alone. Building the house costs extra.', 'price') }),
+    p05: sample('4 BHK villa', 4, 62500000, {
+      privacy: tag('The bedrooms face an internal garden away from the main road. Check noise on a visit.', 'quiet'),
+      greenery: tag('A private garden runs along the rear of the villa.', 'garden') }),
+    p06: sample('2 BHK', 2, 11200000, {
+      time: tag('A school bus picks up inside the compound. Confirm your school’s route.', 'school'),
+      convenience: tag('A grocer and pharmacy operate next to the entrance.', 'essentials') }),
+    p07: sample('3 BHK', 3, null, {
+      greenery: tag('A public park is across the road from the pedestrian gate.', 'park'),
+      privacy: tag('Only two apartments share a landing.', 'neighbours') }),
+    p08: sample('3 BHK', 3, 33000000, {
+      convenience: tag('The pedestrian gate faces the operating metro station entrance.', 'metro'),
+      space: tag('The third bedroom is separate from the living room.', 'bedroom') })
+  };
+  for (const l of window.BL.listings) { l.sample = true; l.life = examples[l.id]; }
+})();

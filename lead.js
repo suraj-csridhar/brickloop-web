@@ -76,11 +76,15 @@
         <label class="sel"><span>Move in by</span><select id="${id}-timeline" name="timeline"><option value="">Choose one</option>${MOVE.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
         <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
       </details>`;
+    if (intent === 'shortlist' && o.profile) {
+      extra = `<label class="consent"><input type="checkbox" name="shareProfile" value="${esc(o.profile)}"><span>Include my Life Profile in this request<br>${esc(o.profile)}</span></label>
+        <label class="inp ta"><span>Anything else? (optional)</span><textarea name="message" rows="2" maxlength="500"></textarea></label>`;
+    }
     if (o.full) extra = chips(id, 'home', 'Looking for <i>Optional</i>', KINDS, 'checkbox')
       + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
     if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="1000"></textarea></label>`;
-    const data = { intent, project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
+    const data = { intent, sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
     return `<form class="form lead" novalidate data-fid="${id}" ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
       ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
       ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
@@ -164,7 +168,11 @@
     const args = {
       full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
       project: d.project || null, preferred_time: picked('time')[0] || null,
-      message: val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
+      message: d.sourcing ? [
+        d.sourcing === 'search' ? 'Please source homes beyond the current selection.' : 'Please review my home options.',
+        f.shareProfile?.checked ? 'Life Profile shared by buyer — ' + f.shareProfile.value : '',
+        val('message')
+      ].filter(Boolean).join('\n') : val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };
     keep({ name, phone });
     if (val('website')) { done(fm, name, 'BL-TEST', phone); return; } // a form-filling robot: say thanks, send nothing

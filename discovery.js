@@ -10,12 +10,12 @@
   if (!UI || !K || !root) return;
   const { esc, $, $$ } = UI;
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const VERSION = 'bl003r1';
+  const VERSION = 'bl004r1';
   const label = id => (K.PRIORITIES.find(p => p.id === id) || {}).label || '';
 
   /* ---------- State, kept for this tab only ---------- */
   const KEY = 'bl-life-profile';
-  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, showAll: false, commute: null, loan: null });
+  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, commute: null, loan: null });
   let S = fresh();
   try { S = { ...S, ...JSON.parse(sessionStorage.getItem(KEY) || '{}') }; } catch (e) { /* start fresh */ }
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* fine without it */ } };
@@ -102,23 +102,12 @@
         ${K.BUDGETS.map(x => `<button type="button" class="lp-opt" data-bud="${x.id}" ${pressed(S.budget === x.id)}>${esc(x.label)}</button>`).join('')}
       </div>
       <label class="lp-firm"${canFirm ? '' : ' hidden'}><input type="checkbox" data-lp="firm"${S.firm ? ' checked' : ''}><span>My upper limit is firm</span></label>
-      <p class="lp-hint"${canFirm ? '' : ' hidden'} id="lp-firm-h">${S.firm ? 'We will only show homes that start within your range.' : 'Leave it unticked to also see homes that start a little above it.'}</p>
+      <p class="lp-hint"${canFirm ? '' : ' hidden'} id="lp-firm-h">${S.firm ? 'Only confirmed all-in costs within your limit qualify.' : 'Leave unticked to see a separate group up to 15% above your limit.'}</p>
       <div class="lp-nav"><button type="button" class="btn" data-lp="show"${b ? '' : ' disabled'}>Show me homes</button>
         <button type="button" class="lp-skip" data-lp="skip3">Skip this question</button></div>`;
   }
 
   /* ---------- Results ---------- */
-  const GAP_TEXT = {
-    'time:errands': "Listings don't say how far everyday shops and services are. An advisor can check that for any home here.",
-    'convenience:essentials': "Listings don't say how far everyday shops and services are. An advisor can check that for any home here.",
-    'convenience:metro': "Listings don't state the distance to a metro station yet. An advisor can check it for any home here.",
-    'convenience:': "Listings don't say what is close by yet. An advisor can check it for any home here.",
-    'privacy:quiet': "Listings don't say how quiet a street is. We check that on a visit.",
-    'greenery:trail': "Listings don't say what green space is nearby. An advisor can check it for any home here.",
-    'greenery:park': "Listings don't say what green space is nearby. An advisor can check it for any home here.",
-    'greenery:': "Listings don't say what green space is nearby. An advisor can check it for any home here.",
-    'financial:maintenance': "Listings don't state maintenance charges yet. The price sheet lists them.",
-  };
   const WINDOWS = ['Before 8 am', '8 to 10 am', '10 am to 5 pm', 'After 5 pm'];
   const REFINE = {
     kinds: { t: 'Kind of home', multi: true, opts: [['apartment', 'Apartment'], ['villa', 'Villa'], ['rowvilla', 'Row villa'], ['villament', 'Villament'], ['plot', 'Plot']] },
@@ -131,7 +120,10 @@
   function told() {
     const [a, b] = S.priorities, c = a && K.CONTEXT[a], ctx = c && (c.options.find(o => o[0] === S.context) || [])[1];
     const bud = K.BUDGETS.find(x => x.id === S.budget);
-    return [a && label(a) + (b ? `, then ${label(b).toLowerCase()}` : ''), ctx, bud && bud.label + (bud.hi != null && S.firm ? ', firm' : '')].filter(Boolean);
+    const filters = Object.entries(REFINE).flatMap(([key, field]) => field.opts
+      .filter(([v]) => field.multi ? S.refine[key]?.includes(v) : S.refine[key] === v)
+      .map(([, name]) => name));
+    return [...filters, a && label(a) + (b ? `, then ${label(b).toLowerCase()}` : ''), ctx, bud && bud.label + (bud.hi != null && S.firm ? ', firm' : '')].filter(Boolean);
   }
   const lakh = n => n >= 1e7 ? `₹${(n / 1e7).toFixed(2).replace(/\.?0+$/, '')} Cr` : `₹${Math.round(n / 1000).toLocaleString('en-IN')}K`;
   const rupees = n => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -147,7 +139,7 @@
       if (seen.has(id)) return; seen.add(id);
       if (g === 'commute') out.push(commuteBox(k));
       else if (g === 'emi') out.push(loanBox());
-      else if (GAP_TEXT[k]) out.push(`<p class="lp-gap">${esc(GAP_TEXT[k])}</p>`);
+
     });
     return out.join('');
   }
@@ -167,7 +159,7 @@
   }
   function loanBox() {
     const L = S.loan;
-    if (L) return `<div class="lp-ctx"><p><b>EMI:</b> each home shows an indicative EMI on its starting price, with ${L.down}% down at ${L.rate}% for ${L.years} years. It is arithmetic on the numbers you chose, not a loan offer or a view of what you can afford.
+    if (L) return `<div class="lp-ctx"><p><b>EMI:</b> we estimate EMI only for current all-in quotes, with ${L.down}% down at ${L.rate}% for ${L.years} years. It is arithmetic on the numbers you chose, not a loan offer or a view of what you can afford.
       <button type="button" class="lp-link" data-lp="loan-edit">Change</button> <button type="button" class="lp-link" data-lp="loan-clear">Remove</button></p></div>`;
     const chips = (name, t, vals, pick, unit) => `<fieldset class="lp-chips"><legend>${t}</legend>${vals.map(v => `<label><input type="radio" name="${name}" value="${v}"${v === pick ? ' checked' : ''}><span>${v}${unit}</span></label>`).join('')}</fieldset>`;
     return `<div class="lp-ctx" id="lp-loan">
@@ -191,44 +183,59 @@
   }
   function cardWith(o, i) {
     const l = o.l, why = o.reasons.slice();
+    const quoted = { ...l, cb: l.life.unit, cs: '', lifeQuote: true,
+      price: o.price == null ? 'To confirm' : rupees(l.life.total) };
     if (S.loan && o.price != null) {
       const p = o.price * 1e7, loan = p * (1 - S.loan.down / 100), m = K.emi(loan, S.loan.rate, S.loan.years);
       if (m) why.push(`Indicative EMI ${rupees(m)} a month on ${lakh(loan)} borrowed`);
     }
     const route = S.commute && S.commute.place
       ? `<a class="lp-route" href="https://www.google.com/maps/dir/?api=1&amp;origin=${encodeURIComponent(l.loc + ', Bengaluru')}&amp;destination=${encodeURIComponent(S.commute.place)}&amp;travelmode=driving" target="_blank" rel="noopener noreferrer">Route from ${esc(l.loc)} in Google Maps <span aria-hidden="true">↗</span><span class="lp-vh"> (opens in a new tab)</span></a>` : '';
-    return `<div class="lp-item" data-rank="${i + 1}">${UI.card(l, 'm', i)}${why.length || route ? `<div class="lp-why"><p class="lp-wh">Why it's here</p>${why.length ? `<ul>${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}${route}</div>` : ''}</div>`;
+    return `<div class="lp-item" data-rank="${i + 1}">${UI.card(quoted, 'm', i)}${why.length || route ? `<div class="lp-why"><p class="lp-wh">Why it's here</p>${why.length ? `<ul>${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}${route}</div>` : ''}</div>`;
   }
   let lastCount = 0;
   function results() {
     const cat = UI.catalog;
     const list = cat.message ? [] : K.suggest(UI.L, S);
-    lastCount = list.length;
-    const shown = S.showAll ? list : list.slice(0, 6), rc = refineCount(S.refine || {});
-    const summary = told();
-    const sample = list.length && list.every(o => o.l.sample !== false);
-    const b = K.BUDGETS.find(x => x.id === S.budget);
-    let body;
-    if (cat.message) body = `<p class="lp-empty">${esc(cat.message)} ${cat.retry}</p>`;
-    else if (!list.length) body = `<div class="lp-empty"><p>No listed homes match all of that yet.</p><p class="lp-acts">
-        ${S.firm && b && b.hi != null ? '<button type="button" class="lk" data-lp="unfirm">Include homes a little above my range</button>' : ''}
-        ${rc ? '<button type="button" class="lk" data-lp="refine-clear">Clear my refinements</button>' : ''}
-        <a class="lk" href="#/homes">See every home</a></p></div>`;
-    else body = `<div class="lp-res">${shown.map(cardWith).join('')}</div>
-      ${list.length > shown.length ? `<p class="lp-more"><button type="button" class="lk" data-lp="all">Show all ${list.length}</button></p>` : ''}`;
+    lastCount = list.filter(o => o.group !== 'check').length;
+    const summary = told(), rc = refineCount(S.refine || {});
+    const full = list.some(o => o.group === 'full');
+    const partial = list.some(o => o.group === 'partial');
+    const heading = cat.message ? 'Your selection' : full ? K.headline(S.priorities)
+      : partial ? 'Close to what you have in mind.' : 'Let’s look beyond our selection.';
+    const groups = [
+      ['full', 'Matches your priorities'],
+      ['partial', 'Some of what you asked for'],
+      ['stretch', 'Above your preferred budget'],
+      ['check', 'Budget unconfirmed']
+    ];
+    const body = groups.map(([key, title]) => {
+      const rows = list.filter(o => o.group === key);
+      if (!rows.length) return '';
+      const grid = '<div class="lp-res">' + rows.map(o => cardWith(o, list.indexOf(o))).join('') + '</div>';
+      if (key === 'check') return `<details class="lp-pending"><summary>${title} (${rows.length})</summary><p class="lp-basis">These homes are outside your shortlist until we confirm the full cost.</p>${grid}</details>`;
+      return `<h3 class="lp-group">${title}</h3>${grid}`;
+    }).join('');
+    const advisor = `<div class="lp-adv"><p>${full ? 'Want a second pair of eyes on these homes?' :
+      'A Brickloop advisor can look beyond these listings for you.'}</p>
+      <button type="button" class="btn" data-lp="enquire" data-source="${full ? 'review' : 'search'}">${full ? 'Talk to an advisor' : 'Find a home for me'}</button></div>`;
     return `${top(0)}
-      <h2 class="lp-head" id="lp-h" tabindex="-1">${esc(K.headline(S.priorities))}</h2>
+      <h2 class="lp-head" id="lp-h" tabindex="-1">${esc(heading)}</h2>
       <div class="lp-sum">
-        ${summary.length ? `<p class="lp-told">${summary.map(esc).join(' · ')}</p>` : ''}
+        <p class="lp-told">${summary.map(esc).join(' · ')}</p>
         <p class="lp-ctl"><button type="button" class="lp-link" data-lp="edit">Edit answers</button><button type="button" class="lp-link" data-lp="reset">Start again</button></p>
       </div>
-      <p class="lp-basis">Suggestions from your answers and what each listing states, not a recommendation yet.${list.length ? ` ${list.length} ${sample ? 'sample ' : ''}${list.length === 1 ? 'home' : 'homes'}.` : ''}</p>
+      ${cat.message ? `<p class="lp-empty">${esc(cat.message)} ${cat.retry}</p>` : ''}
+      ${list.length ? `<p class="lp-basis">${list[0].l.sample ? 'Illustrative sample homes. ' : ''}All-in costs apply to the configuration shown.</p>` : ''}
+      ${full ? '' : advisor}
       ${list.length ? prompts() : ''}
       ${body}
       <div class="lp-foot">
         <button type="button" class="lp-refbtn" data-lp="refine" aria-expanded="false" aria-controls="lp-refine">Refine my choices${rc ? ` <span class="lp-rc">(${rc})</span>` : ''}</button>
         ${refinePanel()}
-        <div class="lp-adv"><p>Want someone to look through these with you?</p><button type="button" class="btn" data-lp="enquire">Talk to an advisor</button></div>
+        ${rc ? '<button type="button" class="lp-link" data-lp="refine-clear">Clear refinements</button>' : ''}
+        <a class="lp-link" href="#/homes">Browse all homes</a>
+        ${full ? advisor : ''}
       </div>`;
   }
 
@@ -278,14 +285,19 @@
     if (skipped) track('discovery_skipped', { step: 3, elapsed_ms: since() });
     track('discovery_completed', { elapsed_ms: since() });
     try { sessionStorage.setItem('bl-disc-done', '1'); } catch (e) { /* fine */ }
-    S.showAll = false;
+    if (S.context !== 'emi') S.loan = null;
+    if (K.gap(S.priorities[0], S.context) !== 'commute') S.commute = null;
     show('results');
   }
   function openEnquiry(el) {
     track('enquiry_initiated', { elapsed_ms: since() });
     const t = told();
-    const msg = t.length ? `From my Life Profile: ${t.join('; ')}.` : '';
-    if (window.BLLead) window.BLLead.open('shortlist', { msg, lede: t.length ? `Your Life Profile answers go with this request: ${t.join(' · ')}.` : undefined }, el);
+    const sourcing = el.dataset.source === 'search';
+    if (window.BLLead) window.BLLead.open('shortlist', {
+      title: sourcing ? 'Find a home for me' : 'Talk to an advisor',
+      lede: 'Choose what to share with Brickloop. Your workplace and loan inputs stay private.',
+      profile: t.join(' · '), sourcing
+    }, el);
   }
 
   root.addEventListener('click', e => {
@@ -300,6 +312,7 @@
       return setTimeout(() => show(3), reduce() ? 0 : 120);
     }
     if (d.bud) {
+      if (K.BUDGETS.find(x => x.id === d.bud)?.hi == null) S.firm = false;
       S.budget = d.bud; save();
       track('budget_selected', { step: 3, elapsed_ms: since() });
       return rerender(`[data-bud="${d.bud}"]`);
@@ -329,17 +342,15 @@
       case 'skip3': S.budget = ''; S.firm = false; return complete(true);
       case 'show': return complete(false);
       case 'edit': return show(1);
-      case 'reset': S = fresh(); return show(1);
-      case 'all': S.showAll = true; return rerender('.lp-item:nth-child(7) a.cover');
-      case 'unfirm': S.firm = false; return rerender('#lp-h');
+      case 'reset': try { sessionStorage.removeItem('bl-disc-done'); } catch {} S = fresh(); return show(1);
       case 'refine': {
         const p = $('#lp-refine', root), open = p.hidden;
         p.hidden = !open; t.setAttribute('aria-expanded', open);
         if (open) { const f = $('#lp-refine button', root); f && f.focus(); }
         return;
       }
-      case 'refine-apply': S.showAll = false; track('preferences_refined', { elapsed_ms: since() }); return rerender('#lp-h');
-      case 'refine-clear': S.refine = {}; S.showAll = false; return rerender('[data-lp="refine"]');
+      case 'refine-apply': track('preferences_refined', { elapsed_ms: since() }); return rerender('#lp-h');
+      case 'refine-clear': S.refine = {}; return rerender('[data-lp="refine"]');
       case 'commute-open': case 'loan-open': {
         const f = $('#' + t.getAttribute('aria-controls'), root), open = f.hidden;
         f.hidden = !open; t.setAttribute('aria-expanded', open);
@@ -357,7 +368,7 @@
     if (e.target.matches('[data-lp="firm"]')) {
       S.firm = e.target.checked; save();
       const h = $('#lp-firm-h', root);
-      if (h) h.textContent = S.firm ? 'We will only show homes that start within your range.' : 'Leave it unticked to also see homes that start a little above it.';
+      if (h) h.textContent = S.firm ? 'Only confirmed all-in costs within your limit qualify.' : 'Leave unticked to see a separate group up to 15% above your limit.';
     }
   });
   root.addEventListener('submit', e => {
