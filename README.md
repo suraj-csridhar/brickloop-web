@@ -8,16 +8,16 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 ## Pages
 - Homepage: `index.html`, with the Life Profile at `#life-profile`
 - Property pages: `#home/<project-id>`
-- Team console: `#/console/assess`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
+- Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
 - Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
 
 ## Files
 - `index.html` page structure; `site.css`, `pages.css` styles
 - `app.js` homepage, search and property pages; `pages.js` all other pages
-- `assess.js`, `assess.css` the twelve-check homebuyer assessment on property pages, Compare, How we assess and the Yes Test (approved findings only); `assess-console.js` the team console screens for assessments and second opinions, and the buyer's `#/opinion/<id>` page
-- `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions, with `supabase/rollback/` to undo it, `supabase/tests/assessment_test.sql` its tests and `supabase/seed/qa_assessments.sql` two labelled QA cases kept off the public site
-- `app-preview/assess/` a preview that shows the two QA cases on Raintree Court and Tabebuia Heights without the database
+- `assess.js`, `assess.css` the 32-check Bangalore assessment (a colour per check, the Brickloop Score from checks 1 to 25 and a separate Growth outlook from checks 26 to 32) on property pages, Compare, How we assess and the Yes Test (approved assessments only); `assess-console.js` the team console screens for assessments, corridors (market figures and metro, roads and job hubs) and second opinions, and the buyer's `#/opinion/<id>` page. `hideScore` and `hideGrowth` in `config.js` hide either number and keep the colours
+- `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions; `20261217160000_bangalore_assessment.sql` the 32 checks, colours, stored scores and corridor data (not yet applied to the live database). `supabase/rollback/` undoes each, `supabase/tests/assessment_test.sql` tests them and `supabase/seed/qa_assessments.sql` adds labelled QA cases kept off the public site
+- `app-preview/assess/` a preview that shows the QA cases (an under-construction apartment scored 85 on Raintree Court, a B-khata plot capped at 29 on Gulmohar Plots) without the database
 - `discovery-core.js`, `discovery.js`, `discovery.css` the homepage Life Profile (BL-003 revision): three short steps, a results headline, suggestions with the reason each home is there, Refine my choices, and optional commute and indicative EMI prompts. Answers stay in the browser tab (sessionStorage) and are never sent anywhere unless the buyer starts an enquiry
 - `supabase/migrations/20261218182655_discovery_events.sql` the anonymous Life Profile measurement table and the admin summary `discovery_summary(days)`, with `supabase/rollback/` to undo it and `supabase/tests/discovery_events_test.sql` its tests
 - `stories-core.js`, `stories.js`, `stories.css` the homepage section Different lives. Different homes. (BL-005 + BL-006): five fictional lifestyle stories, the time calculator inside Story 01, and the hand-over to the Life Profile. Drawings in `img/stories/` (interim, see its README)

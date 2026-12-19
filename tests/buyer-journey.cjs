@@ -39,7 +39,7 @@ const route = hash => new Promise(resolve => {
   submit();
   assert.match(sent[0].details.open_items,/YES Test/);
   await route('#/decision-note/mine');
-  assert.equal(w.document.querySelectorAll('[data-revisit]').length,12);
+  assert.equal(w.document.querySelectorAll('[data-revisit]').length,32);
   assert.equal($('#stories').hidden,true);
   console.log('Commute, checklist, consent and review passed');
 })().catch(e=>{ console.error(e); process.exitCode=1 }).finally(()=>w.close());

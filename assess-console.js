@@ -1,4 +1,5 @@
-/* Brickloop team console: project assessments (editors draft, approvers publish) and private second opinions
+/* Brickloop team console: project assessments on the 32 Bangalore checks (editors colour each check, a second person approves),
+   corridor market data and public projects (shared by every project in a corridor), and private second opinions
    (an advisor prepares, an approver shares with the buyer). Also the buyer's own second-opinion page.
    Every read and write goes through row-level security and the database actions; this file only draws forms. */
 (() => {
@@ -6,7 +7,7 @@
   if (!U || !P || !AS) return;
   const { esc, $, $$, byId } = U;
   const A = () => window.BLAcct;
-  const { CHECKS, AREAS, EV, FD, RC, SCOPE } = AS;
+  const { CHECKS, AREAS, EV, FD, RC, SCOPE, RATE } = AS;
 
   /* ---------- Small form parts ---------- */
   const opt = (k, t, v) => `<option value="${esc(k)}"${String(v ?? '') === String(k) ? ' selected' : ''}>${esc(t)}</option>`;
@@ -20,7 +21,17 @@
   const words = e => {
     const m = String((e && (e.message || e.details)) || e || '');
     if (/finding_awaiting_not_acceptable|opinion_awaiting_not_acceptable/.test(m)) return 'A finding still awaiting evidence cannot be marked acceptable.';
-    if (/finding_na_reason/.test(m)) return 'Say why the check does not apply.';
+    if (/finding_na_reason|rating_na_reason/.test(m)) return 'Say why the check does not apply.';
+    if (/rating_not_awaiting/.test(m)) return 'A check still awaiting evidence cannot have a colour yet. Change the evidence, or leave it Not yet checked.';
+    if (/rating_seller_not_green/.test(m)) return 'What the developer or seller says alone cannot make a check Green. Check the source, or rate it Yellow.';
+    if (/rating_red_action/.test(m)) return 'A Red needs what would clear it and who owns that action.';
+    if (/rating_market_data|market data must come/.test(m)) return 'Market data comes only from the corridor’s approved figures, for checks 26 to 32. Use “Use the corridor’s figures”.';
+    if (/lawyer''?s written opinion|lawyer's written opinion/.test(m)) return 'Title can be Green only with the lawyer’s name, opinion reference and date filled in below.';
+    if (/change the title colour/.test(m)) return 'Change the title colour before removing the lawyer’s opinion.';
+    if (/a second person must approve/.test(m)) return 'A second person must approve. You submitted this one.';
+    if (/no corridor with approved market data/.test(m)) return 'This project is not linked to a corridor with approved figures yet. Set that up under Corridors.';
+    if (/an approved snapshot cannot be changed/.test(m)) return 'Approved figures cannot change. Start a new set of figures.';
+    if (/name at least one source/.test(m)) return 'Name at least one source before approving.';
     if (/assessment_findings_narrow|duplicate key.*narrow/.test(m)) return 'That tower, building, plot or unit already has a finding for this check.';
     if (/scope_ref/.test(m)) return 'Name the tower, building, plot or unit.';
     if (/assessments_project_id_phase_key|duplicate key.*assessments/.test(m)) return 'This project already has an assessment for that phase.';
@@ -35,24 +46,46 @@
 
   // Check-specific records kept in public wording (shown on the property page under the finding)
   const FACTS = {
-    1: [['promoter', 'Promoter'], ['seller', 'Selling entity']],
-    2: [['projects', 'Completed projects compared (name, promised and actual handover)', 'ta']],
-    3: [['stage_observed', 'Stage observed'], ['possession_stated', 'Possession stated, and where']],
-    4: [['rera_number', 'K-RERA number'], ['phase_registered', 'Phase registered'], ['stated_completion', 'Stated completion date'], ['source', 'Source'], ['applicability', 'If registration may not apply, why', 'ta']],
-    5: [['documents', 'Documents reviewed', 'ta'], ['covers', 'Exactly which towers, buildings, floors or plots they cover', 'ta']],
-    8: [['comparables', 'Comparables: date, stage, configuration, area basis, price, differences; mark weak ones', 'ta']],
-    9: [['payee', 'Paid to'], ['amount', 'Amount'], ['payment_date', 'When'], ['refund', 'Refund conditions', 'ta'], ['deductions', 'Cancellation deductions', 'ta'], ['discrepancy', 'Written terms against what sales said', 'ta']],
-    10: [['observed', 'Observed'], ['reported', 'Reported']],
-    11: [['observed', 'Observed'], ['reported', 'Reported'], ['seasonal', 'Seasonal']],
-    12: [['affected', 'Tower, side or unit affected'], ['observed_at', 'Date and time observed']],
+    1: [['khata', 'Khata type (A or B) and e-Khata number or application'], ['issued_for', 'Issued for the property or each flat']],
+    2: [['ec_period', 'EC period checked on Kaveri'], ['mutation', 'RTC and mutation match'], ['ptcl', 'PTCL or other restriction']],
+    3: [['conversion_order', 'Conversion order and the area it covers', 'ta'], ['zone', 'Zone under the Revised Master Plan 2015']],
+    4: [['notices', 'Records searched and any notice found', 'ta']],
+    5: [['shares', 'Landowner and developer shares, and whose share this home is in', 'ta'], ['uds', 'Undivided share stated']],
+    6: [['promoter', 'Promoter'], ['seller', 'Selling entity'], ['rera_number', 'K-RERA number'], ['phase_registered', 'Phase registered'], ['stated_completion', 'Completion date on K-RERA']],
+    7: [['authority', 'Approving body'], ['plan', 'Plan number and what it covers', 'ta'], ['cc', 'Commencement certificate']],
+    8: [['height', 'Building height'], ['clearances', 'Fire and airport clearances on record', 'ta']],
+    9: [['covers', 'Exactly which towers or buildings the OC covers', 'ta']],
+    10: [['banks', 'Banks that approved loans']],
+    11: [['lake', 'Nearest lake and its size'], ['distance', 'Distance from the building or plot'], ['buffer', 'Buffer that applies, and the old 30 m line']],
+    12: [['drain', 'Drain on or beside the site, and its class'], ['distance', 'Distance and the buffer that applies'], ['state', 'Covered, narrowed, diverted or overflowing', 'ta']],
+    13: [['observed', 'Observed'], ['reported', 'Reported (residents, news, civic list)', 'ta']],
+    14: [['source', 'Water source today and in summer']],
+    15: [['stp', 'STP status'], ['power', 'BESCOM connection and backup']],
+    16: [['projects', 'Completed projects compared (name, promised and actual handover)', 'ta']],
+    17: [['stage_observed', 'Stage observed'], ['possession_stated', 'Possession stated, and where']],
+    18: [['cases', 'K-RERA, eCourts and NCLT search: what was found', 'ta']],
+    20: [['carpet', 'Carpet area'], ['sbua', 'Super built-up area'], ['parking', 'Parking allotted']],
+    21: [['comparables', 'Comparables: date, stage, configuration, area basis, price, differences; mark weak ones', 'ta']],
+    22: [['payee', 'Paid to'], ['amount', 'Amount'], ['payment_date', 'When'], ['refund', 'Refund conditions', 'ta'], ['deductions', 'Cancellation deductions', 'ta'], ['discrepancy', 'Written terms against what sales said', 'ta']],
+    23: [['observed', 'Trip observed (route, day, time, minutes)'], ['approach', 'Approach road']],
+    24: [['affected', 'Tower, side or unit affected'], ['observed_at', 'Date and time observed']],
+    25: [['nearby', 'Schools, hospital and shops with distances', 'ta']],
   };
-  const SPECIALIST = [3, 5, 6, 11];
-  const EV_OPTS = Object.entries(EV), FD_OPTS = [['', 'Not yet assessed'], ...Object.entries(FD)];
+  // Checks where a lawyer or engineer gives a written opinion. Title (2) cannot be Green without one.
+  const SPECIALIST = [1, 2, 3, 4, 5, 7, 11, 12];
+  const EV_OPTS = Object.entries(EV), RATE_OPTS = [['', 'Not yet checked'], ['green', 'Green'], ['yellow', 'Yellow'], ['red', 'Red'], ['not_applicable', 'Not applicable']], FD_OPTS = [['', 'Not yet assessed'], ...Object.entries(FD)];
   const SCOPE_OPTS = Object.entries(SCOPE);
   const COST_KIND = { base_price: 'Base price', mandatory_charge: 'Mandatory charge', tax: 'Tax, as quoted', parking: 'Parking', refundable_deposit: 'Refundable deposit', maintenance_advance: 'Maintenance advance', optional: 'Optional' };
 
+  /* Until the 32-check database change is applied, the old twelve-check tables have no colours, scores or corridors.
+     The assessment and corridor screens then say so instead of failing. */
+  let schema = null;
+  const ready = () => schema || (schema = (async () => { try { return !(await A().sb.from('assessment_checks').select('n').limit(1)).error; } catch (e) { return false; } })());
+  const notReady = box => { box.innerHTML = '<div class="aed-note"><b>Waiting for the database change</b><p>The 32-check assessment, its scores and corridors need a database change that has not been applied yet. Nothing here can be edited until then, and every home shows Score pending.</p></div>'; return 'Assessments'; };
+
   /* ================= Assessments tab ================= */
   async function assessTab(box, arg) {
+    if (!(await ready())) return notReady(box);
     if (arg && arg.startsWith('v-')) return editor(box, arg.slice(2));
     const { sb } = A();
     const [pj, as, vs] = await Promise.all([
@@ -72,7 +105,7 @@
         ${fIn('phase', 'Phase', '', 'text', 'required maxlength="80" placeholder="For example Phase 1"')}
         ${fSel('kind', 'Kind of home', [['apartment', 'Apartments'], ['villa', 'Villas'], ['plot', 'Plots']], KIND_OF[(focus || projects[0] || {}).home_type] || 'apartment')}
         <label class="consent wide"><input type="checkbox" name="qa"><span>QA test case: never shown on the public site, even when approved</span></label></div>
-        <button class="btn" type="submit">Create with the twelve checks</button><p class="done" role="status" hidden></p></form>` : ''}
+        <button class="btn" type="submit">Create with the 32 checks</button><p class="done" role="status" hidden></p></form>` : ''}
       <div class="ctable-wrap"><table class="ct aed-list"><thead><tr><th>Project</th><th>Phase</th><th>Public</th><th>Working version</th><th></th></tr></thead><tbody>
       ${rows.map(a => { const vv = ver(a), pub = vv.find(v => v.state === 'approved'), work = vv.find(v => ['draft', 'submitted', 'returned'].includes(v.state));
         return `<tr><td><b>${esc(name(a.project_id))}</b>${a.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${esc(a.phase)}</td>
@@ -127,14 +160,27 @@
     })();
     const edit = ['draft', 'returned'].includes(v.state) && canEdit();
     const appr = v.state === 'submitted' && has('approver');
+    const snapIds = [...new Set(F.map(f => f.snapshot_id).filter(Boolean))];
+    const SN = snapIds.length ? ((await sb.from('market_snapshots').select('id, as_of, state').in('id', snapIds)).data || []) : [];
+    const snapOf = id => SN.find(x => x.id === id);
+    // The draft in the same shape the public views use, for the score preview and the colours in each heading
+    const withSnap = rows => rows.map(f => ({ ...f, snapshot_as_of: (snapOf(f.snapshot_id) || {}).as_of }));
+    const draft = { id: a.id, project: a.project_id, phase: a.phase, kind: a.property_kind, qa: a.is_qa, approved: v.approved_at, summary: v.summary || '', stored: null, findings: withSnap(F), costs: CO, recs: R };
+    const PHASE = { kind: 'phase', ref: '' }, dataOn = null;
+    // The version now public, to show the approver what moved
+    const prevR = v.state === 'approved' ? { data: null } : await sb.from('assessment_versions').select('id, version_no, score, growth_score, approved_at').eq('assessment_id', a.id).eq('state', 'approved').maybeSingle();
+    const prev = prevR.data;
+    const prevF = prev ? ((await sb.from('assessment_findings').select('*').eq('version_id', prev.id)).data || []) : [];
 
     const rowForm = f => {
       const c = CHECKS[f.check_no - 1], i = I[f.id] || {}, fx = f.facts || {}, narrow = f.scope_kind !== 'phase';
+      const stale = f.evidence_status === 'market_data' && snapOf(f.snapshot_id) && AS.stale(snapOf(f.snapshot_id).as_of);
       return `<div class="aed-row" data-fid="${f.id}">
         <h4><span>${narrow ? esc(AS.SCOPE[f.scope_kind] + ': ' + f.scope_ref) : 'Whole phase'}</span>${narrow && edit ? `<button type="button" class="lk danger" data-delf="${f.id}">Remove this ${esc(AS.SCOPE[f.scope_kind].toLowerCase())} finding</button>` : ''}</h4>
+        ${f.evidence_status === 'market_data' ? `<p class="mute">Corridor figures dated ${esc(AS.day((snapOf(f.snapshot_id) || {}).as_of))}${stale ? '. <b>More than six months old: this check counts as not yet checked until the corridor is refreshed.</b>' : ''}</p>` : ''}
         <div class="aed-grid">
           ${fSel('evidence_status', 'Evidence status', EV_OPTS, f.evidence_status, dis(edit))}
-          ${fSel('finding', 'Finding', FD_OPTS, f.finding || '', dis(edit))}
+          ${fSel('rating', 'Colour', RATE_OPTS, f.rating || '', dis(edit))}
           ${fIn('checked_on', 'Date checked', f.checked_on, 'date', dis(edit))}
           ${fTa('na_reason', 'If not applicable, why', f.na_reason, `maxlength="400" ${dis(edit)}`)}
           ${fIn('buyer_implication', 'What it means for a buyer, in one sentence', f.buyer_implication, 'text', `maxlength="300" class="wide" ${dis(edit)}`).replace('class="inp"', 'class="inp wide"')}
@@ -188,13 +234,15 @@
       ${flash ? `<p class="aed-ok" role="status">${esc(flash)}</p>` : ''}
       <form id="aedForm" novalidate>
         <div class="cpanel">${fTa('summary', 'One line for buyers: what this review covered', v.summary, `maxlength="400" ${dis(edit)}`)}</div>
-        ${AREAS.map(([k, t]) => `<p class="eyebrow dk">${esc(t)}</p>${CHECKS.filter(c => c.a === k).map(c => {
+        <div class="cpanel aed-score" id="aedScore"></div>
+        ${AREAS.map(([k, t]) => `<p class="eyebrow dk">${esc(t)}</p>${k === 7 ? `<p class="mute">These seven make the Growth outlook, scored apart from the Brickloop Score. Rate them from the corridor’s approved figures and each project’s official status.</p>${edit ? '<p><button type="button" class="btn ghost" data-corr>Use the corridor’s figures for checks 26 to 32</button></p>' : ''}` : ''}${CHECKS.filter(c => c.a === k).map(c => {
           const rows = F.filter(f => f.check_no === c.n), ph = rows.find(f => f.scope_kind === 'phase') || {}, n = rows.length - 1;
-          return `<details class="aed-check" data-check="${c.n}"><summary><span class="an">${String(c.n).padStart(2, '0')}</span><span><b>${esc(c.t)}</b>${n > 0 ? ` <span class="mute">+ ${n} narrower</span>` : ''}</span><span class="atags">${AS.chipFd(ph.finding)}${AS.chipEv(ph.evidence_status)}</span></summary>
+          return `<details class="aed-check" data-check="${c.n}"><summary><span class="an">${String(c.n).padStart(2, '0')}</span><span><b>${esc(c.t)}</b>${n > 0 ? ` <span class="mute">+ ${n} narrower</span>` : ''}</span><span class="atags">${c.gate ? '<span class="gate">Gate</span>' : ''}${AS.chipRate(AS.rating(draft, c.n, PHASE, dataOn))}${AS.chipEv(ph.evidence_status)}</span></summary>
             <div class="aed-body"><p class="mute">${esc(AS.what(c, a.property_kind))}</p>
+              <dl class="aed-crit"><div><dt><i class="mk mk-green"></i>Green</dt><dd>${esc(c.g)}</dd></div><div><dt><i class="mk mk-yellow"></i>Yellow</dt><dd>${esc(c.y)}</dd></div><div><dt><i class="mk mk-red"></i>Red</dt><dd>${esc(c.r)}</dd></div></dl>
               ${rows.map(rowForm).join('')}
               ${edit ? `<div class="aed-grid aed-add">${fSel('add_kind_' + c.n, 'Add a narrower finding for', SCOPE_OPTS.filter(([k]) => k !== 'phase'), a.property_kind === 'plot' ? 'plot' : 'tower')}${fIn('add_ref_' + c.n, 'Name', '', 'text', 'maxlength="60" placeholder="For example Tower B"')}<button type="button" class="btn ghost" data-addf="${c.n}">Add</button></div>` : ''}
-              ${c.n === 7 ? costForm() : ''}
+              ${c.n === 19 ? costForm() : ''}
             </div></details>`; }).join('')}`).join('')}
         <h3 class="h-s">Recommendations</h3>
         <p class="mute">Each needs an action, a reason and what would change it. Two can stand together, such as Shortlist for a visit and Hold before paying.</p>
@@ -208,6 +256,17 @@
         ${appr ? `<label class="inp"><span>Note for the editor (needed to return)</span><input id="aedNote" maxlength="1500"></label><button class="btn" data-approve>Approve and publish</button><button class="btn ghost" data-return>Return for changes</button>` : ''}
         ${v.state === 'submitted' && !has('approver') ? '<p class="msg">Waiting for an approver.</p>' : ''}
         <p class="msg" id="aedMsg" role="status"></p></div></div>`;
+    const scoreBox = () => {
+      const res = AS.compute(draft, PHASE), scopes = AS.scopesOf(draft).filter(x => x.kind !== 'phase');
+      const prevShaped = prev && { ...draft, findings: withSnap(prevF) };
+      const moved = prevShaped ? CHECKS.map(c => [c, AS.rating(prevShaped, c.n, PHASE), AS.rating(draft, c.n, PHASE)]).filter(([, x, y]) => x !== y) : [];
+      $('#aedScore', box).innerHTML = `<p class="eyebrow dk">${v.state === 'approved' ? 'Published result' : 'Draft result, as last saved. Not public'}</p>
+        ${AS.scoreCard(res, PHASE, null)}
+        ${scopes.length ? `<p class="mute">${scopes.map(x => { const r = AS.compute(draft, x); return `${esc(x.ref)}: ${r.score == null ? 'Score pending' : r.score}`; }).join(' · ')}</p>` : ''}
+        ${prev ? `<p><b>Version ${prev.version_no}, public since ${esc(AS.day(prev.approved_at))}:</b> Brickloop Score ${prev.score ?? 'pending'}, Growth outlook ${prev.growth_score ?? 'pending'}.</p>
+          ${moved.length ? `<p class="mute">Colours that changed:</p><ul class="aed-moved">${moved.map(([c, x, y]) => `<li>${String(c.n).padStart(2, '0')} ${esc(c.s)}: ${AS.chipRate(x)} to ${AS.chipRate(y)}</li>`).join('')}</ul>` : '<p class="mute">No colour changed from the public version.</p>'}` : ''}`;
+    };
+    scoreBox();
     const form = $('#aedForm', box), msg = $('#aedMsg', box);
     const say = t => { msg.textContent = t; };
 
@@ -218,16 +277,18 @@
       const jobs = [];
       const sum = val(form, 'summary');
       if (sum !== (v.summary || null)) jobs.push(sb.from('assessment_versions').update({ summary: sum }).eq('id', vid));
+      // The lawyer's opinion must be on record before title can turn Green, so team-only details are written first
+      const first = [];
       for (const el of $$('[data-fid]', form)) {
         const f = F.find(x => x.id === el.dataset.fid), c = f.check_no;
         const facts = Object.fromEntries((FACTS[c] || []).map(([k]) => [k, val(el, 'fact.' + k)]).filter(([, x]) => x != null));
-        const patch = { evidence_status: val(el, 'evidence_status'), finding: val(el, 'finding'), checked_on: val(el, 'checked_on'), na_reason: val(el, 'na_reason'),
+        const patch = { evidence_status: val(el, 'evidence_status'), rating: val(el, 'rating'), checked_on: val(el, 'checked_on'), na_reason: val(el, 'na_reason'),
           buyer_implication: val(el, 'buyer_implication'), public_evidence: val(el, 'public_evidence'), open_action: val(el, 'open_action'), action_owner: val(el, 'action_owner'), facts };
         if (Object.keys(patch).some(k => JSON.stringify(patch[k] ?? null) !== JSON.stringify(k === 'facts' ? (f.facts || {}) : (f[k] ?? null))))
           jobs.push(sb.from('assessment_findings').update(patch).eq('id', f.id));
         const i = I[f.id] || {}, ik = ['internal_ref', 'internal_notes', 'reviewer_name', 'reviewer_role', 'reviewed_on', 'specialist_name', 'specialist_role', 'opinion_ref', 'opinion_on', 'opinion_scope', 'unresolved_questions', 'action_assignee', 'action_due'];
         const ip = Object.fromEntries(ik.map(k => [k, val(el, 'i.' + k)]).filter(([, x]) => x !== undefined));
-        if (Object.keys(ip).some(k => (ip[k] ?? null) !== (i[k] ?? null))) jobs.push(sb.from('assessment_finding_internal').upsert({ finding_id: f.id, ...ip }));
+        if (Object.keys(ip).some(k => (ip[k] ?? null) !== (i[k] ?? null))) first.push(sb.from('assessment_finding_internal').upsert({ finding_id: f.id, ...ip }));
       }
       for (const tr of $$('[data-cid]', form)) {
         const x = CO.find(c => c.id === tr.dataset.cid), amt = val(tr, 'amount_inr'), ref = val(tr, 'scope_ref');
@@ -242,9 +303,11 @@
           conditions: val(el, 'conditions'), evidence: val(el, 'evidence'), changes_if: val(el, 'changes_if') };
         if (Object.keys(patch).some(k => (patch[k] ?? null) !== (x[k] ?? null))) jobs.push(sb.from('assessment_recommendations').update(patch).eq('id', x.id));
       }
+      const pre = (await Promise.all(first)).find(r => r && r.error);
+      if (pre) { say(words(pre.error)); return false; }
       const res = await Promise.all(jobs), bad = res.find(r => r && r.error);
       if (bad) { say(words(bad.error)); return false; }
-      say(jobs.length ? 'Saved.' : 'No changes to save.');
+      say(jobs.length + first.length ? 'Saved.' : 'No changes to save.');
       return true;
     }
     const reload = t => editor(box, vid, t);
@@ -273,6 +336,8 @@
         const note = ($('#aedNote', box).value || '').trim(); if (!note) { say('Write a note saying what needs changing.'); return; }
         const { error } = await sb.rpc('return_assessment', { v: vid, note }); if (error) { say(words(error)); return; }
         reload('Returned to the editor with your note.');
+      } else if (t.closest('[data-corr]')) {
+        after(() => sb.rpc('attach_corridor_data', { v: vid }), 'Checks 26 to 32 now use the corridor’s approved figures. Give each a colour from them.');
       } else if (t.closest('[data-addf]')) {
         const n = +t.closest('[data-addf]').dataset.addf, ref = val(form, 'add_ref_' + n);
         if (!ref) { say('Name the tower, building, plot or unit first.'); return; }
@@ -285,10 +350,129 @@
     });
     $('#aedPrev', box).addEventListener('toggle', ev => {
       if (!ev.target.open) return;
-      const shaped = { id: a.id, project: a.project_id, phase: a.phase, kind: a.property_kind, qa: a.is_qa, approved: v.approved_at || new Date().toISOString(), summary: val(form, 'summary') || v.summary || '', findings: F, costs: CO, recs: R };
+      const shaped = { id: a.id, project: a.project_id, phase: a.phase, kind: a.property_kind, qa: a.is_qa, approved: v.approved_at || new Date().toISOString(), summary: val(form, 'summary') || v.summary || '', findings: withSnap(F), costs: CO, recs: R };
       $('#aedPrevBody', box).innerHTML = `<p class="mute">As last saved.${v.state === 'approved' ? '' : ' Not public until approved.'}</p>` + AS.full(shaped, { kind: 'phase', ref: '' });
     });
     if (v.state === 'submitted') problems();
+  }
+
+  /* ================= Corridors: market figures and public projects, shared by every project in a corridor ================= */
+  // Past figures only, each with its source and date. A second person approves each set; approved figures never change.
+  const SNAP_F = [['as_of', 'Figures as of', 'date'], ['price_change_3y_pct', 'Price change over 3 years (%)'], ['price_change_5y_pct', 'Price change over 5 years (%)'],
+    ['city_price_change_5y_pct', 'City price change over 5 years (%)'], ['rate_low_inr_sqft', 'Rate per sq ft, low (₹)'], ['rate_high_inr_sqft', 'Rate per sq ft, high (₹)'],
+    ['rent_low_inr', 'Monthly rent, low (₹)'], ['rent_high_inr', 'Monthly rent, high (₹)'], ['rent_note', 'What the rents are for'], ['unsold_units', 'Unsold homes in the corridor'],
+    ['months_to_sell', 'Months to sell the unsold stock'], ['city_months_to_sell', 'City average months to sell'], ['launches_12m', 'Homes launched, last 12 months'], ['resales_12m', 'Resales, last 12 months']];
+  const SNAP_TEXT = ['rent_note', 'as_of'];
+  const srcText = xs => (xs || []).map(x => [x.name, x.url, x.dated, x.covers].map(y => y || '').join(' | ')).join('\n');
+  const srcParse = t => (t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [name, url, dated, covers] = l.split('|').map(x => x.trim()); return { name, url: url || null, dated: dated || null, covers: covers || null }; });
+  async function corridorTab(box, arg, flash) {
+    if (!(await ready())) return notReady(box);
+    const { sb, has } = A();
+    if (arg) return corridorEditor(box, arg, flash);
+    const [ar, pm, sn] = await Promise.all([sb.from('market_areas').select('*').order('name'), sb.from('project_markets').select('*'), sb.from('market_snapshots').select('id, market_area_id, state, as_of')]);
+    if (ar.error) { box.innerHTML = `<p>${esc(words(ar.error))}</p>`; return; }
+    const rows = ar.data || [];
+    box.innerHTML = `<div class="crow"><p class="mute">A corridor is a stretch of the city whose homes share market figures, metro lines, roads and job hubs. Checks 26 to 32 of every project in it read from here. Figures older than six months stop counting until they are refreshed.</p></div>
+      ${canEdit() ? `<form class="cpanel" id="cNew"><h2 class="h-s">Add a corridor</h2><div class="aed-grid">${fIn('name', 'Name', '', 'text', 'required maxlength="80" placeholder="For example Hebbal to Yelahanka"')}${fIn('id', 'Short id', '', 'text', 'required maxlength="60" pattern="[a-z0-9-]{2,60}" placeholder="hebbal-yelahanka"')}${fIn('localities', 'Localities, separated by commas', '', 'text', 'class="wide"')}<label class="consent wide"><input type="checkbox" name="qa"><span>QA test corridor: never shown on the public site</span></label></div><button class="btn" type="submit">Add</button><p class="done" role="status" hidden></p></form>` : ''}
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Corridor</th><th>Projects</th><th>Approved figures</th><th></th></tr></thead><tbody>
+      ${rows.map(r => { const ap = (sn.data || []).find(x => x.market_area_id === r.id && x.state === 'approved'), dr = (sn.data || []).some(x => x.market_area_id === r.id && x.state === 'draft');
+        return `<tr><td><b>${esc(r.name)}</b>${r.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${(pm.data || []).filter(x => x.market_area_id === r.id).length}</td>
+          <td>${ap ? `As of ${esc(AS.day(ap.as_of))}${AS.stale(ap.as_of) ? ' <b>(over six months old)</b>' : ''}` : '<span class="mute">None yet</span>'}${dr ? '<br><span class="mute">New figures in draft</span>' : ''}</td><td><a class="lk" href="#/console/corridors/${esc(r.id)}">Open</a></td></tr>`; }).join('') || '<tr><td colspan="4" class="mute">No corridors yet.</td></tr>'}
+      </tbody></table></div>`;
+    const f = $('#cNew', box);
+    f && f.addEventListener('submit', async e => {
+      e.preventDefault(); const m = $('.done', f); m.hidden = false;
+      const id = val(f, 'id'), name = val(f, 'name');
+      if (!id || !/^[a-z0-9-]{2,60}$/.test(id) || !name) { m.textContent = 'Give a name and a short id of small letters, numbers and dashes.'; return; }
+      const { error } = await sb.from('market_areas').insert({ id, name, localities: (val(f, 'localities') || '').split(',').map(x => x.trim()).filter(Boolean), is_qa: !!val(f, 'qa') });
+      if (error) { m.textContent = words(error); return; }
+      go('#/console/corridors/' + id);
+    });
+  }
+  async function corridorEditor(box, id, flash) {
+    const { sb, has, uid } = A();
+    const [ar, pm, sn, ia, pj, ip] = await Promise.all([
+      sb.from('market_areas').select('*').eq('id', id).maybeSingle(), sb.from('project_markets').select('*').eq('market_area_id', id),
+      sb.from('market_snapshots').select('*').eq('market_area_id', id).order('as_of', { ascending: false }), sb.from('infra_areas').select('infra_id').eq('market_area_id', id),
+      sb.from('projects').select('id, name, is_sample').order('name'), sb.from('infra_projects').select('*').order('name'),
+    ]);
+    const back = '<p><a class="lk" href="#/console/corridors">All corridors</a></p>';
+    if (ar.error || !ar.data) { box.innerHTML = back + `<p>${esc(ar.error ? words(ar.error) : 'That corridor was not found.')}</p>`; return; }
+    const area = ar.data, P = pm.data || [], S = sn.data || [], PJ = pj.data || [], ALL = ip.data || [];
+    const linked = new Set((ia.data || []).map(x => x.infra_id)), IN = ALL.filter(x => linked.has(x.id));
+    const pids = P.map(x => x.project_id), dist = pids.length ? ((await sb.from('project_infra').select('*').in('project_id', pids)).data || []) : [];
+    const pname = pid => (PJ.find(p => p.id === pid) || { name: pid }).name;
+    const edit = canEdit(), draft = S.find(x => x.state === 'draft'), approved = S.find(x => x.state === 'approved');
+    const snapForm = x => `<form class="cpanel" data-snap="${x.id}"><div class="aed-head"><h3 class="h-s">${x.state === 'draft' ? 'Figures in draft' : 'Approved figures'}</h3><span class="aed-state ${x.state === 'draft' ? 'draft' : 'approved'}">${x.state === 'draft' ? 'Draft' : 'Public'}</span></div>
+      <p class="mute">Past figures only. Leave a figure empty when no source gives it.</p>
+      <div class="aed-grid">${fSel('price_level', 'Price figures describe', [['corridor', 'This corridor'], ['city', 'The whole city']], x.price_level, dis(x.state === 'draft' && edit))}
+      ${SNAP_F.map(([k, t, ty]) => fIn(k, t, x[k], ty || 'text', `${SNAP_TEXT.includes(k) ? '' : 'inputmode="decimal"'} ${dis(x.state === 'draft' && edit)}`)).join('')}
+      ${fTa('summary', 'Summary in a sentence or two', x.summary, `maxlength="600" ${dis(x.state === 'draft' && edit)}`)}
+      ${fTa('sources', 'Sources, one per line: name | https link | date | what it covers', srcText(x.sources), dis(x.state === 'draft' && edit))}</div>
+      ${x.state === 'draft' ? `<div class="aed-bar">${edit ? '<button class="btn" type="button" data-snapsave>Save figures</button><button class="lk danger" type="button" data-snapdel>Discard this draft</button>' : ''}
+        ${has('approver') && x.created_by !== uid() ? '<button class="btn ghost" type="button" data-snapok>Approve these figures</button>' : has('approver') ? '<p class="msg">Another approver must approve figures you prepared.</p>' : ''}</div>` : `<p class="mute">Approved ${esc(AS.day(x.approved_at))}.</p>`}</form>`;
+    const infraForm = x => `<div class="aed-row" data-inf="${x ? x.id : 'new'}"><h4><span>${x ? esc(x.name) : 'Add a metro line, road or job hub'}</span>${x && edit ? `<button type="button" class="lk danger" data-unlink="${x.id}">Remove from this corridor</button>` : ''}</h4><div class="aed-grid">
+      ${fIn('name', 'Name', x && x.name, 'text', `maxlength="120" ${dis(edit)}`)}${fSel('kind', 'Kind', Object.entries(AS.INFRA_KIND), x ? x.kind : 'metro', dis(edit))}
+      ${fSel('status', 'Status today', Object.entries(AS.INFRA), x ? x.status : 'proposed', dis(edit))}${fIn('official_source', 'Official source (for example BMRCL)', x && x.official_source, 'text', `maxlength="120" ${dis(edit)}`)}
+      ${fIn('source_url', 'Link to the official page', x && x.source_url, 'url', `placeholder="https://" ${dis(edit)}`)}${fIn('target', 'Official target date, if any', x && x.target, 'text', `maxlength="80" ${dis(edit)}`)}
+      ${fIn('last_checked', 'Status last checked', (x && x.last_checked) || new Date().toISOString().slice(0, 10), 'date', dis(edit))}${fTa('note', 'Note', x && x.note, `maxlength="400" ${dis(edit)}`)}
+      ${x ? P.map(p => { const d = dist.find(y => y.project_id === p.project_id && y.infra_id === x.id) || {}; return fIn('d.' + p.project_id, 'Distance from ' + pname(p.project_id) + ' (km)', d.distance_km, 'text', `inputmode="decimal" ${dis(edit)}`); }).join('') : ''}</div>
+      ${edit ? `<button type="button" class="btn ghost" data-infsave="${x ? x.id : 'new'}">${x ? 'Save' : 'Add to this corridor'}</button>` : ''}</div>`;
+    box.innerHTML = back + `<div class="aed">
+      <div class="aed-head"><h2 class="h-m">${esc(area.name)}</h2>${area.is_qa ? '<span class="label">QA</span>' : ''}</div>
+      ${flash ? `<p class="aed-ok" role="status">${esc(flash)}</p>` : ''}
+      ${approved && AS.stale(approved.as_of) ? '<p class="aed-note"><b>The approved figures are more than six months old.</b> Checks 26 to 32 that use them count as not yet checked until new figures are approved.</p>' : ''}
+      <div class="cpanel"><h3 class="h-s">Projects in this corridor</h3>
+        <ul class="aed-moved">${P.map(p => `<li>${esc(pname(p.project_id))} ${edit ? `<button class="lk danger" data-unproj="${esc(p.project_id)}">Remove</button>` : ''}</li>`).join('') || '<li class="mute">None yet.</li>'}</ul>
+        ${edit ? `<div class="aed-grid aed-add">${fSel('add_proj', 'Add a project', PJ.filter(p => !pids.includes(p.id)).map(p => [p.id, p.name + (p.is_sample ? ' (sample)' : '')]), '')}<button type="button" class="btn ghost" data-addproj>Add</button></div>` : ''}</div>
+      ${draft ? snapForm(draft) : edit ? `<p><button class="btn" data-snapnew>${approved ? 'Start new figures from the approved ones' : 'Start the first set of figures'}</button></p>` : ''}
+      ${approved ? snapForm(approved) : ''}
+      <div class="cpanel"><h3 class="h-s">Metro, rail, roads and job hubs</h3><p class="mute">Each counts for its status today on the official source, not for what was announced.</p>
+        ${IN.map(infraForm).join('')}
+        ${edit ? infraForm(null) : ''}
+        ${edit && ALL.some(x => !linked.has(x.id)) ? `<div class="aed-grid aed-add">${fSel('link_inf', 'Or link one already recorded for another corridor', ALL.filter(x => !linked.has(x.id)).map(x => [x.id, x.name]), '')}<button type="button" class="btn ghost" data-linkinf>Link</button></div>` : ''}</div>
+      <p class="msg" id="corMsg" role="status"></p></div>`;
+    const msg = $('#corMsg', box), say = t => { msg.textContent = t; }, reload = t => corridorEditor(box, id, t);
+    const num = (el, k) => { const x = val(el, k); if (x === undefined) return undefined; if (x == null) return null; const n = Number(String(x).replace(/[,\s%₹]/g, '')); return Number.isFinite(n) ? n : NaN; };
+    const run = async (fn, done) => { say('Saving…'); const r = await fn(); if (r && r.error) { say(words(r.error)); return; } AS.clear(); reload(done); };
+    box.onclick = async e => {
+      const t = e.target;
+      if (t.closest('[data-addproj]')) { const p = val(box, 'add_proj'); if (!p) return; run(() => sb.from('project_markets').upsert({ project_id: p, market_area_id: id }), 'Project added. Open its assessment and use the corridor’s figures for checks 26 to 32.'); }
+      else if (t.closest('[data-unproj]')) run(() => sb.from('project_markets').delete().eq('project_id', t.closest('[data-unproj]').dataset.unproj), 'Project removed from this corridor.');
+      else if (t.closest('[data-snapnew]')) {
+        const base = approved ? Object.fromEntries(['price_level', ...SNAP_F.map(([k]) => k), 'summary', 'sources'].map(k => [k, approved[k]])) : {};
+        run(() => sb.from('market_snapshots').insert({ ...base, market_area_id: id, as_of: new Date().toISOString().slice(0, 10) }), 'New figures started. Update every figure and source, then save.');
+      } else if (t.closest('[data-snapdel]')) { if (confirm('Discard these draft figures?')) run(() => sb.from('market_snapshots').delete().eq('id', draft.id), 'Draft discarded.'); }
+      else if (t.closest('[data-snapsave]') || t.closest('[data-snapok]')) {
+        const f = t.closest('[data-snap]'), patch = { price_level: val(f, 'price_level'), summary: val(f, 'summary'), sources: srcParse(val(f, 'sources')) };
+        for (const [k] of SNAP_F) patch[k] = SNAP_TEXT.includes(k) ? val(f, k) : num(f, k);
+        if (Object.values(patch).some(x => Number.isNaN(x))) { say('Figures are numbers only.'); return; }
+        if (!patch.as_of) { say('Give the date the figures are as of.'); return; }
+        if (patch.sources.some(x => !x.name || (x.url && !/^https:\/\//.test(x.url)))) { say('Each source needs a name, and any link must start with https://.'); return; }
+        const r = await sb.from('market_snapshots').update(patch).eq('id', draft.id);
+        if (r.error) { say(words(r.error)); return; }
+        if (t.closest('[data-snapok]')) run(() => sb.rpc('approve_market_snapshot', { s: draft.id }), 'Approved. Projects in this corridor can now use these figures.');
+        else reload('Figures saved. Another person approves them before any project can use them.');
+      } else if (t.closest('[data-infsave]')) {
+        const k = t.closest('[data-infsave]').dataset.infsave, el = t.closest('[data-inf]');
+        const p = { name: val(el, 'name'), kind: val(el, 'kind'), status: val(el, 'status'), official_source: val(el, 'official_source'), source_url: val(el, 'source_url'), target: val(el, 'target'), last_checked: val(el, 'last_checked'), note: val(el, 'note'), is_qa: !!area.is_qa };
+        if (!p.name || !p.official_source || !p.last_checked) { say('Give the name, the official source and the date you checked its status.'); return; }
+        if (p.source_url && !/^https:\/\//.test(p.source_url)) { say('The link must start with https://.'); return; }
+        say('Saving…');
+        let iid = k;
+        if (k === 'new') { const r = await sb.from('infra_projects').insert(p).select('id').single(); if (r.error) { say(words(r.error)); return; } iid = r.data.id; const l = await sb.from('infra_areas').insert({ infra_id: iid, market_area_id: id }); if (l.error) { say(words(l.error)); return; } }
+        else { const r = await sb.from('infra_projects').update(p).eq('id', k); if (r.error) { say(words(r.error)); return; } }
+        const jobs = [];
+        for (const pr of P) {
+          const d = num(el, 'd.' + pr.project_id); if (d === undefined) continue;
+          if (Number.isNaN(d)) { say('Distances are numbers in km.'); return; }
+          jobs.push(d == null ? sb.from('project_infra').delete().eq('project_id', pr.project_id).eq('infra_id', iid) : sb.from('project_infra').upsert({ project_id: pr.project_id, infra_id: iid, distance_km: d }));
+        }
+        const bad = (await Promise.all(jobs)).find(r => r && r.error); if (bad) { say(words(bad.error)); return; }
+        AS.clear(); reload('Saved.');
+      } else if (t.closest('[data-linkinf]')) { const x = val(box, 'link_inf'); if (x) run(() => sb.from('infra_areas').insert({ infra_id: x, market_area_id: id }), 'Linked.'); }
+      else if (t.closest('[data-unlink]')) run(() => sb.from('infra_areas').delete().eq('infra_id', t.closest('[data-unlink]').dataset.unlink).eq('market_area_id', id), 'Removed from this corridor.');
+    };
   }
 
   /* ================= Second opinions ================= */
@@ -492,9 +676,11 @@
     const sc = h => h.scope_kind === 'phase' ? { kind: 'phase', ref: '' } : { kind: h.scope_kind, ref: h.scope_ref };
     const pub = h => {
       if (!h.a) return '<span class="pendb">Assessment pending</span><p>Brickloop has not published a reviewed assessment for this project.</p>';
-      const s = sc(h), res = CHECKS.map(c => ({ c, r: AS.resolve(h.a, c.n, s) })), open = res.filter(x => x.r.row.finding === 'requires_resolution' || x.r.gap), k = AS.costsFor(h.a, s);
+      const s = sc(h), res = AS.result(h.a, s), k = AS.costsFor(h.a, s);
+      const open = CHECKS.map(c => ({ c, col: AS.rating(h.a, c.n, s, res.growth_data_on) })).filter(x => x.col === 'red' || x.col === 'yellow');
       return `<p>${esc(h.a.phase)}${s.kind !== 'phase' ? ', ' + esc(s.ref) : ''} · reviewed ${esc(AS.day(h.a.approved))}</p>
-        ${open.length ? `<p><b>Open:</b> ${open.map(x => esc(x.c.t) + (x.r.gap ? ` (not checked for ${esc(s.ref)})` : '')).join('; ')}</p>` : '<p>Nothing to resolve.</p>'}
+        <p><b>Brickloop Score:</b> ${res.score == null ? 'pending' : `${res.score}/100`}${res.red_count ? `, ${res.red_count} ${res.red_count === 1 ? 'Red' : 'Reds'}` : ''}</p>
+        ${open.length ? `<p><b>Open:</b> ${open.map(x => esc(x.c.s) + ' (' + esc(RATE[x.col]) + ')').join('; ')}</p>` : '<p>Nothing to resolve.</p>'}
         ${k.rows.length ? `<p><b>Known cash required:</b> ${esc(AS.inr(k.known))}${k.unpriced.length ? `, excluding ${k.unpriced.map(c => esc(c.label)).join(', ')} (not priced)` : ''}</p>` : ''}
         <a class="lk" href="#home/${esc(h.project_id)}">Full assessment</a>`;
     };
@@ -534,6 +720,6 @@
   }
 
   P.add('opinion', buyerPage);
-  window.BLAssessConsole = { assessTab, opinionTab, accountList, buyerPage };
-  if (location.hash.startsWith('#/opinion/') || location.hash.startsWith('#/console/assess') || location.hash.startsWith('#/console/opinions')) window.BLRoute();
+  window.BLAssessConsole = { assessTab, opinionTab, corridorTab, accountList, buyerPage };
+  if (location.hash.startsWith('#/opinion/') || location.hash.startsWith('#/console/assess') || location.hash.startsWith('#/console/opinions') || location.hash.startsWith('#/console/corridors')) window.BLRoute();
 })();

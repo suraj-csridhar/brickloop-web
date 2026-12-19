@@ -168,7 +168,7 @@
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}
         <div id="cmpAssess" class="cmpa"><div class="cr sub"><span>Brickloop assessment</span>${ls.map(() => '<small class="mute">Loading…</small>').join('')}</div></div>
       </div>
-      <p class="fine dk">Only approved findings appear here. A home we have not reviewed says Assessment pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      <p class="fine dk">Only approved assessments appear here. A home we have not reviewed says Score pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
       ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
     </div></section>` + cta();
     const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
@@ -222,7 +222,7 @@
   }
 
   /* ================= How we assess ================= */
-  /* How we assess and The Yes Test are drawn by assess.js, from the same twelve checks. */
+  /* How we assess and The Yes Test are drawn by assess.js, from the same 32 checks. */
 
   /* ================= True cost ================= */
   const TC = [

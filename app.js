@@ -213,11 +213,11 @@
 
         <section class="xp-sec xp-assess" id="p-assess" aria-labelledby="p-assess-h">
           <p class="eyebrow dk">Brickloop assessment</p>
-          <h2 class="h-m" id="p-assess-h">What we checked, and what is still open</h2>
-          <p class="xp-note">Approved findings only, each with how we know it. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+          <h2 class="h-m" id="p-assess-h">Brickloop Score, and what is still open</h2>
+          <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
           <p class="bl-after"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a></p>
-          <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Assessment pending</p>'}</div>
-          ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh these findings against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
+          <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
+          ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
 
         <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">
