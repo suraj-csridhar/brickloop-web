@@ -1,4 +1,4 @@
--- Tests for 20261219090000_lifestyle_stories.sql (BL-005 + BL-006 measurement).
+-- Tests for 20261219043442_lifestyle_stories.sql (BL-005 + BL-006 measurement).
 -- Run on a scratch Postgres: discovery_stub.sql, 20261218182655_discovery_events.sql, then the BL-005 migration,
 -- then this file. Every check raises on failure; the script ends with ALL PASSED.
 \set ON_ERROR_STOP 1

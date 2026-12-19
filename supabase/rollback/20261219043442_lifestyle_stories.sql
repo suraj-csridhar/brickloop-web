@@ -1,4 +1,4 @@
--- Undo 20261219090000_lifestyle_stories.sql. Removes the lifestyle story events (their rows are deleted, because the
+-- Undo 20261219043442_lifestyle_stories.sql. Removes the lifestyle story events (their rows are deleted, because the
 -- original event list does not allow them), the story column and the admin report. Export the rows first if needed.
 drop function if exists public.lifestyle_summary(integer);
 delete from public.discovery_events where event in ('lifestyle_viewed', 'story_viewed', 'story_navigated', 'story_cta_selected',
