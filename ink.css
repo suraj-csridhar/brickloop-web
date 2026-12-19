@@ -381,7 +381,7 @@ footer .legal,footer a { color: var(--mute); }
 /* The Brickloop Selection: up to six cards, three across on a laptop */
 .sel-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(16px,2vw,24px); }
 .sel-grid .card { grid-column: auto; }
-.xb.xsel .sel-h { max-width: 20ch; }
+.xb.sel .sel-h { max-width: 20ch; }
 @media (max-width:900px) { .sel-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width:600px) { .sel-grid { grid-template-columns: minmax(0,1fr); } }
 

@@ -321,7 +321,7 @@
     } else {
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
-      document.title = 'Brickloop Advisors · Independent real estate advice';
+      document.title = 'Brickloop Advisors · Bengaluru homes';
       const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });

@@ -140,7 +140,7 @@
      Their logic and stored records stay; old links get a working page instead of an error. */
   function retired(v) {
     v.innerHTML = hero('Page unavailable', 'This page is no longer <em>available.</em>', 'Explore our current selection, or tell us what you need and an advisor will shortlist suitable properties.') +
-      `<section class="sec"><div class="wrap"><div class="bl-actions"><a class="btn" href="#/homes">Explore Our Selection</a><a class="lk" href="#/contact">Tell Us What You Need</a></div></div></section>`;
+      `<section class="sec"><div class="wrap center bl-actions"><a class="btn" href="#/homes">Explore Our Selection</a><a class="lk" href="#/contact">Tell Us What You Need</a></div></section>`;
     return 'Page unavailable';
   }
 
