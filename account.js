@@ -101,6 +101,8 @@
     receipt_confirmed: 'Developer confirmed receipt', draft: 'Draft', published: 'Published', delisted: 'Delisted',
     verified: 'Verification done', readiness_call_done: 'Launch plan agreed', launch_day: 'Launch day', not_interested: 'Closed: not interested',
   };
+  // Listing states use their own words: "Being reviewed" is what a client sees on an enquiry.
+  const LSTATE = { draft: 'Draft', in_review: 'Under review', published: 'Published', delisted: 'Delisted' };
   const CHANNELS = [['phone', 'Phone call'], ['whatsapp', 'WhatsApp'], ['email', 'Email']];
   const CONSENT = {
     contact_phone: 'Brickloop may call me about my requests.',
@@ -823,14 +825,15 @@
       }
       if (canPub && r.listing_state === 'delisted') b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Restore as draft</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
+      if (has('admin')) b.push(`<button class="lk" data-hist="${r.id}">History</button>`);
       return b.join(' ');
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only a Super Admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
-      ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
+      ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, LSTATE[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.featured ? '<br><b>Featured</b><span class="mute"> · position ' + esc(r.featured_order || 'not set') + '</span>' : '') + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
     const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
@@ -840,6 +843,8 @@
     const editor = r => {
       const d = $('#cdetail'), isNew = !r;
       r = r || { listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sales_stage: '', sources: [] };
+      // Only a Super Admin features a listing, and only once the database has the featured columns (BL-019).
+      const canFeature = has('admin') && (isNew ? rows.some(x => 'featured' in x) : 'featured' in r);
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t, [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
@@ -862,6 +867,11 @@
           <p class="fine dk" id="lf-eoi-hint"></p>
           <div class="lgrid">${inp(LF.find(x => x[0] === 'eoi_route'))}</div>
         </fieldset>
+        ${canFeature ? `<fieldset class="eoiopt"><legend>Featured on the site</legend>
+          <label class="consent"><input type="checkbox" id="lf-featured" aria-describedby="lf-feat-hint" ${r.featured ? 'checked' : ''}><span>Featured</span></label>
+          <div class="lgrid"><label class="inp"><span>Position among featured homes, 1 shows first</span><input id="lf-featured_order" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(r.featured_order ?? '')}"></label></div>
+          <p class="fine dk" id="lf-feat-hint">Featured homes come first on Homes, in this order, while the listing is published. Delisting a home takes it off the featured list.</p>
+        </fieldset>` : ''}
         <p class="fine dk">A real listing needs at least one source and a checked-on date before it can be published.</p>
         <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
         <p class="done" role="status" hidden></p></form>`;
@@ -902,6 +912,12 @@
         LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
         if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
+        if (canFeature) {
+          const pos = $('#lf-featured_order', f);
+          row.featured = $('#lf-featured', f).checked;
+          if (!pos.checkValidity()) { m.hidden = false; m.textContent = 'Use a whole number from 1 to 999 for the featured position.'; return; }
+          row.featured_order = row.featured && pos.value ? Number(pos.value) : null;
+        }
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
@@ -921,6 +937,27 @@
         if (!isNew && !res.data) { m.textContent = 'Listing changed or unavailable. Copy your edits and refresh.'; return; }
         cList(box, null, isNew ? 'Draft saved.' : 'Changes saved.');
       });
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    // Everything that happened to one listing: edits, review steps, featuring, change requests and media (BL-019).
+    const showHistory = async r => {
+      const d = $('#cdetail'), id = r.id;
+      d.innerHTML = `<div class="cpanel"><h2 class="h-m">History of ${esc(r.name)}</h2><p class="mute">Loading…</p></div>`;
+      const [lg, list] = await Promise.all([
+        sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after')
+          .in('table_name', ['projects', 'project_changes', 'listing_media'])
+          .or(`row_id.eq.${id},after->>project_id.eq.${id},before->>project_id.eq.${id}`)
+          .order('at', { ascending: false }).limit(500),
+        people(),
+      ]);
+      const items = (lg.data || []).filter(a => a.table_name !== 'projects' || a.row_id === id);
+      d.innerHTML = `<div class="cpanel"><h2 class="h-m">History of ${esc(r.name)}</h2>
+        <p class="mute">Newest first. Nothing in a listing's history is ever deleted. Enquiries for this home stay in Enquiries.</p>
+        ${lg.error ? `<p>${esc(nice(lg.error))}</p>` : `<div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>What changed</th></tr></thead><tbody>
+        ${items.map(a => `<tr>${cell(whenT(a.at))}${cell(esc(a.actor ? whoName(a.actor, list) : 'System or website'))}${cell(esc((a.table_name === 'projects' ? '' : (AREA[a.table_name] || a.table_name) + ': ') + auditSays(a)))}</tr>`).join('') || '<tr><td colspan="3" class="mute">No changes recorded yet.</td></tr>'}
+        </tbody></table></div>`}
+        <button class="lk" type="button" data-close>Close</button></div>`;
+      $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; });
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const proposer = r => {
@@ -943,6 +980,7 @@
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.media); if (r) cMedia($('#cdetail'), r, () => cList(box)); }));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
+    $$('[data-hist]', box).forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.hist); if (r) showHistory(r); }));
     $$('[data-st]', box).forEach(b => b.addEventListener('click', async () => {
       const r = rows.find(x => x.id === b.dataset.id);
       if (!r || b.disabled) return;
@@ -1237,6 +1275,8 @@
     }));
   }
 
+  const FIELD_NAME = { ...Object.fromEntries(LF.map(([k, t]) => [k, t.split(',')[0].toLowerCase()])), price_from_inr: 'price from', all_in_from_inr: 'all-in cost',
+    all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile' };
   const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
@@ -1244,7 +1284,14 @@
     if (t === 'user_deactivations') return a.action === 'insert' ? `Account deactivated: ${x.reason || ''}` : 'Account reactivated';
     if (t === 'pending_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role kept for ${x.email}` : `Waiting ${ROLE_NAME[b.role] || b.role} role cleared for ${b.email}`;
     if (t === 'settings') return `${String(x.key || '').replace(/_/g, ' ')} set to ${JSON.stringify(x.value)}`;
-    if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) return `${x.name || a.row_id}: ${STATUS[b.listing_state] || b.listing_state} to ${STATUS[x.listing_state] || x.listing_state}${x.delist_reason && x.listing_state === 'delisted' ? ' (' + x.delist_reason + ')' : ''}`;
+    if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) return `${x.name || a.row_id}: ${LSTATE[b.listing_state] || b.listing_state} to ${LSTATE[x.listing_state] || x.listing_state}${x.delist_reason && x.listing_state === 'delisted' ? ' (' + x.delist_reason + ')' : ''}`;
+    if (t === 'projects' && a.action === 'update' && 'featured' in x && (b.featured !== x.featured || b.featured_order !== x.featured_order)) {
+      return `${x.name || a.row_id}: ${x.featured ? 'featured' + (x.featured_order ? ' at position ' + x.featured_order : '') : 'no longer featured'}`;
+    }
+    if (t === 'projects' && a.action === 'update') {
+      const changed = Object.keys(FIELD_NAME).filter(k => JSON.stringify(b[k] ?? null) !== JSON.stringify(x[k] ?? null)).map(k => FIELD_NAME[k]);
+      return `${x.name || b.name || a.row_id}: edited${changed.length ? ' (' + changed.join(', ') + ')' : ''}`;
+    }
     if (t === 'projects') return `${x.name || b.name || a.row_id}: ${a.action === 'insert' ? 'created' : a.action === 'delete' ? 'deleted' : 'edited'}`;
     if ((t === 'briefs' || t === 'eois') && a.action === 'update') {
       if (b.status !== x.status) return `Status ${STATUS[b.status] || b.status} to ${STATUS[x.status] || x.status}`;

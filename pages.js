@@ -29,7 +29,7 @@
   const hcard = (l, i) => `<article class="card m hc rv">
     ${U.pic(l, PAL[i % 3])}
     <div class="body">
-      <div class="meta">${l.sample === false ? '' : '<span class="label">Sample</span>'}<span>${esc(single[l.type])}</span></div>
+      <div class="meta">${l.featured || l.sample !== false ? `<span class="label">${[l.featured && 'Featured', l.sample !== false && 'Sample'].filter(Boolean).join(' · ')}</span>` : ''}<span>${esc(single[l.type])}</span></div>
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
@@ -40,7 +40,7 @@
   </article>`;
   const hrow = (l, i) => `<article class="hrow rv">
     ${U.pic(l, PAL[i % 3])}
-    <div class="nm"><span class="label">${l.sample === false ? '' : 'Sample · '}${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
+    <div class="nm"><span class="label">${l.featured ? 'Featured · ' : ''}${l.sample === false ? '' : 'Sample · '}${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
