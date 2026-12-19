@@ -64,45 +64,53 @@ test('Prices and bedrooms are read only from what the listing states', () => {
   assert.equal(K.maxBhk('1,200 to 2,400 sq ft plots'), null);
 });
 
-test('A firm budget leaves out homes that start above it; a flexible one marks them', () => {
-  const firm = K.suggest(L, { priorities: ['time'], budget: '1.5-2', firm: true });
-  assert.ok(firm.every(o => o.price <= 2));
-  assert.ok(!firm.some(o => o.above));
-  const flex = K.suggest(L, { priorities: ['time'], budget: '1.5-2', firm: false });
-  assert.ok(flex.every(o => o.price <= 2 * (1 + K.STRETCH)));
-  for (const o of flex.filter(o => o.price > 2)) assert.ok(o.above && o.reasons.some(r => /a little above your range/.test(r)));
-  // Homes above the range come after homes within it
-  const firstAbove = flex.findIndex(o => o.above);
-  if (firstAbove >= 0) assert.ok(flex.slice(firstAbove).every(o => o.above));
+const run = (p, listings = L) => K.suggest(listings, p, '2026-12-19');
+const profile = { priorities: ['space'], context: 'office', budget: 'u1', firm: true };
+const quote = (total, until = '2027-01-01') => ({ ...L[0], life: { ...L[0].life, total, until } });
+
+test('Firm under ₹1 Cr excludes the boundary, expired and missing quotes from matches', () => {
+  const rows = run(profile, [quote(10000000), quote(9999999), quote(8000000, '2026-12-18'), quote(null), quote(11000000)]);
+  assert.deepEqual(rows.map(o => o.group), ['full', 'check', 'check']);
+  assert.equal(rows[0].price, 0.9999999);
+  assert.ok(rows.slice(1).every(o => o.price === null));
+  assert.equal(run({ ...profile, budget: '1.5-2' }, [quote(20000000)])[0].group, 'full');
+  assert.equal(run({ ...profile, budget: '1.5-2' }, [quote(20000001)]).length, 0);
 });
 
-test('Results never claim a commute, an affordable EMI or a need the buyer did not give', () => {
-  const all = [];
-  for (const p of K.PRIORITIES) for (const [c] of K.CONTEXT[p.id].options) for (const b of K.BUDGETS)
-    for (const o of K.suggest(L, { priorities: [p.id], context: c, budget: b.id })) all.push(...o.reasons);
-  const text = all.join(' | ');
-  assert.doesNotMatch(text, /\b(min|minute|minutes|hour|commute|drive|km)\b/i);
-  assert.doesNotMatch(text, /\b(EMI|afford|loan)\b/i);
-  assert.doesNotMatch(text, /\b(garden|park|trail|quiet|metro|school|maintenance)\b/i);
-  // Each reason is a budget fact, a kind of home, a stated bedroom count, a zone or a missing price
-  for (const r of new Set(all)) assert.match(r, /^(Starts at|Price not listed|An? (apartment|villa|row villa|villament|plotted development)|Has \d BHK homes|In )/);
+test('Flexible budget keeps alternatives separate and caps stretch at 15%', () => {
+  const rows = run({ ...profile, firm: false }, [quote(11500000), quote(11500001), quote(9500000)]);
+  assert.deepEqual(rows.map(o => o.group), ['full', 'stretch']);
 });
 
-test('Lower purchase price sorts by the stated starting price', () => {
-  const r = K.suggest(L, { priorities: ['financial'], context: 'price', budget: 'exploring' });
-  const prices = r.map(o => o.price);
-  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+test('Changing the answer changes the homes, without inferring benefits from type or BHK', () => {
+  for (const [id, context, expected] of [['time','commute','p01'], ['privacy','quiet','p05'],
+    ['greenery','park','p07'], ['convenience','metro','p08'], ['space','office','p01']]) {
+    assert.deepEqual(run({ priorities: [id], context }).map(o => o.l.id), [expected]);
+  }
+  assert.equal(run({ priorities: ['financial'], context: 'maintenance' }).length, 0);
+  assert.equal(run(profile, [{ ...quote(100), life: null }, { ...quote(100), listing_state: 'delisted' }]).length, 0);
 });
 
-test('The first priority outranks the second', () => {
-  const r = K.suggest(L, { priorities: ['privacy', 'space'], context: 'independent', budget: 'exploring' });
-  assert.ok(['villa', 'plot'].includes(r[0].l.type));
+test('Full matches precede partial ones. Primary wins partial ties and missing facts are named', () => {
+  const p = { priorities: ['greenery', 'privacy'], context: 'garden' };
+  const rows = run(p);
+  assert.deepEqual(rows.map(o => o.group), ['full','full','partial']);
+  assert.match(rows.at(-1).reasons.join(' '), /Still to check.*Private garden/);
+  const pair = ['privacy','space'];
+  assert.equal(run({ priorities: pair })[0].l.id, 'p02');
+  assert.equal(run({ priorities: pair.reverse() })[0].l.id, 'p01');
 });
 
-test('Refine my choices applies only what the buyer picked', () => {
-  const r = K.suggest(L, { priorities: ['space'], budget: 'exploring', refine: { kinds: ['apartment'], bhk: 3, zones: ['North Bengaluru'] } });
-  assert.ok(r.length > 0);
-  assert.ok(r.every(o => o.l.type === 'apartment' && K.maxBhk(o.l.cfg) >= 3 && o.l.mm === 'North Bengaluru'));
+test('Refinements apply to the quoted configuration and never borrow bedrooms from another unit', () => {
+  const refine = { kinds: ['apartment'], bhk: 3, zones: ['North Bengaluru'] };
+  assert.equal(run({ priorities: ['space'], refine }).length, 1);
+  assert.equal(run({ priorities: ['space'], refine: { ...refine, bhk: 4 } }).length, 0);
+  assert.equal(run({ priorities: ['space'], refine: { ...refine, stages: ['ready'] } }).length, 0);
+});
+
+test('Lower price sorts only homes tagged for that answer by current all-in cost', () => {
+  const listings = [L[3], { ...L[3], life: { ...L[3].life, total: 6000000 } }, L[0]];
+  assert.deepEqual(run({ priorities: ['financial'], context: 'price' }, listings).map(o => o.price), [0.6, 0.78]);
 });
 
 test('An EMI is worked out only from terms the buyer gives', () => {

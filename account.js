@@ -633,6 +633,54 @@
   const STAGES = [['pre_launch', 'Pre-launch'], ['new_launch', 'New launch'], ['under_construction', 'Under construction'], ['ready_to_move', 'Ready to move']];
   const EOI_STAGES = ['pre_launch', 'new_launch'];
   const stageName = k => (STAGES.find(x => x[0] === k) || [k, k || ''])[1];
+  // One configuration ties each public reason to the same dated quote.
+  function lifeFields(life) {
+    const K = window.BLDiscoveryCore;
+    if (!K) return '';
+    const x = life || {};
+    return `<fieldset class="eoiopt" id="lf-life"><legend>Life Profile</legend>
+      <p class="fine dk">Optional. Choose one configuration. Everything here is public after publication. Tick only the answers your explanation supports. Clear all priorities to remove this home from matching.</p>
+      <div class="lgrid">
+        <label class="inp"><span>Configuration or plot</span><input id="life-unit" maxlength="100" value="${esc(x.unit || '')}"></label>
+        <label class="inp"><span>Bedrooms (leave blank for plots)</span><input id="life-bhk" type="number" min="1" max="20" value="${x.bhk ?? ''}"></label>
+        <label class="inp"><span>Verified all-in cost in ₹, including mandatory charges</span><input id="life-total" type="number" min="1" max="999999999999" value="${x.total ?? ''}"></label>
+        <label class="inp"><span>Quote valid through</span><input id="life-until" type="date" value="${esc(x.until || '')}"></label>
+      </div>
+      <p class="fine dk">Leave cost and date blank if unconfirmed. An expired quote cannot establish a budget match.</p>
+      ${K.PRIORITIES.map(({ id, label }) => {
+        const tag = x.tags?.[id];
+        return `<div data-priority="${id}">
+          <label class="consent"><input type="checkbox" data-tag ${tag ? 'checked' : ''}><span>${label}</span></label>
+          <div data-proof ${tag ? '' : 'hidden'}>
+            <label class="inp ta"><span>Why this fits · ${label}</span><textarea rows="2" maxlength="320">${esc(tag?.reason || '')}</textarea></label>
+            <div class="checks">${K.CONTEXT[id].options.map(([key, title]) =>
+              `<label class="consent"><input type="checkbox" data-answer value="${key}" ${tag?.answers.includes(key) ? 'checked' : ''}><span>${title}</span></label>`).join('')}</div>
+          </div></div>`;
+      }).join('')}
+    </fieldset>`;
+  }
+  function readLife(f) {
+    const tags = {};
+    for (const block of f.querySelectorAll('[data-priority]')) {
+      if (!$('[data-tag]', block).checked) continue;
+      const reason = $('textarea', block).value.trim();
+      if (!reason) throw Error('Add a public reason for each selected priority.');
+      const answers = Array.from(block.querySelectorAll('[data-answer]:checked'), x => x.value);
+      tags[block.dataset.priority] = { reason, answers };
+    }
+    if (!Object.keys(tags).length) return null;
+    const unit = $('#life-unit', f).value.trim(), until = $('#life-until', f).value || null;
+    const number = id => {
+      const input = $(id, f);
+      if (!input.checkValidity()) throw Error('Check the bedroom count and all-in cost. Use whole numbers.');
+      return input.value ? Number(input.value) : null;
+    };
+    const bhk = number('#life-bhk'), total = number('#life-total');
+    if (!unit) throw Error('Name the configuration or plot these reasons describe.');
+    if (!!total !== !!until) throw Error('Enter both cost and quote expiry or leave both blank.');
+    return { unit, bhk, total, until, tags };
+  }
+
   async function cList(box, editId) {
     const [pj, ch] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
@@ -676,6 +724,9 @@
           <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
           <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
         </div>
+        ${isNew || 'life_profile' in r
+          ? lifeFields(r.life_profile ?? (r.is_sample && L.find(l => l.sample && l.id === r.id && l.name === r.name)?.life))
+          : '<p class="fine dk">Life Profile storage is not available yet.</p>'}
         <fieldset class="eoiopt"><legend>Expressions of interest</legend>
           <label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
           <p class="fine dk" id="lf-eoi-hint"></p>
@@ -685,6 +736,9 @@
         <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
         <p class="done" role="status" hidden></p></form>`;
       const f = $('form', d), m = $('.done', f);
+      f.querySelectorAll('[data-tag]').forEach(input => input.addEventListener('change', () => {
+        $('[data-proof]', input.closest('[data-priority]')).hidden = !input.checked;
+      }));
       const eoiBox = $('#lf-eoi_open', f), eoiHint = $('#lf-eoi-hint', f), stageSel = $('#lf-sales_stage', f);
       const syncEoi = () => {
         const ok = EOI_STAGES.includes(stageSel.value);
@@ -703,6 +757,18 @@
       f.addEventListener('submit', async e => {
         e.preventDefault();
         const row = {};
+        if ($('#lf-life', f)) {
+          try {
+            const profile = readLife(f);
+            const sample = $('#lf-is_sample', f).checked;
+            if (profile && r.is_sample && !sample) throw Error('Clear all sample priorities before switching to a real listing.');
+            if (profile && !isNew && !('life_profile' in r)) throw Error('Life Profile storage is not available yet.');
+            // An empty object suppresses bundled sample defaults after an explicit clear.
+            if (profile || r.life_profile || (r.is_sample && 'life_profile' in r)) {
+              row.life_profile = profile || (sample ? {} : null);
+            }
+          } catch (error) { m.hidden = false; m.textContent = error.message; return; }
+        }
         LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
         if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
