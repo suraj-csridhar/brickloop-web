@@ -2,7 +2,7 @@
 -- Extends the anonymous Life Profile events (20261218182655_discovery_events.sql). Adds event names and one column,
 -- story, holding only the fixed name of one of the five stories. No calculator numbers, workplaces, preferences or
 -- contact details are ever stored. Existing events, rows and discovery_summary keep working unchanged.
--- Independent of the BL-004 migration (20261219040000_life_profile.sql); either can be applied first.
+-- Independent of the BL-004 migration (20261219044412_life_profile.sql); either can be applied first.
 
 alter table public.discovery_events drop constraint discovery_events_event_check;
 alter table public.discovery_events add constraint discovery_events_event_check check (event in (
