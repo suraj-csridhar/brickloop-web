@@ -37,7 +37,8 @@ test('AT-20 / AT-21 one homepage section, separate from the reserved testimonial
 test('Homepage keeps to seven visible sections between the navigation and the footer', () => {
   const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
   const secs = (main.match(/<section [^>]*>/g) || []).filter(t => !/\shidden[\s>]/.test(t));
-  assert.equal(secs.length, 7);
+  assert.equal(secs.length, 6);
+  assert.equal((main.match(/<section /g) || []).length, 7); // including the optional client stories
 });
 test('AT-02 / AT-04 one story at a time, and nothing rotates by itself', () => {
   assert.match(ui, /prev\.hidden = true; next\.hidden = false;/);
@@ -52,7 +53,7 @@ test('AT-06 120 vs 60 minutes, 5 days, 48 weeks is exactly 240 hours', () => {
   assert.equal(r.daily, 60); assert.equal(r.weekly, 300); assert.equal(r.hours, 240);
   const d = S.describe(v(120, 60));
   assert.equal(d.big, '240 hours'); assert.equal(d.small, 'back in your year.');
-  assert.equal(d.line, 'That’s an hour back on every working day.');
+  assert.equal(d.line, 'That’s an hour back on every commuting day.');
   assert.equal(d.weekly, '5 hours a week.');
   assert.deepEqual(S.defaults(), v(120, 60));
 });
@@ -158,4 +159,11 @@ test('AT-22 story analytics carry no personal or calculator data', () => {
     assert.ok(K.EVENTS.includes(e), e);
   // The page passes only a story name to track()
   for (const m of ui.matchAll(/track\('([a-z_]+)', \{([^}]*)\}/g)) assert.match(m[2].trim(), /^story: [^,]+$/, m[0]);
+});
+
+test('Minute inputs stay in sync and small changes never round to zero hours', () => {
+  assert.equal(S.FIELDS.current.step, 1);
+  assert.equal(S.FIELDS.potential.step, 1);
+  assert.equal(S.describe(v(61,60,1,1)).big, '1 minute');
+  assert.equal(S.describe(v(60,61,1,1)).big, '1 more minute');
 });

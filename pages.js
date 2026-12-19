@@ -345,20 +345,17 @@
 
   /* ================= About ================= */
   function about(v) {
-    v.innerHTML = hero('About Brickloop', 'We would rather you say <em>no</em> than say yes too soon.', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
+    v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
     <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
-    <section class="sec dark manifesto"><div class="wrap">
-      <p class="eyebrow rv">What we believe</p>
-      ${['A home is the biggest yes most people ever say.', 'It should be <em>earned</em>, not sold.', 'So we ask the hard questions first,', 'and we tell you when the answer is <em>no.</em>'].map((t, i) => `<p class="mline rv d${i % 4}">${t}</p>`).join('')}
-    </div></section>
-    <section class="sec"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Our promises</p><h2 class="h-xl rv d1">What you can <em>hold us to.</em></h2></div>
-      <div class="three two">${[['No pressure', 'You set the pace. We never use countdown timers, scarcity claims or pop-ups to hurry a decision.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
-      ${draft('Promises for Brickloop to approve before they are published.')}</div></section>
-    <section class="sec ivory"><div class="wrap"><div class="center"><p class="eyebrow dk rv">Who does the work</p><h2 class="h-xl rv d1">Three roles, <em>every time.</em></h2></div>
-      <div class="three">${[['Advisor', 'Prepares the assessment of a project phase and each buyer’s second opinion: reads the documents, visits the site and records how each finding is known.'], ['Specialist', 'A qualified lawyer or engineer, brought in when a check needs one. A legal finding records who reviewed it, when, and what the review covered.'], ['Approver', 'A second person at Brickloop who reads the evidence before an assessment is published or a second opinion is shared. Nothing goes out on one person’s word.']].map(([t, d], i) => `<div class="tc rv d${i + 1}"><span class="n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
-      <p class="center"><a class="lk" href="#/how-we-assess">How we assess: the twelve checks and their labels</a></p>
-      ${draft('Role descriptions for Brickloop to confirm.')}</div></section>
-    <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
+    <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
+      <article class="bl-note"><dl>
+        <div><dt>Selection</dt><dd>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</dd></div>
+        <div><dt>Advisor</dt><dd>Your advisor compares the homes against your priorities. Ask for their name, the project relationship and the source behind each claim.</dd></div>
+        <div><dt>Review</dt><dd>A second team member reviews findings before publication. Ask a qualified lawyer or engineer to review issues that need specialist advice.</dd></div>
+        <div><dt>Who pays us?</dt><dd>For a channel partnership, the developer may pay Brickloop if a purchase goes ahead. This gives us a financial interest in the sale. Ask which homes carry a commission, how much it is and whether you owe a separate advisory fee. Confirm any terms in writing before committing.</dd></div>
+        <div><dt>Your information</dt><dd>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</dd></div>
+      </dl></article><div class="bl-actions"><a class="lk" href="#/how-we-assess">How we assess</a><a class="lk" href="#/decision-note">Example Decision Note</a><button class="lk" data-lead="callback" data-title="Ask about fees and affiliations">Ask about fees</button></div></div></section>
+    <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
 
@@ -396,7 +393,7 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': v => window.BLAssess.yes(v), 'true-cost': cost, journal, about, contact, privacy };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },

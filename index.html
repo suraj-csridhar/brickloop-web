@@ -18,8 +18,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="ink.css?v=5">
 <link rel="stylesheet" href="discovery.css?v=20261219bl4">
-<link rel="stylesheet" href="stories.css?v=20261219bl5">
+<link rel="stylesheet" href="stories.css?v=20261219journey">
 
+<link rel="stylesheet" href="journey.css?v=20261219journey">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -31,10 +32,10 @@
     <button class="menu" aria-expanded="false" aria-controls="mainnav">Menu</button>
     <nav id="mainnav" aria-label="Main"><a class="mhome" href="#top">Home</a>
       <a href="#/homes">Homes</a>
-      <a href="#/zones">Zones</a>
+      <a href="#life-profile">Life Profile</a>
       <a href="#/how-we-assess">How we assess</a>
-      <a href="#/yes-test">The Yes Test</a>
-      <a href="#/journal">Journal</a>
+      <a href="#/yes-test">The YES Test</a>
+      <a href="#/decision-note">Decision Note</a>
       <a href="#/about">About</a>
     </nav>
     <a class="cta btn" href="#/contact">Contact us</a>
@@ -91,29 +92,32 @@
     </div>
   </section>
 
-  <!-- 05 The method -->
-  <section class="sec dark xm" id="intelligence">
+  <section class="sec bl-method" id="intelligence" aria-labelledby="method-h">
     <div class="wrap">
-      <div class="xm-head">
-        <img class="etch" src="drawings/review.webp" width="512" height="512" alt="" loading="lazy">
-        <p class="eyebrow rv">How we assess</p>
-        <h2 class="h-xl rv d1">Four questions before a visit.</h2>
+      <div class="bl-spread">
+        <div>
+          <p class="eyebrow dk">The Brickloop Difference</p>
+          <h2 class="h-xl" id="method-h">Not Every Property<br>Deserves Your <em>YES.</em></h2>
+          <p class="bl-intro">A bigger home can mean a longer drive. A lower quote can leave out parking. We check what could change your mind.</p>
+          <a class="lk" href="#/how-we-assess">See our twelve checks</a>
+        </div>
+        <div class="bl-checks">
+          <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
+          <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
+          <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
+          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#life-stories">Compare your commute</a></details>
+          <details><summary>Who pays Brickloop?</summary><p>A developer may pay us a commission if you buy through us. Ask who pays, what we receive and whether any separate fee applies to you before you proceed.</p><a class="lk" href="#/about">Our roles and registration</a></details>
+        </div>
       </div>
-      <ol class="xm-q" id="steps"><li class="rv"><span class="n">01</span><span class="k">Developer</span><h3>Who is building it?</h3><p>Their delivery record, past projects and how they handled delays.</p></li><li class="rv d1"><span class="n">02</span><span class="k">Approvals and documents</span><h3>Is the paperwork clean?</h3><p>Registration, plans for the exact tower or plot, and a lawyer’s review of title.</p></li><li class="rv d2"><span class="n">03</span><span class="k">Price and terms</span><h3>What will it really cost?</h3><p>Every mandatory charge, nearby prices, and what you get back if you withdraw.</p></li><li class="rv d3"><span class="n">04</span><span class="k">Location and liveability</span><h3>Will it hold up day to day?</h3><p>Access, water and drainage, and daily living conditions, checked at the address.</p></li></ol>
-      <div class="xm-foot rv"><p>No scores. Each home gets twelve checks, each finding says how we know it, and nothing is published until a second person approves it.</p><a class="lk" href="#/how-we-assess">See the full method</a></div>
+      <div class="bl-paths">
+        <a href="#/yes-test"><img src="drawings/checklist.webp" width="92" height="92" loading="lazy" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
+        <a href="#/decision-note"><img src="drawings/review.webp" width="92" height="92" loading="lazy" alt=""><span><small>Deciding between homes?</small>Read a Decision Note</span></a>
+        <a href="#/true-cost"><img src="drawings/cost.webp" width="92" height="92" loading="lazy" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
+      </div>
     </div>
   </section>
 
-  <!-- 06 Two tools -->
-  <section class="sec xt">
-    <div class="wrap xt-grid">
-      <div class="xt-intro"><p class="eyebrow dk rv">Before you say yes</p><h2 class="h-l rv d1">Buyer tools</h2><p class="lede rv d2">Work out what to settle before you sign, and what the home really costs.</p></div>
-      <a class="xtool rv" href="#/yes-test"><img class="etch" src="drawings/checklist.webp" width="512" height="512" alt="" loading="lazy"><span class="n">12 checks</span><h3>The Yes Test</h3><p>Our twelve checks, asked of you before you visit, negotiate or pay. You get the list of what to settle.</p><span class="lk">Take the test</span></a>
-      <a class="xtool rv d1" href="#/true-cost"><img class="etch" src="drawings/cost.webp" width="512" height="512" alt="" loading="lazy"><span class="n">Calculator</span><h3>The true cost</h3><p>See everything that comes after the quoted price, from GST to the parking spot.</p><span class="lk">Work it out</span></a>
-    </div>
-  </section>
-
-  <!-- Customer stories: hidden until approved testimonials exist -->
+  <!-- 06 Published client experiences only -->
   <section id="stories" hidden aria-hidden="true"></section>
 
   <!-- 07 Talk to an advisor: the homepage's one enquiry form -->
@@ -121,15 +125,16 @@
     <div class="wrap xc-grid">
       <div class="xc-side dark">
         <img class="etch" src="drawings/advisors.webp" width="512" height="512" alt="" loading="lazy">
-        <p class="eyebrow rv">Not sure where to start?</p>
-        <h2 class="h-l rv d1" id="xc-h">Tell us what you need. <em>We do the legwork.</em></h2>
+        <p class="eyebrow rv">Speak to an advisor</p>
+        <h2 class="h-l rv d1" id="xc-h">The best part of buying a home is <em>living in it.</em></h2>
         <ol class="xc-steps rv d2"><li><b>A call back</b><span>An advisor calls to understand what you need.</span></li><li><b>A shortlist</b><span>Homes that fit, with what we know about each and what we do not yet.</span></li><li><b>Visits together</b><span>We come along and ask the questions with you.</span></li></ol>
         
       </div>
       <div class="xc-form">
         <h3 class="xc-fh">Get a shortlist</h3>
-        <p class="xc-fp">Your budget and area are enough to start. No sign-up.</p>
+        <p class="xc-fp">Tell us what matters. If our selection falls short, we can look beyond it.</p>
         <div id="homeLead"></div>
+        <p class="bl-after">Already shortlisted a home? <button type="button" class="lk" data-lead="second_opinion">Get a second opinion</button></p>
       </div>
     </div>
   </section>
@@ -144,8 +149,8 @@
     <div class="top"><img src="horizontal_two_color.svg" alt="Brickloop Advisors"><span class="footer-tagline">Not Every Property Deserves Your YES.</span></div>
     <div class="cols">
       <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
-      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The Yes Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/journal">Journal</a></li><li><a href="#/about">About</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
+      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#life-profile">Life Profile</a></li><li><a href="#life-stories">Lifestyle stories</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/about">About and fees</a></li><li><a href="#/account">My account</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop · GSTIN 29KENPS1135D1Z6</span><span>K-RERA agent registration PRM/KA/RERA/1251/446/AG/250514/005771 · <a href="#/privacy">Privacy notice</a></span></div>
@@ -155,9 +160,9 @@
 <script src="config.js?v=20261217ink2"></script>
 <script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261219bl5"></script>
+<script src="boot.js?v=20261219journey"></script>
 <!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
-<script src="stories-core.js?v=20261219bl5" defer></script>
-<script src="stories.js?v=20261219bl5" defer></script>
+<script src="stories-core.js?v=20261219journey" defer></script>
+<script src="stories.js?v=20261219journey" defer></script>
 </body>
 </html>

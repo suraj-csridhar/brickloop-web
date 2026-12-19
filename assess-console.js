@@ -502,7 +502,7 @@
       return `<div class="atags">${AS.chipFd(c.finding)}<span class="chip ${c.basis === 'observed' ? 'obs' : c.basis === 'estimated' ? 'est' : c.basis === 'awaiting' ? 'pen' : 'own'}">${esc(BASIS[c.basis] || 'Awaiting')}</span></div>${c.output ? `<p>${esc(c.output)}</p>` : ''}${c.implication ? `<p><b>${esc(c.implication)}</b></p>` : ''}${c.next_action ? `<p class="mute">Next: ${esc(c.next_action)}</p>` : ''}`; };
     const grid = (k, f, cls = '') => `<div class="k ${cls}">${k}</div>${homes.map(h => `<div class="${cls}">${f(h)}</div>`).join('')}`;
     const inp = o.inputs || {}, told = INPUTS.filter(([k]) => inp[k]);
-    v.innerHTML = a.hero('Your second opinion', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Only you and your Brickloop advisor can see this page.`, 'tight') + `
+    v.innerHTML = a.hero('Your Decision Note', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Private buyer review.`, 'tight') + `
     <section class="sec"><div class="wrap so">
       ${o.summary ? `<p class="alede">${esc(o.summary)}</p>` : ''}
       ${o.decisive_tradeoffs ? `<div class="aed-note"><b>What decides it</b><p>${esc(o.decisive_tradeoffs)}</p></div>` : ''}
@@ -517,7 +517,7 @@
         ${grid('Verify next', h => `<p>${esc(h.next_verification || '')}</p>`)}
       </div>
       ${told.length ? `<details class="cpanel"><summary><b>What you told us</b></summary><dl class="kv">${told.map(([k, t]) => `<div><dt>${esc(t)}</dt><dd>${esc(inp[k])}</dd></div>`).join('')}</dl></details>` : ''}
-      <p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      <button class="lk" data-print-note>Print Decision Note</button><p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
     </div></section>`;
     return 'Your second opinion';
   }
@@ -530,7 +530,7 @@
     const br = await sb.from('briefs').select('id, ref, user_id').in('id', xs.map(x => x.brief_id));
     const mine = xs.filter(x => (br.data || []).some(b => b.id === x.brief_id && b.user_id === uid()));
     if (!el.isConnected) return;
-    el.innerHTML = mine.length ? `<h2 class="h-m">Your second opinions</h2><ul class="reqs">${mine.map(x => `<li class="req"><div class="rh"><b>Second opinion</b><span class="tag matched">Ready</span></div><p class="mute">Shared ${esc(AS.day(x.shared_at))}</p><a class="lk" href="#/opinion/${esc(x.id)}">Read it</a></li>`).join('')}</ul>` : '';
+    el.innerHTML = mine.length ? `<h2 class="h-m">Your Decision Notes</h2><ul class="reqs">${mine.map(x => `<li class="req"><div class="rh"><b>Decision Note</b><span class="tag matched">Ready</span></div><p class="mute">Shared ${esc(AS.day(x.shared_at))}</p><a class="lk" href="#/opinion/${esc(x.id)}">Read it</a></li>`).join('')}</ul>` : '';
   }
 
   P.add('opinion', buyerPage);
