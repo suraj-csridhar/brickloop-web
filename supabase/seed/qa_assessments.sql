@@ -1,5 +1,5 @@
 -- Three labelled QA cases for the 32-check Bangalore assessment. Run once, as the database owner (SQL editor),
--- after 20261217160000_bangalore_assessment.sql. All three projects stay in draft (never listed publicly), every
+-- after 20261219115602_bangalore_assessment.sql. All three projects stay in draft (never listed publicly), every
 -- assessment is marked is_qa, and the QA corridor and infrastructure are marked is_qa, so nothing here reaches the
 -- public site even when approved. Every name and figure is invented for testing and says so.
 -- Undo: delete from public.projects where id in ('qa-assess-uc', 'qa-assess-ready', 'qa-assess-plot');

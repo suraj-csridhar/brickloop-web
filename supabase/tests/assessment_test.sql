@@ -1,5 +1,5 @@
 -- Security and acceptance tests for the homebuyer assessment: 20261217134548_homebuyer_assessments.sql
--- and 20261217160000_bangalore_assessment.sql (32 checks, colours, the Brickloop Score and the Growth outlook).
+-- and 20261219115602_bangalore_assessment.sql (32 checks, colours, the Brickloop Score and the Growth outlook).
 -- Run on a scratch Postgres with the Supabase stub, the earlier migrations and this one applied.
 -- Every check raises on failure; the script ends with ALL PASSED.
 \set ON_ERROR_STOP 1

@@ -1,5 +1,5 @@
 -- Bangalore assessment: 32 checks in 7 areas, Green/Yellow/Red ratings, the Brickloop Score and the Growth outlook.
--- Extends 20261217134548_homebuyer_assessments. Rollback: supabase/rollback/20261217160000_bangalore_assessment_down.sql.
+-- Extends 20261217134548_homebuyer_assessments. Rollback: supabase/rollback/20261219115602_bangalore_assessment_down.sql.
 -- After applying, run supabase/seed/qa_assessments.sql to rebuild the hidden QA cases on the 32 checks.
 
 -- Only hidden QA cases may exist: their check numbers change meaning, so they are removed and rebuilt by the seed.
