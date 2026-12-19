@@ -6,11 +6,12 @@ A static prototype of the Brickloop Advisors website. It is for review only and 
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.
 
 ## Pages
-- Homepage: `index.html`, with the Life Profile at `#life-profile`
-- Property pages: `#home/<project-id>`
-- Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
-- Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
-- Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
+- Homepage: `index.html` (BL-016R): hero, The Brickloop Selection (up to six published real listings), the requirements form (`#requirements`), and client testimonials when published ones exist
+- Property pages: `#home/<project-id>`; all properties with filters: `#/homes`
+- About, Contact, Privacy: `#/about`, `#/contact`, `#/privacy`. Navigation shows only Properties, About and Contact
+- Team: sign in at `#/account` (linked quietly from the footer), console at `#/console`, `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
+- Reachable but not in the navigation: `#/how-we-assess` (linked from property assessments and second opinions), `#/zones`, `#/journal`, `#/work-with-us`
+- Retired public pages (BL-016R): `#/yes-test`, `#/decision-note`, `#/true-cost` show a "no longer available" page with links to Properties and Contact; `#/compare` opens Properties; old homepage anchors `#life-profile`, `#life-stories`, `#intelligence` and `#advisor` land on the requirements form
 
 ## Files
 - `index.html` page structure; `site.css`, `pages.css` styles
@@ -29,7 +30,7 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - `fonts/` Newsreader and Geist (SIL Open Font License)
 
 ## Catalog and enquiry testing
-- The catalog reads published projects from the configured Supabase project. Once any real (non-sample) project is published, only real projects show. Until then the published samples show, each labelled Sample. Setting `previewOnly: true` in `config.js` shows the bundled samples without asking the database.
+- The catalog reads published projects from the configured Supabase project and shows only real (non-sample) ones (BL-016R). With none published, the homepage says "Our selection is being updated." and points to the requirements form. `showSamples: true` in `config.js` brings back the published samples, each labelled Sample, for testing only. `previewOnly: true` shows the bundled samples without asking the database.
 - The GitHub Pages enquiry forms write to the configured Supabase project and can reach the Brickloop team. Use the private QA preview for layout and form-opening checks, or a staging Supabase project for submission tests.
 - If the database does not answer within 8 seconds, the site tries once more, then says homes are temporarily unavailable, with a Retry button.
 
@@ -40,7 +41,8 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - The migration is applied to the Brickloop Supabase project (18 Dec 2026). If the table is ever missing, the site works as usual and the events fail silently.
 
 ## Tests
-- `node --test tests/discovery.test.mjs`
+- `node --test tests/*.test.mjs`
+- `node tests/homepage.cjs` (BL-016R homepage, navigation, retired routes and lead capture; needs `jsdom`)
 - Database tests run against a scratch Postgres with `supabase/tests/discovery_stub.sql` first, then the migration, then `supabase/tests/discovery_events_test.sql`, which ends with ALL PASSED.
 
 ## Before launch
@@ -86,3 +88,12 @@ Super Admin, Content Manager and Sales are the existing `admin`, `listings_edito
 Details, permissions, remaining risks and the production checklist: `docs/BL-017-admin-auth.md`. Migration `supabase/migrations/20261219112844_admin_rbac.sql` (applied to the Brickloop Supabase project on 19 Dec 2026), rollback in `supabase/rollback/`.
 
 **Tests:** `node tests/rbac-db.cjs` (isolated database, every role and escalation attempts) and `node tests/rbac-console.cjs`. Both need `@electric-sql/pglite` and `jsdom`.
+
+## BL-016R · Simplified public site
+
+The public site is cut down to four homepage sections (hero, The Brickloop Selection, requirements, testimonials), a three-item navigation and a shorter footer. No database schema or data changed.
+
+- **Off the public site, kept in the repository:** `discovery.js` and `discovery.css` (homepage Life Profile), `stories.js`, `stories-core.js` and `stories.css` (Different lives and the commute calculator), the YES Test and Decision Note screens in `assess.js`, and the true cost page in `pages.js`. They are no longer loaded or routed; their tests still run.
+- **Still loaded:** `discovery-core.js`, now with the admin scripts, because Team console → Listings → Edit → Life Profile uses it; `assess.js` for property-page assessments, How we assess and the console.
+- **Photographs:** a real listing without an approved photograph shows a plain "Photography not yet available" panel, never a drawing.
+- **Testimonials:** `clients.js` shows up to three published `client_stories` under "What Our Clients Say." and hides the section when there are none.

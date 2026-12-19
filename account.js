@@ -161,13 +161,13 @@
   const GROUPS = {
     buyers: { t: 'Home buyers', who: 'Buying a home to live in: just starting, ready to decide, or planning the interiors.', n: [1, 2, 17],
       kinds: ['requirements', 'second_opinion', 'interior_advisory'], also: ['general_enquiry'], homes: true,
-      h: ['Find the home that <em>earns your yes.</em>', 'Save homes, compare them side by side, and ask for a second opinion before you commit.'],
-      links: [['#/homes', 'Browse homes'], ['#/yes-test', 'The Yes Test'], ['#/true-cost', 'The true cost'], ['#/journal', 'Journal']] },
+      h: ['Find the home that <em>earns your yes.</em>', 'Save homes and ask for a second opinion before you commit.'],
+      links: [['#/homes', 'Browse properties'], ['#/contact', 'Speak to an advisor']] },
     investors: { t: 'Investors', who: 'Buying for rent or growth, or several homes at once.', n: [3, 4, 11],
       kinds: ['hni_bulk', 'requirements'], homes: true,
       h: ['Invest with <em>the full picture.</em>', 'Tell us the capital and the mix. We come back with homes and the facts behind them.'],
       note: 'Rental yield and price-growth tools come once we have real rent and price data. We will not show invented numbers.',
-      links: [['#/homes', 'Browse homes'], ['#/zones', 'Zones'], ['#/true-cost', 'The true cost']] },
+      links: [['#/homes', 'Browse properties'], ['#/contact', 'Speak to an advisor']] },
     land: { t: 'Land and development', who: 'Landowners, developers and land investors.', n: [5, 6, 7],
       kinds: ['landowner', 'developer_mandate'],
       h: ['Land, handled <em>in confidence.</em>', 'Whether you own land or want to build on it, one brief starts the conversation.'],
@@ -1234,11 +1234,10 @@
     }
   });
 
-  // Add Sign in to the main menu, and Work with us to the footer
-  const nav = $('#mainnav');
-  if (nav && !$('#acctLink')) nav.insertAdjacentHTML('beforeend', '<a id="acctLink" class="acct" href="#/account">Sign in</a>');
-  const fcol = $$('footer .cols ul')[2];
-  if (fcol) fcol.insertAdjacentHTML('beforeend', '<li><a href="#/work-with-us">Work with us</a></li>');
+  // Sign in sits quietly in the footer's legal line, not in the main menu (BL-016R): the team still reaches
+  // #/account and #/console directly. Work with us keeps its page at #/work-with-us without a footer link.
+  const legal = $('footer .legal span:last-child');
+  if (legal && !$('#acctLink')) legal.insertAdjacentHTML('beforeend', ' · <a id="acctLink" class="acct" href="#/account">Sign in</a>');
 
   // A property page drawn before this file loaded gets its Save button and interest form now.
   const pm = /^#home\/([a-z0-9-]+)$/.exec(location.hash), pv = $('#prop-view'), pl = pm && byId(pm[1]);

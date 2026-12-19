@@ -363,3 +363,45 @@ footer .legal,footer a { color: var(--mute); }
   .xb .sel-intro { flex-basis: 100%; }
   .xb .xhead { gap: 20px; }
 }
+
+/* ================= BL-016R: simplified homepage ================= */
+/* Hero: typography only, one column, no illustration */
+.edition.plain { grid-template-columns: minmax(0,1fr); padding-block: clamp(72px,9vw,148px) clamp(64px,7vw,116px); }
+.edition.plain .opening { max-width: 980px; }
+.edition.plain .opening h1 { font-size: min(clamp(52px,7vw,104px), 11.5cqi); line-height: 1.02; }
+.edition.plain .intro { max-width: 40ch; color: var(--black); }
+.edition.plain .actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.actions .hx-sec {
+  display: inline-flex; align-items: center; min-height: 48px;
+  font: 500 15px/1.2 var(--sans); color: var(--black);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: var(--line);
+}
+.actions .hx-sec:hover { color: var(--spot); text-decoration-color: currentColor; }
+
+/* The Brickloop Selection: up to six cards, three across on a laptop */
+.sel-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(16px,2vw,24px); }
+.sel-grid .card { grid-column: auto; }
+.xb.sel .sel-h { max-width: 20ch; }
+@media (max-width:900px) { .sel-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) { .sel-grid { grid-template-columns: minmax(0,1fr); } }
+
+/* No approved photograph yet: a plain panel that says so, never an illustration */
+.plate.nophoto { display: flex; align-items: center; justify-content: center; background: var(--ivory); border-bottom: 1px solid var(--line); }
+.plate.nophoto span { font: 500 11px/1.5 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); padding: 0 16px; text-align: center; }
+.xg .plate.nophoto { min-height: clamp(220px,32vw,420px); }
+
+/* Requirements: the copy beside the one homepage form */
+#requirements { scroll-margin-top: var(--hh,64px); }
+.req .xc-side .h-l { max-width: 14ch; }
+.req .req-copy { margin: 18px 0 0; max-width: 44ch; font: 400 clamp(16px,1.2vw,18px)/1.65 var(--sans); color: var(--mute); }
+.req .xc-form .form { margin-top: 0; }
+
+/* Testimonials and footer */
+#stories h2 { margin: 0; }
+footer .cols { grid-template-columns: repeat(3,minmax(0,1fr)); }
+footer .cols p { margin: 0; max-width: 36ch; color: var(--mute); }
+@media (max-width:760px) { footer .cols { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:900px) {
+  .edition.plain { padding-block: 48px 56px; }
+  .edition.plain .opening h1 { font-size: min(clamp(38px,10.5vw,60px), 10.5cqi); }
+}

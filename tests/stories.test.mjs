@@ -1,4 +1,5 @@
-// Acceptance tests for Different lives. Different homes. (BL-005 + BL-006). Run: node --test tests/*.test.mjs
+// Logic tests for the retired Different lives. Different homes. module (BL-005 + BL-006, off the public site since BL-016R).
+// Run: node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -25,20 +26,11 @@ test('Each story keeps its supporting copy under 30 words and has its own drawin
   assert.equal(new Set(S.STORIES.map(s => s.art)).size, 5);
   for (const s of S.STORIES) assert.ok(read(s.art).startsWith('<svg'), s.art);
 });
-test('AT-20 / AT-21 one homepage section, separate from the reserved testimonials slot', () => {
-  assert.equal((html.match(/id="life-stories"/g) || []).length, 1);
-  assert.match(html, /<section id="stories" hidden aria-hidden="true"><\/section>/);
-  assert.ok(html.indexOf('id="life-profile"') < html.indexOf('id="life-stories"') && html.indexOf('id="life-stories"') < html.indexOf('id="intelligence"'));
+// BL-016R retired the public section. stories-core.js, stories.js and discovery.js stay in the repository
+// as legacy modules, so their logic tests below still run. The homepage itself is covered by tests/homepage.cjs.
+test('BL-016R the homepage no longer carries or loads the lifestyle stories', () => {
+  assert.ok(!/id="life-stories"|id="life-profile"|stories\.js|stories\.css|discovery\.css/.test(html));
   assert.ok(!/testimonial|customer/i.test(S.STORIES.map(s => s.copy.join(' ')).join(' ')));
-  assert.match(html, /Different lives\.<\/span> <span class="ln">Different homes/);
-  assert.match(html, /The right home depends on what you want an ordinary day to look like\./);
-  assert.match(html, /Life after the move/);
-});
-test('Homepage keeps to seven visible sections between the navigation and the footer', () => {
-  const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
-  const secs = (main.match(/<section [^>]*>/g) || []).filter(t => !/\shidden[\s>]/.test(t));
-  assert.equal(secs.length, 6);
-  assert.equal((main.match(/<section /g) || []).length, 7); // including the optional client stories
 });
 test('AT-02 / AT-04 one story at a time, and nothing rotates by itself', () => {
   assert.match(ui, /prev\.hidden = true; next\.hidden = false;/);
