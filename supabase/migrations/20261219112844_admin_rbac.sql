@@ -7,7 +7,7 @@
 --   2. Enquiry access through assignment now needs the Sales role, so removing Sales (or deactivating) ends it.
 --   3. Team invitations expire after 14 days, and inviting again starts a fresh 14 days.
 --   4. The last active Super Admin cannot be removed or deactivated.
--- Rollback: supabase/rollback/20261219110000_admin_rbac.sql. Tests: tests/rbac-db.cjs.
+-- Rollback: supabase/rollback/20261219112844_admin_rbac.sql. Tests: tests/rbac-db.cjs.
 
 -- ===== 1. Deactivated accounts =====
 create table public.user_deactivations (

@@ -5,8 +5,8 @@ const { PGlite } = require('@electric-sql/pglite');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const read = f => fs.readFileSync(f, 'utf8');
-const MIGRATION = 'supabase/migrations/20261219110000_admin_rbac.sql';
-const ROLLBACK = 'supabase/rollback/20261219110000_admin_rbac.sql';
+const MIGRATION = 'supabase/migrations/20261219112844_admin_rbac.sql';
+const ROLLBACK = 'supabase/rollback/20261219112844_admin_rbac.sql';
 
 const ID = {
   sa: '00000000-0000-0000-0000-0000000000a1', sa2: '00000000-0000-0000-0000-0000000000a2',
