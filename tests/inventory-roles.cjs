@@ -26,7 +26,7 @@ const fs = require('node:fs');
         ((private.has_role('listings_editor') and listing_state in ('draft','in_review')) or private.has_role('approver'))
         with check(private.has_role('listings_editor') or private.has_role('approver'));
     `);
-    await db.exec(fs.readFileSync('supabase/migrations/20261219053000_inventory_lifecycle.sql','utf8'));
+    await db.exec(fs.readFileSync('supabase/migrations/20261219065355_inventory_lifecycle.sql','utf8'));
     const staff = role => db.exec("set fixture.staff='"+role+"'");
     const step = (state,reason=null) => db.query("select set_listing_state('qa',$1,$2)",[state,reason]);
     await db.exec('set role authenticated');

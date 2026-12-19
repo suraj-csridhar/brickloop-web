@@ -29,6 +29,6 @@ NODE_PATH="$deps/node_modules" node tests/inventory-roles.cjs
 
 The console test uses simulated sessions. The isolated PostgreSQL test checks role separation. Use supabase/tests/inventory.sql in a test transaction with an existing admin to exercise the actual project policies, triggers and public visibility. Run the entire file including rollback. It requires no new logins.
 
-Release migration 20261219053000_inventory_lifecycle.sql together with account.js and the updated loader version in index.html. Refresh existing console tabs. To revert, pair the prior web release with the corresponding SQL in supabase/rollback. No inventory records are dropped.
+Brickloop Supabase has applied 20261219065355_inventory_lifecycle.sql. Deploy account.js and the updated loader version in index.html together. Refresh existing console tabs. To revert, pair the prior web release with the corresponding SQL in supabase/rollback. No inventory records are dropped.
 
 Under Team console → Listings, save a draft and check its sources, date, media, Life Profile, price and contact settings. Send for review. An approver or admin can return it to draft or approve and publish it. A delisting requires a reason and closes enquiries and EOIs. Restore to draft, explicitly review contact settings, then resubmit for approval. Check the buyer page in a fresh tab. The preview shows published samples whenever no real homes are published.
