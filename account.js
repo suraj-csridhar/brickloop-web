@@ -681,7 +681,7 @@
     return { unit, bhk, total, until, tags };
   }
 
-  async function cList(box, editId) {
+  async function cList(box, editId, notice = '') {
     const [pj, ch] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
       sb.from('project_changes').select('*').eq('state', 'submitted').order('submitted_at'),
@@ -690,22 +690,29 @@
     const rows = pj.data, canPub = has('approver');
     const act = r => {
       const b = [];
-      if (canPub || ['draft', 'in_review'].includes(r.listing_state)) b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
-      else b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
-      if (has('listings_editor')) b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
+      if ((canPub && r.listing_state !== 'delisted') || r.listing_state === 'draft') b.push(`<button class="lk" data-edit="${r.id}">Edit</button>`);
+      else if (r.listing_state === 'published') b.push(`<button class="lk" data-prop="${r.id}">Propose a change</button>`);
+      if (has('listings_editor') && r.listing_state !== 'delisted') b.push(`<button class="lk" data-media="${r.id}">Photos and brochure</button>`);
       if (has('advisor') || has('listings_editor') || has('approver')) b.push(`<a class="lk" href="#/console/assess/${esc(r.id)}">Assessment</a>`);
       if (r.listing_state === 'draft') b.push(`<button class="lk" data-st="in_review" data-id="${r.id}">Send for review</button>`);
-      if (canPub && ['draft', 'in_review', 'delisted'].includes(r.listing_state)) b.push(`<button class="lk" data-st="published" data-id="${r.id}">${r.listing_state === 'delisted' ? 'List again' : 'Publish'}</button>`);
+      if (r.listing_state === 'in_review') {
+        if (canPub) b.push(`<button class="lk" data-st="published" data-id="${r.id}">Approve and publish</button>`);
+        b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Return to draft</button>`);
+      }
+      if (canPub && r.listing_state === 'delisted') b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Restore as draft</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       return b.join(' ');
     };
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add projects as drafts, then upload photos and a brochure before publishing.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
+    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media and send it for review. Only an approver or admin can publish or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, STATUS[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(STATUS[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
+    const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
+    if (notice) report(notice);
+    if (ch.error && canPub) report('Change requests could not be loaded. Refresh to retry.');
     wireFilter(box, 'fl', 'listings');
     const editor = r => {
       const d = $('#cdetail'), isNew = !r;
@@ -775,15 +782,21 @@
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
+        if (row.name.length < 2 || row.name.length > 120) { m.textContent = 'Use 2 to 120 characters for the project name.'; return; }
+        const save = $('button[type=submit]', f);
+        if (save.disabled) return;
+        save.disabled = true;
         let res;
         if (isNew) {
           row.id = row.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'listing';
-          if (rows.some(x => x.id === row.id)) row.id += '-' + Math.random().toString(36).slice(2, 6);
+          if (row.id.length < 2 || rows.some(x => x.id === row.id)) row.id += '-' + Math.random().toString(36).slice(2, 6);
           row.listing_state = 'draft';
           res = await sb.from('projects').insert(row);
-        } else res = await sb.from('projects').update(row).eq('id', r.id);
-        if (res.error) { m.textContent = nice(res.error); return; }
-        cList(box);
+        } else res = await sb.from('projects').update(row).eq('id', r.id).eq('updated_at', r.updated_at).select('id').maybeSingle();
+        save.disabled = false;
+        if (res.error) { m.textContent = res.error.code === '23505' ? 'Listing ID already exists. Refresh and try again.' : nice(res.error); return; }
+        if (!isNew && !res.data) { m.textContent = 'Listing changed or unavailable. Copy your edits and refresh.'; return; }
+        cList(box, null, isNew ? 'Draft saved.' : 'Changes saved.');
       });
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -808,16 +821,28 @@
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => cMedia($('#cdetail'), rows.find(r => r.id === b.dataset.media))));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
     $$('[data-st]', box).forEach(b => b.addEventListener('click', async () => {
+      const r = rows.find(x => x.id === b.dataset.id);
+      if (!r || b.disabled) return;
       let reason = null;
+      if (b.dataset.st === 'published' && !confirm('Publish ' + r.name + ' (' + (r.is_sample ? 'sample' : 'real listing') + ')? Enquiries ' + (r.accepts_enquiries ? 'on' : 'off') + '. EOIs ' + (r.eoi_open ? 'on' : 'off') + '.')) return;
       if (b.dataset.st === 'delisted') {
         reason = prompt('Why is this listing coming down? The reason is kept with the listing.');
         if (reason === null) return;
-        if (!reason.trim()) { msg.hidden = false; msg.textContent = 'A reason is needed to delist.'; return; }
+        if (!reason.trim()) return report('A reason is needed to delist.');
       }
-      if (await rpc('set_listing_state', { project: b.dataset.id, new_state: b.dataset.st, reason }, msg)) cList(box);
+      b.disabled = true;
+      const ok = await rpc('transition_listing', { project: r.id, new_state: b.dataset.st, expected_at: r.updated_at, reason }, msg);
+      b.disabled = false;
+      if (!ok) return report(msg.textContent);
+      const notes = { draft: r.listing_state === 'delisted' ? 'Restored as draft. Review enquiry and EOI settings before resubmitting.' : 'Returned to draft.', in_review: 'Sent for review.', published: 'Published.', delisted: 'Delisted. Enquiries and EOIs are off.' };
+      cList(box, null, r.name + ' · ' + notes[b.dataset.st]);
     }));
     $$('[data-rv]', box).forEach(b => b.addEventListener('click', async () => { if (await rpc('review_project_change', { change: b.dataset.id, approve: b.dataset.rv === '1' }, msg)) cList(box); }));
-    if (editId) editor(rows.find(r => r.id === editId));
+    if (editId) {
+      const item = rows.find(r => r.id === editId);
+      if (item && item.listing_state !== 'delisted' && (canPub || item.listing_state === 'draft')) editor(item);
+      else report('Listing unavailable for editing.');
+    }
   }
 
   /* ---------- Photos and one brochure for a listing ----------
