@@ -85,4 +85,6 @@ Super Admin, Content Manager and Sales are the existing `admin`, `listings_edito
 
 Details, permissions, remaining risks and the production checklist: `docs/BL-017-admin-auth.md`. Migration `supabase/migrations/20261219112844_admin_rbac.sql` (applied to the Brickloop Supabase project on 19 Dec 2026), rollback in `supabase/rollback/`.
 
-**Tests:** `node tests/rbac-db.cjs` (isolated database, every role and escalation attempts) and `node tests/rbac-console.cjs`. Both need `@electric-sql/pglite` and `jsdom`.
+**Sign-in:** email and password, or an emailed sign-in link. "Set or reset password by email" sends a reset link that returns to `#/account/password`; signed-in people can also use **Your account → Set or change password** (at least 12 characters). Sign-in never creates an account from the console; Sign out ends the session on that device. Every email link returns to the page's own address, which must be the Supabase Site URL or on its allowed redirect list (see `docs/BL-017-admin-auth.md`).
+
+**Tests:** `node tests/rbac-db.cjs` (isolated database, every role and escalation attempts), `node tests/rbac-console.cjs` and `node tests/auth.cjs` (the shipped Supabase library against simulated responses: password, wrong password, deactivated account, reset, link, recovery, console return, sign-out, expired link). They need `@electric-sql/pglite` and `jsdom`.
