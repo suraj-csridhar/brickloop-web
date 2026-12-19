@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const read = f => fs.readFileSync(f, 'utf8');
 const MIGRATION = 'supabase/migrations/20261219112844_admin_rbac.sql';
 const ROLLBACK = 'supabase/rollback/20261219112844_admin_rbac.sql';
-const MERGE = 'supabase/migrations/20261219170000_role_merge.sql';
-const MERGE_BACK = 'supabase/rollback/20261219170000_role_merge.sql';
+const MERGE = 'supabase/migrations/20261219172319_role_merge.sql';
+const MERGE_BACK = 'supabase/rollback/20261219172319_role_merge.sql';
 
 const ID = {
   sa: '00000000-0000-0000-0000-0000000000a1', sa2: '00000000-0000-0000-0000-0000000000a2',

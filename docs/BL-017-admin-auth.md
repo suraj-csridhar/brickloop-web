@@ -16,7 +16,7 @@ Branch `feature/bl-017-admin-rbac`. Audit done on 19 Dec 2026 against the live B
 
 ## 2. The three roles
 
-No new role types or tables for roles: the console names the existing roles. Role merge (Suraj, 19 Dec 2026, migration `20261219170000_role_merge.sql`): "Let Approver be merged to Super Admin, all approvals will go through Super Admin" and "Sales and Content Management will be done by the same team, so let them have the same accesses for now".
+No new role types or tables for roles: the console names the existing roles. Role merge (Suraj, 19 Dec 2026, migration `20261219172319_role_merge.sql`): "Let Approver be merged to Super Admin, all approvals will go through Super Admin" and "Sales and Content Management will be done by the same team, so let them have the same accesses for now".
 
 | Console name | Database role | Can do |
 |---|---|---|
@@ -29,7 +29,7 @@ The Approver role can no longer be given and grants nothing (nobody held it). Ea
 
 **Approving your own work:** assessments, market figures and client experiences must be approved by someone other than the person who submitted or last edited them. With one Super Admin, the Sales and Content team submits and the Super Admin approves. Anything the Super Admin prepares personally needs a second Super Admin account to approve it.
 
-To give Sales and Content Manager separate access again later, run `supabase/rollback/20261219170000_role_merge.sql`.
+To give Sales and Content Manager separate access again later, run `supabase/rollback/20261219172319_role_merge.sql`.
 
 ## 3. What BL-017 changes
 

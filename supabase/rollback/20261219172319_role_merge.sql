@@ -1,4 +1,4 @@
--- Undo the role merge (supabase/migrations/20261219170000_role_merge.sql): restores the BL-017 versions of the
+-- Undo the role merge (supabase/migrations/20261219172319_role_merge.sql): restores the BL-017 versions of the
 -- five role functions from 20261219112844_admin_rbac.sql. No data changes either way.
 
 create or replace function private.has_role(r public.app_role) returns boolean

@@ -6,7 +6,7 @@
 -- 2. Sales (advisor) and Content Manager (listings_editor) have the same access: each counts as the other in every
 --    role check. Enquiries stay assigned-only: a team member sees the enquiries a Super Admin assigns to them.
 -- Every rule reads roles through private.has_role and private.is_staff, so only these functions change.
--- Rollback: supabase/rollback/20261219170000_role_merge.sql. Tests: tests/rbac-db.cjs.
+-- Rollback: supabase/rollback/20261219172319_role_merge.sql. Tests: tests/rbac-db.cjs.
 
 create or replace function private.has_role(r public.app_role) returns boolean
   language sql stable security definer set search_path = ''
