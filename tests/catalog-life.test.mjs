@@ -32,9 +32,10 @@ test('Published real projects replace samples and never inherit fictional adviso
 });
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
   const { calls, listings } = await boot([sample], true);
-  assert.equal(calls.length,2);
+  // Newest query (featured order and Life Profile), then Life Profile alone, then plain browsing (BL-019).
+  assert.equal(calls.length,3);
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
-  assert.ok(!calls[1].includes('life_profile'));
+  assert.ok(!calls[2].includes('life_profile') && !calls[2].includes('featured'));
   assert.ok(listings[0].life.tags.time);
   const cleared = await boot([{...sample,life_profile:{}}]);
   assert.equal(cleared.listings[0].life.tags,undefined);
