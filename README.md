@@ -108,3 +108,9 @@ Added or fixed:
 Also fixed while testing: a shared `#home/<id>` link opened on a phone showed "Get a call back" (with no home attached) in the contact bar instead of "Book a visit"; the bar now redraws once the page is in place. The assessment panel's notes were pale grey on ivory and hard to read; they now use the page's normal muted text colour. Cards under "More homes to consider" no longer say "Status to be confirmed".
 
 **Tests:** `node --test tests/*.test.mjs` (includes the BL-020 catalogue fields and the fallback for an older database), `node tests/property-detail.cjs` (jsdom: page, gallery, missing data, enquiry and tools, console fields), `node tests/property-detail-db.cjs` (PGlite: migration, the SQL test, roles, visitor access, rollback) and `tests/browser/bl020.mjs` (Playwright with fixtures, 86 checks at 360, 390, 430, 768, 1024 and 1440 px: no sideways scroll, gallery, viewer, map, facts, Book a visit sending a site visit enquiry for the home, WhatsApp placement, missing data, unpublished homes, True Cost). Usage is at the top of each file.
+
+## BL-021 · Testimonial administration
+
+Team console → Testimonials, built on `client_stories` and the `listing-images` bucket; only the missing parts were added: photo, service, property, date, preview, unpublish, archive and restore, featuring and order, a staff-only consent note, an audit trail, and Content Manager plus Super Admin only (Sales out). Details, who can do what and the release order: `docs/BL-021-testimonials.md`. Database: `supabase/migrations/20261220080000_testimonials.sql` (not yet applied), rollback in `supabase/rollback/`.
+
+**Tests:** `node tests/testimonials-db.cjs` (PGlite) and `node tests/testimonials-console.cjs` (jsdom).

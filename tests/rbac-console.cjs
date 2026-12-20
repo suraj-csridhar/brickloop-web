@@ -102,8 +102,12 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   // Sales: the same access as Content Manager for now
   access = { active: true, roles: ['advisor', 'member'] };
   await go('#/console/audit');
-  assert.equal(tabs().join('|'), cmTabs.join('|'));
-  console.log('  ok Sales gets exactly the same tabs as Content Manager');
+  // except Testimonials, which BL-021 keeps to Content Manager and Super Admin (like media in BL-018)
+  assert.ok(cmTabs.includes('Testimonials'));
+  assert.equal(tabs().join('|'), cmTabs.filter(t => t !== 'Testimonials').join('|'));
+  await go('#/console/clients');
+  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Today', 'a Testimonials address falls back to Today for Sales');
+  console.log('  ok Sales gets the same tabs as Content Manager except Testimonials');
 
   // A leftover approver role is part of Super Admin now and opens nothing
   access = { active: true, roles: ['approver', 'member'] };
