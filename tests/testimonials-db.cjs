@@ -11,7 +11,7 @@ const ID = {
   gone: '00000000-0000-4000-8000-000000000005', admin2: '00000000-0000-4000-8000-000000000006',
 };
 const read = f => fs.readFileSync(f, 'utf8');
-const MIG = 'supabase/migrations/20261220080000_testimonials.sql';
+const MIG = 'supabase/migrations/20261220092707_testimonials.sql';
 const PHOTO = 'testimonials/11111111-2222-4333-8444-555555555555.webp';
 
 async function setup() {
@@ -212,7 +212,7 @@ async function setup() {
 
     await ok('rollback undoes it and the migration applies again', async () => {
       await db.exec('reset role');
-      await db.exec(read('supabase/rollback/20261220080000_testimonials.sql'));
+      await db.exec(read('supabase/rollback/20261220092707_testimonials.sql'));
       const cols = (await q("select column_name from information_schema.columns where table_name='client_stories'")).map(r => r.column_name);
       assert.ok(!cols.includes('featured') && !cols.includes('photo_path'));
       assert.equal((await q("select count(*)::int n from public.client_stories where state='withdrawn'"))[0].n >= 2, true);

@@ -111,7 +111,7 @@ Also fixed while testing: a shared `#home/<id>` link opened on a phone showed "G
 
 ## BL-021 · Testimonial administration
 
-Team console → Testimonials, built on `client_stories` and the `listing-images` bucket; only the missing parts were added: photo, service, property, date, preview, unpublish, archive and restore, featuring and order, a staff-only consent note, an audit trail, and Content Manager plus Super Admin only (Sales out). Details, who can do what and the release order: `docs/BL-021-testimonials.md`. Database: `supabase/migrations/20261220080000_testimonials.sql` (not yet applied), rollback in `supabase/rollback/`.
+Team console → Testimonials, built on `client_stories` and the `listing-images` bucket; only the missing parts were added: photo, service, property, date, preview, unpublish, archive and restore, featuring and order, a staff-only consent note, an audit trail, and Content Manager plus Super Admin only (Sales out). Details, who can do what and the release order: `docs/BL-021-testimonials.md`. Database: `supabase/migrations/20261220092707_testimonials.sql` (applied to the Brickloop Supabase project on 20 Dec 2026), rollback in `supabase/rollback/`.
 
 **Tests:** `node tests/testimonials-db.cjs` (PGlite) and `node tests/testimonials-console.cjs` (jsdom).
 
