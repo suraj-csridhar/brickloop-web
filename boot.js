@@ -9,8 +9,9 @@
   // Phone test of the homepage: ?browse=shortcuts puts four shortcuts in place of the card carousel
   if (/[?&]browse=shortcuts(&|$)/.test(location.search)) document.documentElement.classList.add('bshort');
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
-  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
+  const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,price_from_inr,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
+  const list = x => Array.isArray(x) ? x.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim()) : [];
   const fromDb = (r, old) => {
     const type = TYPES.includes(r.home_type) ? r.home_type : 'apartment';
     const st = r.construction_status || '';
@@ -26,14 +27,19 @@
       size: old ? old.size : 'm',
       sample: r.is_sample, stage: r.sales_stage, eoi: r.eoi_open && ['pre_launch', 'new_launch'].includes(r.sales_stage), eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
       rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [], featured: r.featured === true,
+      priceFrom: r.price_from_inr || null, priceKnown: !!r.price_label, statusKnown: !!st,
+      // Property page detail (BL-020). Missing on an older database, so the page shows none of it.
+      amenities: list(r.amenities), specs: list(r.specifications),
+      pin: r.map_lat != null && r.map_lng != null ? [Number(r.map_lat), Number(r.map_lng)] : null,
     };
   };
 
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
     const base = `${C.url}/rest/v1/projects?listing_state=eq.published&apikey=${encodeURIComponent(C.key)}`;
-    // Newest database first. An older one without the featured columns or Life Profile still lists homes, oldest first.
+    // Newest database first. An older one without the property detail (BL-020), featured columns or Life Profile still lists homes.
     const urls = [
+      `${base}&select=amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=life_profile,${cols}&order=created_at.asc`,
       `${base}&select=${cols}&order=created_at.asc`,

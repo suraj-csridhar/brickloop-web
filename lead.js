@@ -265,5 +265,5 @@
   addEventListener('hashchange', bar);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
 
-  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText };
+  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar };
 })();
