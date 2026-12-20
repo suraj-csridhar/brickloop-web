@@ -192,9 +192,10 @@ async function bootTests() {
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[true,true,false]');
       ok('the public site asks for published homes only, featured first in position order, and marks them');
     } else {
-      assert.equal(asked.length, 2);
-      assert.doesNotMatch(asked[1], /featured/);
-      assert.match(asked[1], /order=created_at\.asc/);
+      // Newest query (with BL-020 detail), then featured without detail, then no featured columns at all
+      assert.equal(asked.length, 3);
+      assert.doesNotMatch(asked[2], /featured/);
+      assert.match(asked[2], /order=created_at\.asc/);
       assert.equal(w.BL.source, 'live');
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[false,false,false]');
       ok('before the database change, the site falls back to its earlier order and still lists homes');

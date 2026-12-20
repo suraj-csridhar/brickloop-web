@@ -213,8 +213,8 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   $('#lf-amenities').value = 'Clubhouse\n\n  Swimming pool  ';
   $('#lf-pin').value = '13.0355421, 77.5970229';
   $('.lform button[type=submit]').click(); await tick(40);
-  assert.deepEqual(saved[0].amenities, ['Clubhouse', 'Swimming pool']);
-  assert.deepEqual(saved[0].specifications, ['Flooring: Vitrified tiles']);
+  assert.deepEqual([...saved[0].amenities], ['Clubhouse', 'Swimming pool']);
+  assert.deepEqual([...saved[0].specifications], ['Flooring: Vitrified tiles']);
   assert.equal(saved[0].map_lat, 13.035542); assert.equal(saved[0].map_lng, 77.597023);
   $('[data-edit]').click(); await tick();
   $('#lf-pin').value = '';

@@ -241,11 +241,14 @@
 .xspec dt{color:var(--mute);font-size:14px}
 .xspec dd{margin:0;font-size:16px}
 .xtools{display:flex;flex-wrap:wrap;gap:4px 24px}
-.mapreal{aspect-ratio:1/1;border:1px solid var(--line);border-radius:0;overflow:hidden}
+#prop-view .locs .mapreal{aspect-ratio:4/3;height:auto;max-height:none;min-height:260px;border:1px solid var(--line);border-radius:0;overflow:hidden}
 .mapreal iframe{display:block;width:100%;height:100%;border:0}
 .mapopen{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:14px}
 .lnav .wa{font-size:13px;white-space:nowrap}
 .tcfor{margin:0 0 16px;color:var(--mute)}
+/* The assessment panel sits on ivory now; its notes kept the pale grey made for a dark panel and could not be read. */
+#prop-view .xp-assess .xp-note,#prop-view .xp-assess .acta p{color:var(--mute)}
+#prop-view .xp-assess .acta{border-top-color:var(--line)}
 @media (max-width:760px){
   .lnav .wa{display:none}
   .xspec div{grid-template-columns:1fr;gap:4px}

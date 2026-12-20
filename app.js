@@ -107,7 +107,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div>${l.pb ? `<div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div>` : ''}</dl>
-      <div class="foot"><span class="st">${esc(l.status)} · ${esc(l.dev)}</span><span class="lk">View home</span></div>
+      <div class="foot"><span class="st">${l.statusKnown === false ? '' : esc(l.status) + ' · '}${esc(l.dev)}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -403,6 +403,9 @@
       else if (wasProp) jump(() => scrollTo(0, 0));
     }
     $('#mainnav').classList.remove('open'); $('.menu').setAttribute('aria-expanded', 'false');
+    // The phone contact bar first draws before the listings are known; a shared #home/<id> link then
+    // offered a general call back. Redraw it once the page is in place, so it books a visit to this home (BL-020).
+    if (window.BLLead && window.BLLead.bar) window.BLLead.bar();
     grow();
   }
 
