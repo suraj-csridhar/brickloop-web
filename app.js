@@ -269,6 +269,7 @@
             </div>
           </div>
         </section>
+        <section class="xp-sec xp-said" id="p-said" data-project="${esc(l.id)}" aria-labelledby="p-said-h" hidden></section>
       </div>
 
       <aside class="xp-ask" id="p-ask" aria-labelledby="p-ask-h">
@@ -305,6 +306,8 @@
     }
     if (window.BLAssess) window.BLAssess.prop(l, $('#p-assess-body', v));
     observe(v);
+    // Published testimonials linked to this home (BL-022); the slot stays hidden when there are none.
+    if (window.BLClients) window.BLClients.prop();
     window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
   }
 

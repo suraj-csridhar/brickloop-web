@@ -26,6 +26,9 @@
 .bl-case.has-pic { display:grid; grid-template-columns:96px 1fr; gap:clamp(18px,3vw,36px); align-items:start }
 .bl-face { width:96px; height:96px; object-fit:cover; display:block; background:var(--line) }
 .bl-about { display:block; margin-top:6px; color:var(--mute); font-size:.9rem }
+.xp-said .bl-case { margin-top:24px; padding-top:22px }
+.xp-said .bl-case blockquote { font-size:clamp(1.3rem,2.2vw,1.75rem); max-width:40ch }
+.xp-said .bl-by { margin-bottom:8px }
 @media (max-width:520px) { .bl-case.has-pic { grid-template-columns:64px 1fr } .bl-case.has-pic .bl-face { width:64px; height:64px } }
 .bl-paper { max-width:900px }
 .bl-note { margin:38px 0; border-top:2px solid var(--black); padding-top:26px; overflow-wrap:anywhere }
