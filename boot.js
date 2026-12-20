@@ -1,4 +1,5 @@
 /* Loads published listings before starting the site.
+   Featured listings come first, in the position a Super Admin gave them; the rest follow, oldest first (BL-019).
    Real listings win: once any real listing is published, samples are left out.
    Until then the published samples show, each one labelled Sample.
    BL_CONFIG.previewOnly shows the bundled samples without asking the database. */
@@ -24,22 +25,28 @@
       scene: old ? old.scene : type === 'apartment' ? (tags[0] || 'apartment') : type,
       size: old ? old.size : 'm',
       sample: r.is_sample, stage: r.sales_stage, eoi: r.eoi_open && ['pre_launch', 'new_launch'].includes(r.sales_stage), eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
-      rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [],
+      rera: r.rera_number, checked: r.checked_on, live: true, media: r.listing_media || [], featured: r.featured === true,
     };
   };
 
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
-    let url = `${C.url}/rest/v1/projects?select=life_profile,${cols}&listing_state=eq.published&order=created_at.asc&apikey=${encodeURIComponent(C.key)}`;
-    let last;
+    const base = `${C.url}/rest/v1/projects?listing_state=eq.published&apikey=${encodeURIComponent(C.key)}`;
+    // Newest database first. An older one without the featured columns or Life Profile still lists homes, oldest first.
+    const urls = [
+      `${base}&select=featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
+      `${base}&select=life_profile,${cols}&order=created_at.asc`,
+      `${base}&select=${cols}&order=created_at.asc`,
+    ];
+    let url = urls.shift(), last;
     for (const wait of [8000, 8000]) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
       try {
         // The public key goes in the address, so the browser makes a plain request with no preflight.
-        const res = await fetch(url, { signal: ctl.signal });
-        if ([400,403].includes(res.status) && url.includes("select=life_profile,")) {
-          url = url.replace("select=life_profile,", "select=");
-          continue; // Older database still supports ordinary browsing.
+        let res = await fetch(url, { signal: ctl.signal });
+        while ([400, 403].includes(res.status) && urls.length) {
+          url = urls.shift();
+          res = await fetch(url, { signal: ctl.signal });
         }
         if (!res.ok) throw new Error(res.status);
         return await res.json();
