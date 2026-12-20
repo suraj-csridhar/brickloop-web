@@ -11,7 +11,7 @@
 --   4. Managing is limited to Content Manager and Super Admin through private.can_manage_media() (BL-018), which
 --      leaves Sales out. Before this, has_role('listings_editor') also let Sales in after the role merge.
 --   5. Every change goes to audit_log through the existing public.audit_row().
--- Rollback: supabase/rollback/20261220080000_testimonials.sql. Tests: tests/testimonials-db.cjs.
+-- Rollback: supabase/rollback/20261220092707_testimonials.sql. Tests: tests/testimonials-db.cjs.
 
 alter table public.client_stories drop constraint client_stories_state_check;
 alter table public.client_stories disable trigger client_story_guard;  -- the guard needs a signed-in editor

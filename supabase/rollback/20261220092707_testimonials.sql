@@ -1,4 +1,4 @@
--- Undo BL-021 (20261220080000_testimonials.sql). Puts client_stories back as it was on 19 Dec 2026.
+-- Undo BL-021 (20261220092707_testimonials.sql). Puts client_stories back as it was on 19 Dec 2026.
 -- Archived testimonials return to the old "withdrawn" state. Photos stay in the listing-images bucket under
 -- testimonials/ and can be removed there.
 drop trigger if exists client_stories_audit on public.client_stories;

@@ -35,7 +35,7 @@ Team console → **Testimonials** (was "Client experiences"). Built on the `clie
 
 Withdrawing consent ("Client withdrew consent") archives the testimonial, takes it off the featured list and deletes its photograph.
 
-## Database change (migration `20261220080000_testimonials.sql`, not yet applied)
+## Database change (migration `20261220092707_testimonials.sql`, applied 20 Dec 2026)
 - `client_stories` gains `photo_path`, `service`, `project_id` (links to `projects`), `given_on`, `featured`, `consent_note`, `consent_by`, `consent_at`.
 - States: `draft`, `review`, `published`, `archived`. A Waiting for approval or Published entry needs a service, a date and a consent note.
 - `private.guard_client_story()` rewritten for Unpublish, Archive, Restore, featuring, reordering and consent withdrawal.
@@ -43,14 +43,14 @@ Withdrawing consent ("Client withdrew consent") archives the testimonial, takes 
 - `public.testimonial_staff_details()` gives staff the consent details.
 - Trigger `client_stories_audit` writes to `audit_log` through `public.audit_row()`.
 
-Undo: `supabase/rollback/20261220080000_testimonials.sql`.
+Undo: `supabase/rollback/20261220092707_testimonials.sql`.
 
 ## Release order
-1. Apply the migration (Suraj's yes needed). Rename the file to the version Supabase records.
+1. Apply the migration (done 20 Dec 2026 on Suraj's yes; file renamed to the version Supabase recorded).
 2. Merge the pull request. If it is merged first, the homepage keeps working with its earlier query, and the console says the database change is needed.
 
 ## Tests
 - `tests/testimonials-db.cjs` (PGlite, live definitions): create, consent, review, publish by a different Super Admin, visitor and member access, unpublish, featuring, reordering, archive, restore, consent withdrawal, Sales and deactivated accounts, storage upload rights, audit rows, rollback and re-apply. 11 checks.
 - `tests/testimonials-console.cjs` (jsdom): tab visibility, form checks, preview, photo upload path, approval buttons, feature and order, unpublish, archive, restore, photo replacement, consent withdrawal, and the homepage card with its fallback. 11 checks.
 - `tests/rbac-console.cjs` updated: Sales now has every Content Manager tab except Testimonials.
-- Not tested: the migration on the live database (the rolled-back trial is waiting on the database's approval question), a real browser at phone widths, and a real photo upload to Supabase Storage.
+- Live database, 20 Dec 2026: migration applied; columns, triggers, policies and the staff-only function checked afterwards. Not tested: a real browser at phone widths, and a real photo upload to Supabase Storage.
