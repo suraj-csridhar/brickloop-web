@@ -1,7 +1,7 @@
 # BL-022 Public testimonials
 
 Builds on BL-021 (PR #29). No new table, no new column, no database change of its own: it reads the `client_stories`
-fields BL-021 opens to visitors. It needs PR #29's migration applied and PR #29 merged first.
+fields BL-021 opens to visitors. BL-021 (PR #29) is merged and its migration is live as `20261220092707`.
 
 ## What was already there, and what this adds
 | BL-022 requirement | Already done (BL-021 branch) | This change |
@@ -18,13 +18,14 @@ fields BL-021 opens to visitors. It needs PR #29's migration applied and PR #29 
 | No fictional testimonials, stock photos or ratings | Nothing shown unless a client's entry is published; no ratings exist | Nothing added; no samples |
 
 ## Release order
-1. Apply PR #29's migration (`20261220080000_testimonials.sql`, Suraj's yes needed), then merge PR #29.
+1. Apply PR #29's migration (`20261220092707_testimonials.sql`, Suraj's yes needed), then merge PR #29.
 2. Merge this pull request. If it reaches a database without BL-021, the property section stays hidden and the homepage keeps its earlier query.
 
 ## Tests
 - `tests/public-testimonials.cjs` (jsdom, 9 checks): direct link before `clients.js` arrives, the property query, card details with and without a photo, escaping, empty state, a wrong answer with drafts or another home's entries, offline and older database, a late answer for the previous home, publishing, unpublishing, featuring and archiving on return, and the homepage following the same changes.
 - `tests/public-testimonials-db.cjs` (PGlite, 5 checks, live definitions plus BL-021): the exact homepage and property filters as a visitor through publication, featuring, unpublication, archiving and consent withdrawal; consent and staff fields refused to visitors and members.
 - `tests/browser/bl022.mjs` (Playwright with fixtures, 51 checks at 360, 390, 430, 768, 1024 and 1440 px): no sideways scroll, order, photo size and square corners, fonts, property section shown or hidden, and no request for consent or staff fields.
-- Not tested: the live database (BL-021's migration is not applied yet), real phones, and a real photo from Supabase Storage.
+- Live database (20 Dec, read only, as a visitor): BL-021 is applied as `20261220092707`; visitors can read `project_id` and `photo_path` but not `consent_note` or `permission`; no testimonial is published yet, so both sections stay hidden.
+- Not tested: real phones, and a real photo from Supabase Storage.
 
 An archived testimonial's photograph stays in storage under a random name until consent is withdrawn (which deletes it). Visitors cannot list the bucket, so it cannot be found from the site.

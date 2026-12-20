@@ -21,7 +21,7 @@ let n = 0;
       insert into auth.users (id) values ${Object.values(ID).map(i => `('${i}')`).join(',')};
       insert into public.user_roles values ('${ID.admin}','admin'),('${ID.admin2}','admin'),('${ID.cm}','listings_editor'),('${ID.member}','member');
       insert into public.projects values ('pub','Published home','published'),('other','Other home','published');`);
-    for (const f of ['20261219183806_property_media', '20261219051147_client_stories', '20261219051255_client_story_policies', '20261220080000_testimonials'])
+    for (const f of ['20261219183806_property_media', '20261219051147_client_stories', '20261219051255_client_story_policies', '20261220092707_testimonials'])
       await db.exec(read(`supabase/migrations/${f}.sql`));
 
     const as = async who => {
