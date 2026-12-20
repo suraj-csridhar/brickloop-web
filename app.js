@@ -64,7 +64,8 @@
   const L = BL.listings.map(l => {
     const pb = /Possession (.+)/.exec(l.poss);
     const units = l.sample === false ? derive(l) : extra[l.id] || derive(l);
-    return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : 'Not applicable'), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
+    // Nothing stated about possession: "Not applicable" holds only for plots; other homes show nothing (BL-020).
+    return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : l.type === 'plot' ? 'Not applicable' : ''), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
   });
   const byId = id => L.find(l => l.id === id);
   const catalog = {
@@ -105,7 +106,7 @@
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
-      <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
+      <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div>${l.pb ? `<div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div>` : ''}</dl>
       <div class="foot"><span class="st">${esc(l.status)} · ${esc(l.dev)}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
@@ -173,6 +174,29 @@
     return `<svg class="map" viewBox="-20 -20 640 640" role="img" aria-label="Schematic map placing ${esc(l.loc)} in ${esc(l.mm)}. Not to scale.">${s}</svg>`;
   }
 
+  /* ---------- Property detail (BL-020): only what the listing states ---------- */
+  const fmtDay = d => { const t = new Date(d + 'T00:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  // A specification may read "Flooring: vitrified tiles"; a short part before the colon becomes its label.
+  const specRow = t => { const i = t.indexOf(':'), k = t.slice(0, i).trim(), d = t.slice(i + 1).trim(); return i > 0 && k.length <= 40 && d ? [k, d] : ['', t]; };
+  function features(l) {
+    const am = l.amenities || [], sp = l.specs || [];
+    if (!am.length && !sp.length) return '';
+    return `<section class="xp-sec" id="p-feat" aria-labelledby="p-feat-h">
+          <h2 class="h-m" id="p-feat-h">${am.length && sp.length ? 'Amenities and specifications' : am.length ? 'Amenities' : 'Specifications'}</h2>
+          <p class="xp-note">As listed for this project${l.checked && fmtDay(l.checked) ? `, checked ${esc(fmtDay(l.checked))}` : ''}. Confirm what applies to your home in the agreement.</p>
+          ${am.length ? `<div class="xfeat">${sp.length ? '<h3 class="h-s">Amenities</h3>' : ''}<ul class="xam">${am.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+          ${sp.length ? `<div class="xfeat">${am.length ? '<h3 class="h-s">Specifications</h3>' : ''}<dl class="xspec">${sp.map(specRow).map(([k, d]) => `<div${k ? '' : ' class="one"'}>${k ? `<dt>${esc(k)}</dt>` : ''}<dd>${esc(d)}</dd></div>`).join('')}</dl></div>` : ''}
+        </section>`;
+  }
+  // A real map where the listing has a pin; otherwise the schematic zone map, labelled as such.
+  function placeMap(l) {
+    if (!l.pin) return `<div class="mapbox">${map(l)}<span class="illus">Schematic, not to scale</span></div>`;
+    const [la, lo] = l.pin, d = 0.012, f = n => n.toFixed(6);
+    const src = `https://www.openstreetmap.org/export/embed.html?bbox=${f(lo - d)}%2C${f(la - d)}%2C${f(lo + d)}%2C${f(la + d)}&layer=mapnik&marker=${f(la)}%2C${f(lo)}`;
+    return `<div class="mapbox mapreal"><iframe src="${src}" title="Map showing where ${esc(l.name)} is" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+      <p class="mapopen"><a class="lk" href="https://www.google.com/maps/search/?api=1&amp;query=${f(la)}%2C${f(lo)}" target="_blank" rel="noopener">Open in Google Maps</a> <span class="mute">Map data © OpenStreetMap contributors</span></p>`;
+  }
+
   /* ---------- Property view ---------- */
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
@@ -186,12 +210,20 @@
     const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? 'developer render' : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} ${word}</button>` : ''}</div>`
-      : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
-    const rera = l.rera ? esc(l.rera) : '<span class="tbc">To be checked</span>';
+      : l.sample === false ? '' : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
+    // Facts the listing does not state are left out, not shown as placeholders (BL-020).
+    const real = l.sample === false, wa = window.BLLead ? window.BLLead.wa(window.BLLead.waText(l)) : '';
+    const facts = [
+      real ? ['Configuration', l.cfg] : ['Homes', `${l.cb} ${l.cs}`.trim()],
+      l.pb ? [l.ps, l.pb] : null,
+      l.statusKnown !== false && l.status ? ['Status', l.status] : null,
+      l.rera ? ['K-RERA', l.rera] : null,
+    ].filter(x => x && x[1]);
+    const feat = features(l);
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
-      <nav aria-label="On this page"><button data-to="p-over">Overview</button><button data-to="p-homes">Homes</button><button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
-      ${visit('btn go', 'Book a visit')}</div></div>
+      <nav aria-label="On this page"><button data-to="p-over">Overview</button><button data-to="p-homes">Homes</button>${feat ? '<button data-to="p-feat">Amenities</button>' : ''}<button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
+      ${open && wa ? `<a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${visit('btn go', 'Book a visit')}</div></div>
 
     <div class="wrap xp">
       <div class="xp-main">
@@ -201,31 +233,29 @@
             <div><p class="eyebrow dk">${l.sample === false ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
               <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
               <p class="xp-l">${esc(l.loc)}, ${esc(l.mm)} · By ${esc(l.dev)}</p></div>
-            <p class="xp-price"><span>From</span><b>${esc(l.price)}</b><small>${l.sample === false ? 'Indicative price' : 'Indicative sample price'}</small></p>
+            <p class="xp-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>From</span><b>${esc(l.price)}</b><small>${real ? 'Indicative price' : 'Indicative sample price'}</small>`}</p>
           </div>
           ${gallery}
-          <dl class="xp-facts">
-            <div><dt>Homes</dt><dd>${esc(l.cb)} ${esc(l.cs)}</dd></div>
-            <div><dt>${esc(l.ps)}</dt><dd>${esc(l.pb)}</dd></div>
-            <div><dt>Status</dt><dd>${esc(l.status)}</dd></div>
-            <div><dt>K-RERA</dt><dd>${rera}</dd></div>
-          </dl>
+          ${facts.length ? `<dl class="xp-facts" style="--n:${facts.length}">${facts.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>` : ''}
           ${l.brochure ? `<p class="xp-doc"><a class="lk" href="${esc(l.brochure.dl)}" download="${esc(l.brochure.name)}" target="_blank" rel="noopener">Download the brochure${l.brochure.size ? ` <span class="mute">(PDF, ${l.brochure.size})</span>` : ''}</a></p>` : ''}
         </section>
 
         <section class="xp-sec" id="p-homes" aria-labelledby="p-homes-h">
-          <h2 class="h-m" id="p-homes-h">Choose a home</h2>
+          <h2 class="h-m" id="p-homes-h">${real ? 'Homes and prices' : 'Choose a home'}</h2>
           ${pl.length ? `<div class="xplans"><h3 class="h-s">Floor plans from the developer</h3><ul>${pl.map((p, i) => `<li><button type="button" data-fp="${i}" aria-label="Open floor plan ${i + 1} of ${pl.length} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>${p.cap ? `<span>${esc(p.cap)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-          <p class="xp-note">${esc(l.cfg)}. ${pl.length ? 'The drawing below is schematic. The floor plans above are the developer\'s own.' : 'Layouts are schematic until the developer\'s plans are reviewed.'}</p>
+          ${real ? `<div class="unitcta">${l.cfg ? `<h3>${esc(l.cfg)}</h3>` : ''}<p>${l.type === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} come from the developer's current price sheet. We send it with every extra charge listed.</p>
+            ${open ? `<button class="btn" data-lead="price" ${pj} data-title="${esc(`Price sheet: ${l.name}`)}">Get the price sheet</button>` : ''}</div>`
+          : `<p class="xp-note">${esc(l.cfg)}. ${pl.length ? 'The drawing below is schematic. The floor plans above are the developer\'s own.' : 'Layouts are schematic until the developer\'s plans are reviewed.'}</p>
           <div class="cfg-tabs" role="group" aria-label="Home type">${l.units.map((u, i) => `<button data-u="${i}" aria-pressed="${!i}">${esc(u[0])}</button>`).join('')}</div>
-          <div class="cfg" id="cfg"></div>
+          <div class="cfg" id="cfg"></div>`}
         </section>
+        ${feat}
 
         <section class="xp-sec xp-assess" id="p-assess" aria-labelledby="p-assess-h">
           <p class="eyebrow dk">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">Brickloop Score, and what is still open</h2>
           <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-          <p class="bl-after"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a></p>
+          <p class="bl-after xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a><a class="lk" href="#/compare/${esc(l.id)}">Compare it with other homes</a><a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
           ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
@@ -233,7 +263,7 @@
         <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">
           <h2 class="h-m" id="p-loc-h">Where it sits</h2>
           <div class="locs">
-            <div class="mapbox">${map(l)}<span class="illus">Schematic, not to scale</span></div>
+            <div class="mapcol">${placeMap(l)}</div>
             <div class="commute"><h3>How far is it, really?</h3><p>Tell us where you work or study. An advisor times the drive at 9 am on a weekday and tells you what it takes.</p>
               <button class="lk" data-lead="callback" ${pj} data-title="Time my commute" data-msg="Please time the weekday morning commute from this home to my workplace.">Time my commute</button>
             </div>
@@ -264,11 +294,11 @@
         ${open ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}" data-title="${esc(`Price sheet: ${l.name}, ${nm}`)}">Get the price sheet</button>` : ''}</div>`;
     };
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
-    drawUnit(0);
+    if ($('#cfg', v)) drawUnit(0);
     $$('[data-ph]', v).forEach(b => b.addEventListener('click', () => viewer(ph, +b.dataset.ph, l.name, b)));
     $$('[data-fp]', v).forEach(b => b.addEventListener('click', () => viewer(pl, +b.dataset.fp, l.name, b)));
 
-    const subs = ['p-over', 'p-homes', 'p-assess', 'p-loc'];
+    const subs = ['p-over', 'p-homes', 'p-feat', 'p-assess', 'p-loc'].filter(id => $('#' + id, v));
     if ('IntersectionObserver' in window) {
       const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('.lnav nav button', v).forEach(b => b.classList.toggle('on', b.dataset.to === e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
       subs.forEach(id => so.observe($('#' + id)));
@@ -310,6 +340,35 @@
     [1, -1].forEach(d => { const q = lbList[(lbAt + d + n) % n]; if (q) new Image().src = q.src; });
   }
 
+  /* ---------- Share and search details for a property page (BL-020) ---------- */
+  // Each home has its own address (#home/<id>). Its description, preview tags and structured data follow the page,
+  // and are taken off again on every other page. The site keeps its noindex tag while it is under review.
+  const DEFAULT_DESC = 'Brickloop Advisors helps you find, assess and buy a home in Bengaluru.';
+  const metaTag = (attr, key) => {
+    let m = document.head.querySelector(`meta[${attr}="${key}"]`);
+    if (!m) { m = document.createElement('meta'); m.setAttribute(attr, key); m.dataset.bl020 = ''; document.head.appendChild(m); }
+    return m;
+  };
+  function setMeta(l) {
+    const desc = l ? [
+      `${l.sample === false ? '' : 'Sample listing. '}${l.name} by ${l.dev} in ${l.loc}, ${l.mm}.`,
+      l.cfg ? l.cfg + '.' : '', l.priceKnown === false ? '' : `From ${l.price}.`, l.status && l.statusKnown !== false ? l.status + '.' : '',
+      l.rera ? `K-RERA ${l.rera}.` : '',
+    ].filter(Boolean).join(' ') : DEFAULT_DESC;
+    metaTag('name', 'description').content = desc;
+    const og = { 'og:title': l ? `${l.name}, ${l.loc}` : 'Brickloop Advisors', 'og:description': desc, 'og:type': 'website',
+      'og:url': location.href.split('#')[0] + (l ? '#home/' + l.id : ''), 'og:image': l && l.photos && l.photos[0] ? l.photos[0].src : '' };
+    Object.entries(og).forEach(([k, val]) => { const m = metaTag('property', k); val ? m.content = val : m.remove(); });
+    let ld = document.getElementById('bl-ld');
+    if (!l || l.sample !== false) { if (ld) ld.remove(); return; }
+    if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'bl-ld'; document.head.appendChild(ld); }
+    const data = { '@context': 'https://schema.org', '@type': 'Residence', name: l.name, description: desc, url: og['og:url'],
+      address: { '@type': 'PostalAddress', addressLocality: l.loc, addressRegion: 'Karnataka', addressCountry: 'IN' } };
+    if (l.photos && l.photos.length) data.image = l.photos.slice(0, 6).map(p => p.src);
+    if (l.pin) data.geo = { '@type': 'GeoCoordinates', latitude: l.pin[0], longitude: l.pin[1] };
+    ld.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+  }
+
   /* ---------- Router: #home/p01 opens a property; any other hash is a place on the homepage ---------- */
   let current = '';
   // Moving between views jumps straight to the top; the page's own fade does the rest.
@@ -324,17 +383,20 @@
     if (pg || (m && !l && window.BLPages)) {
       home.hidden = true; prop.hidden = true; page.hidden = false; current = '';
       document.title = window.BLPages.render(pg ? location.hash.slice(2) : 'missing-home', page) + ' · Brickloop Advisors';
+      setMeta(null);
       jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
       if (current !== l.id) { renderProp(l); current = l.id; }
       home.hidden = true; prop.hidden = false;
       document.title = `${l.name}${l.sample === false ? '' : ', sample listing'} · Brickloop`;
+      setMeta(l);
       jump(() => scrollTo(0, 0));
     } else {
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
       document.title = 'Brickloop Advisors · Bengaluru homes';
+      setMeta(null);
       const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });

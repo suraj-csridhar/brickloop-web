@@ -267,10 +267,13 @@
       <div class="tcbar" aria-hidden="true"><i style="flex:${base}" class="b0"></i>${parts.map(([, , a], i) => a ? `<i style="flex:${a}" class="b${(i % 4) + 1}"></i>` : '').join('')}</div>
       <ul class="tcl"><li><span><i class="b0"></i>Quoted price</span><b>${fmt(base)}</b></li>${parts.map(([, t, a], i) => `<li><span><i class="b${(i % 4) + 1}"></i>${t}</span><b>${a ? fmt(a) : '—'}</b></li>`).join('')}</ul>`;
   }
-  function cost(v) {
+  function cost(v, arg) {
+    // From a property page (#/true-cost/<id>): start from that home's stated price, or ask for the quote (BL-020).
+    const h = arg && byId(arg);
     v.innerHTML = hero('The true cost', 'The price after <em>the price.</em>', 'The quoted figure is where the bill starts. Change any number to see your own all-in cost.', '', 'cost') + `
     <section class="sec tcsec"><div class="wrap"><div class="tcgrid">
       <form class="tcin rv" onsubmit="return false">
+        ${h ? `<p class="tcfor">For <a class="lk" href="#home/${esc(h.id)}">${esc(h.name)}</a>. ${h.priceFrom ? 'Starts from its indicative price. Change it to the price in your quote.' : 'Enter the price in your quote.'}</p>` : ''}
         <label class="tcchk"><input type="checkbox" id="tcready"> The home is ready to move, with an occupancy certificate</label>
         ${TC.map(([id, t, kind, d, note]) => `<label class="tcf" ${id === 'gst' ? 'id="tcgst"' : ''}><span>${t}${note ? `<small>${note}</small>` : ''}</span><div><input id="tc-${id}" type="number" inputmode="decimal" ${id === 'base' ? 'required min="0.01"' : 'min="0"'} ${kind === 'pct' ? 'max="100"' : ''} step="any" value="${d}"><em>${kind === 'pct' ? '%' : '₹'}</em></div></label>`).join('')}
       </form>
@@ -278,6 +281,10 @@
     </div>
     <p class="tcnote">Figures use Karnataka’s current rates for homes priced above ₹45 lakh. Stamp duty, registration, and cess and surcharge are charged on the higher of the sale price or the government guidance value. These rates are set by the government and can change; earlier agreements and some exemptions may also be charged differently. The result is an estimate, not financial or legal advice.</p>
     </div></section>` + cta('Have a real quote? We will list every charge in it.', { intent: 'second_opinion', button: 'Check my quote', title: 'Check the charges in my quote', msg: 'Please check the charges in a quote I have.' });
+    if (h) {
+      $('#tc-base').value = h.priceFrom || '';
+      $('#tcready').checked = h.stage === 'ready_to_move';
+    }
     $('.tcin').addEventListener('input', drawCost);
     drawCost();
     return 'The true cost';

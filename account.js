@@ -750,6 +750,36 @@
     ['rera_number', 'K-RERA number', 'text'], ['checked_on', 'Checked on', 'date'], ['sources', 'Sources, one link per line', 'lines'],
     ['eoi_route', 'EOI type, for example Online, non-paid', 'text'],
   ];
+  // Property page detail (BL-020): shown on the public page only when filled in.
+  const pinText = r => r.map_lat != null && r.map_lng != null ? `${r.map_lat}, ${r.map_lng}` : '';
+  function detailFields(r) {
+    const ta = (k, t, hint, val) => `<label class="inp ta"><span>${t}</span><textarea id="lf-${k}" rows="4" aria-describedby="lf-${k}-hint">${esc((val || []).join('\n'))}</textarea></label><p class="fine dk" id="lf-${k}-hint">${hint}</p>`;
+    return `<fieldset class="eoiopt" id="lf-detail"><legend>Property page</legend>
+      <p class="fine dk">Optional. Public once the listing is published. Enter only what the developer states for this project; anything left blank is not shown.</p>
+      ${ta('amenities', 'Amenities, one per line', 'For example Clubhouse. Up to 60 lines of 120 characters.', r.amenities)}
+      ${ta('specifications', 'Specifications, one per line', 'For example Flooring: vitrified tiles. The words before a colon show as the label. Up to 60 lines of 240 characters.', r.specifications)}
+      <label class="inp"><span>Map pin: latitude, longitude</span><input id="lf-pin" inputmode="decimal" placeholder="13.035542, 77.597022" aria-describedby="lf-pin-hint" value="${esc(pinText(r))}"></label>
+      <p class="fine dk" id="lf-pin-hint">Copy it from the project's location in Google Maps. Leave blank to show the schematic map.</p>
+    </fieldset>`;
+  }
+  function readDetail(f) {
+    const lines = (k, max, len, name) => {
+      const xs = $('#lf-' + k, f).value.split('\n').map(t => t.trim()).filter(Boolean);
+      if (xs.length > max) throw Error(`Use at most ${max} ${name}.`);
+      const long = xs.find(t => t.length > len);
+      if (long) throw Error(`Keep each of the ${name} to ${len} characters: "${long.slice(0, 40)}…"`);
+      return xs;
+    };
+    const out = { amenities: lines('amenities', 60, 120, 'amenities'), specifications: lines('specifications', 60, 240, 'specifications'), map_lat: null, map_lng: null };
+    const pin = $('#lf-pin', f).value.trim();
+    if (pin) {
+      const m = /^(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(pin);
+      const la = m && +m[1], lo = m && +m[2];
+      if (!m || la < 11.5 || la > 18.5 || lo < 74 || lo > 78.6) throw Error('Enter the map pin as latitude, longitude inside Karnataka, for example 13.035542, 77.597022.');
+      out.map_lat = +la.toFixed(6); out.map_lng = +lo.toFixed(6);
+    }
+    return out;
+  }
   const STAGES = [['pre_launch', 'Pre-launch'], ['new_launch', 'New launch'], ['under_construction', 'Under construction'], ['ready_to_move', 'Ready to move']];
   const EOI_STAGES = ['pre_launch', 'new_launch'];
   const stageName = k => (STAGES.find(x => x[0] === k) || [k, k || ''])[1];
@@ -845,6 +875,8 @@
       r = r || { listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sales_stage: '', sources: [] };
       // Only a Super Admin features a listing, and only once the database has the featured columns (BL-019).
       const canFeature = has('admin') && (isNew ? rows.some(x => 'featured' in x) : 'featured' in r);
+      // Only once the database has the BL-020 columns
+      const hasDetail = isNew ? rows.some(x => 'amenities' in x) : 'amenities' in r;
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t, [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
@@ -862,6 +894,7 @@
         ${isNew || 'life_profile' in r
           ? lifeFields(r.life_profile ?? (r.is_sample && L.find(l => l.sample && l.id === r.id && l.name === r.name)?.life))
           : '<p class="fine dk">Life Profile storage is not available yet.</p>'}
+        ${hasDetail ? detailFields(r) : ''}
         <fieldset class="eoiopt"><legend>Expressions of interest</legend>
           <label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
           <p class="fine dk" id="lf-eoi-hint"></p>
@@ -910,6 +943,9 @@
           } catch (error) { m.hidden = false; m.textContent = error.message; return; }
         }
         LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
+        if (hasDetail) {
+          try { Object.assign(row, readDetail(f)); } catch (error) { m.hidden = false; m.textContent = error.message; return; }
+        }
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
         if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
         if (canFeature) {
@@ -1276,7 +1312,8 @@
   }
 
   const FIELD_NAME = { ...Object.fromEntries(LF.map(([k, t]) => [k, t.split(',')[0].toLowerCase()])), price_from_inr: 'price from', all_in_from_inr: 'all-in cost',
-    all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile' };
+    all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile',
+    amenities: 'amenities', specifications: 'specifications', map_lat: 'map pin', map_lng: 'map pin' };
   const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
@@ -1289,7 +1326,7 @@
       return `${x.name || a.row_id}: ${x.featured ? 'featured' + (x.featured_order ? ' at position ' + x.featured_order : '') : 'no longer featured'}`;
     }
     if (t === 'projects' && a.action === 'update') {
-      const changed = Object.keys(FIELD_NAME).filter(k => JSON.stringify(b[k] ?? null) !== JSON.stringify(x[k] ?? null)).map(k => FIELD_NAME[k]);
+      const changed = Object.keys(FIELD_NAME).filter(k => JSON.stringify(b[k] ?? null) !== JSON.stringify(x[k] ?? null)).map(k => FIELD_NAME[k]).filter((n, i, all) => all.indexOf(n) === i);
       return `${x.name || b.name || a.row_id}: edited${changed.length ? ' (' + changed.join(', ') + ')' : ''}`;
     }
     if (t === 'projects') return `${x.name || b.name || a.row_id}: ${a.action === 'insert' ? 'created' : a.action === 'delete' ? 'deleted' : 'edited'}`;

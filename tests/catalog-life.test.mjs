@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const source = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-async function boot(rows, legacy = false) {
+async function boot(rows, legacy = false, noDetail = false) {
   const calls = [];
   const window = { BL_CONFIG: { url: 'https://invalid.example' } };
   const document = { createElement: () => ({}), getElementById: () => null,
@@ -12,6 +12,7 @@ async function boot(rows, legacy = false) {
   const fetch = async url => {
     calls.push(url);
     if (legacy && url.includes('life_profile')) return {ok:false,status:400};
+    if (noDetail && url.includes('amenities')) return {ok:false,status:400};
     return {ok:true,json:async () => rows};
   };
   runInNewContext(source('data.js') + '\n' + source('boot.js'), {
@@ -32,11 +33,31 @@ test('Published real projects replace samples and never inherit fictional adviso
 });
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
   const { calls, listings } = await boot([sample], true);
-  // Newest query (featured order and Life Profile), then Life Profile alone, then plain browsing (BL-019).
-  assert.equal(calls.length,3);
+  // Newest query (property detail, featured order and Life Profile), then featured without detail (BL-020),
+  // then Life Profile alone, then plain browsing (BL-019).
+  assert.equal(calls.length,4);
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
-  assert.ok(!calls[2].includes('life_profile') && !calls[2].includes('featured'));
+  assert.ok(!calls[3].includes('life_profile') && !calls[3].includes('featured') && !calls[3].includes('amenities'));
   assert.ok(listings[0].life.tags.time);
   const cleared = await boot([{...sample,life_profile:{}}]);
   assert.equal(cleared.listings[0].life.tags,undefined);
+});
+
+test('BL-020 property detail fields reach the page, and an older database still lists homes in featured order', async () => {
+  const real = { ...sample, is_sample:false, amenities:['Clubhouse', ' ', 3], specifications:['Flooring: vitrified tiles'],
+    map_lat:13.035542, map_lng:77.597022, price_from_inr:16000000, price_label:null, construction_status:'' };
+  const [l] = (await boot([real])).listings;
+  assert.deepEqual([...l.amenities], ['Clubhouse']);
+  assert.deepEqual([...l.specs], ['Flooring: vitrified tiles']);
+  assert.deepEqual([...l.pin], [13.035542, 77.597022]);
+  assert.equal(l.priceFrom, 16000000);
+  assert.equal(l.priceKnown, false);
+  assert.equal(l.statusKnown, false);
+  const none = (await boot([{ ...sample, is_sample:false }])).listings[0];
+  assert.equal(none.amenities.length + none.specs.length, 0);
+  assert.equal(none.pin, null);
+  const old = await boot([sample], false, true);
+  assert.equal(old.calls.length, 2);
+  assert.ok(old.calls[1].includes('featured') && !old.calls[1].includes('amenities'));
+  assert.equal(old.listings.length, 1);
 });
