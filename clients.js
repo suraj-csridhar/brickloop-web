@@ -1,6 +1,8 @@
 // Customer material stays separate from illustrative lifestyle stories.
 // BL-021: testimonials are client_stories rows. Only published entries with recorded consent reach the site;
 // featured ones come first, then the rest, in display order.
+// BL-022: a property page also shows the testimonials linked to that home, in the same order.
+// Visitors read with the public key only; the row rules give them published, consented entries and no consent details.
 (() => {
   const {esc, $} = window.BLUI;
   const C = window.BL_CONFIG || {}, host = $('#stories');
@@ -16,10 +18,11 @@
   };
 
   // The public card. Also used in the console list and the preview, so staff see what visitors will see.
-  function item(r, src) {
+  // opt.here: on the property's own page, so the property name is left out.
+  function item(r, src, opt = {}) {
     const story = r.dilemma && r.advice && r.outcome;
     const pic = src || (r.photo_path && C.url ? photoUrl(r.photo_path) : '');
-    const about = [SERVICE[r.service], r.project && r.project.name, month(r.given_on)].filter(Boolean);
+    const about = [SERVICE[r.service], !opt.here && r.project && r.project.name, month(r.given_on)].filter(Boolean);
     return `<article class="bl-case${pic ? ' has-pic' : ''}">${pic ? `<img class="bl-face" src="${esc(pic)}" alt="" loading="lazy" width="96" height="96">` : ''}
       <div><blockquote>“${esc(r.quote)}”</blockquote>
       <p class="bl-by">${esc(r.byline)}${about.length ? `<span class="bl-about">${esc(about.join(' · '))}</span>` : ''}</p>
@@ -47,6 +50,27 @@
     host.hidden = !rows.length;
     host.setAttribute('aria-hidden', String(host.hidden));
     host.innerHTML = rows.length ? `<div class="wrap"><p class="eyebrow dk">Client experiences</p><h2 class="h-xl">In their own words.</h2>${rows.map(r => item(r)).join('')}</div>` : '';
+  }
+
+  // BL-022: the testimonials linked to the home on screen. app.js leaves an empty, hidden #p-said slot on every
+  // property page and calls this; it runs again when this file arrives after the page was drawn.
+  let propVersion = 0;
+  async function prop() {
+    const slot = document.getElementById('p-said'), id = slot && slot.dataset.project;
+    if (!slot || !id) return;
+    const token = ++propVersion;
+    let rows = [];
+    try {
+      if (!C.previewOnly && C.url && C.key) {
+        const res = await fetch(`${C.url}/rest/v1/client_stories?select=${PUBLIC},project_id&state=eq.published&project_id=eq.${encodeURIComponent(id)}&order=featured.desc,position.asc,id.asc&limit=3`,
+          {headers:{apikey:C.key},cache:'no-store'});
+        // A database without BL-021 has no project link: the page simply shows none.
+        if (res.ok) rows = (await res.json()).filter(r => r.state === 'published' && r.quote && r.byline && r.project_id === id);
+      }
+    } catch { /* Never substitute unapproved or fictional experiences. */ }
+    if (token !== propVersion || !slot.isConnected) return;
+    slot.hidden = !rows.length;
+    slot.innerHTML = rows.length ? `<p class="eyebrow dk">Client experiences</p><h2 class="h-m" id="p-said-h">In their own words.</h2>${rows.map(r => item(r, '', {here: true})).join('')}` : '';
   }
 
   // Square photograph, at most 480 px, WebP where the browser can make it.
@@ -224,8 +248,9 @@
       write(r, {state: action});
     };
   }
-  window.BLClients = {manage, refresh, item, SERVICES};
+  window.BLClients = {manage, refresh, prop, item, SERVICES};
   refresh();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  prop();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); prop(); } });
   window.addEventListener('hashchange', () => { if (!$('#home-view').hidden) refresh(); });
 })();

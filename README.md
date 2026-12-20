@@ -114,3 +114,9 @@ Also fixed while testing: a shared `#home/<id>` link opened on a phone showed "G
 Team console → Testimonials, built on `client_stories` and the `listing-images` bucket; only the missing parts were added: photo, service, property, date, preview, unpublish, archive and restore, featuring and order, a staff-only consent note, an audit trail, and Content Manager plus Super Admin only (Sales out). Details, who can do what and the release order: `docs/BL-021-testimonials.md`. Database: `supabase/migrations/20261220080000_testimonials.sql` (not yet applied), rollback in `supabase/rollback/`.
 
 **Tests:** `node tests/testimonials-db.cjs` (PGlite) and `node tests/testimonials-console.cjs` (jsdom).
+
+## BL-022 · Public testimonials
+
+Published testimonials now also show on the property page they are linked to ("In their own words.", hidden when there are none); the homepage part was already in BL-021. No database change of its own; needs BL-021 (PR #29) applied and merged first. Audit against each requirement: `docs/BL-022-public-testimonials.md`.
+
+**Tests:** `node tests/public-testimonials.cjs` (jsdom), `node tests/public-testimonials-db.cjs` (PGlite) and `tests/browser/bl022.mjs` (Playwright with fixtures, 51 checks at six widths). Usage is at the top of each file.
