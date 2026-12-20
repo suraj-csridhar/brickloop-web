@@ -661,7 +661,7 @@
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')], ['corridors', 'Corridors', has('advisor') || has('listings_editor') || has('approver')],
-      ['clients', 'Client experiences', has('listings_editor') || has('approver')], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['clients', 'Testimonials', canMedia()], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
@@ -671,7 +671,7 @@
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, has('approver')), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
+    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
@@ -1314,7 +1314,7 @@
   const FIELD_NAME = { ...Object.fromEntries(LF.map(([k, t]) => [k, t.split(',')[0].toLowerCase()])), price_from_inr: 'price from', all_in_from_inr: 'all-in cost',
     all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile',
     amenities: 'amenities', specifications: 'specifications', map_lat: 'map pin', map_lng: 'map pin' };
-  const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting' };
+  const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting', client_stories: 'Testimonial' };
   const auditSays = a => {
     const t = a.table_name, x = a.after || {}, b = a.before || {};
     if (t === 'user_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role given` : `${ROLE_NAME[b.role] || b.role} role removed`;
@@ -1341,6 +1341,15 @@
       if (a.action === 'update' && b.kind && b.kind !== x.kind) return `${MEDIA_KIND[b.kind] || b.kind} marked as ${nm.toLowerCase()}`;
       if (a.action === 'update' && b.position !== x.position && b.caption === x.caption && b.path === x.path) return `${nm} moved`;
       return `${nm} ${a.action === 'insert' ? 'added' : a.action === 'delete' ? 'removed' : 'changed'}`;
+    }
+    if (t === 'client_stories') {
+      const who = x.byline || b.byline || 'Testimonial', TS = { draft: 'draft', review: 'waiting for approval', published: 'published', archived: 'archived', withdrawn: 'archived' };
+      if (a.action === 'insert') return `${who}: created as a draft`;
+      if (b.permission && x.permission === false && b.state !== 'draft') return `${who}: client withdrew consent, archived`;
+      if (b.state !== x.state) return `${who}: ${TS[b.state] || b.state} to ${TS[x.state] || x.state}`;
+      if (b.featured !== x.featured) return `${who}: ${x.featured ? 'featured' : 'no longer featured'}`;
+      if (b.position !== x.position && b.quote === x.quote) return `${who}: moved to position ${x.position}`;
+      return `${who}: edited`;
     }
     if (t === 'project_changes') return a.action === 'insert' ? 'Change proposed' : `Change ${x.state || 'updated'}`;
     return `${a.action} ${t}`;
