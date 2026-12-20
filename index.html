@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css?v=20261217ink3">
 <link rel="stylesheet" href="site.css?v=20261217ink2">
@@ -20,7 +22,7 @@
 <link rel="stylesheet" href="discovery.css?v=20261219bl4">
 <link rel="stylesheet" href="stories.css?v=20261219journey">
 
-<link rel="stylesheet" href="journey.css?v=20261220bl22">
+<link rel="stylesheet" href="journey.css?v=20261220bl23">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -54,7 +56,7 @@
         <p class="hx-alt"><span class="hx-ctx">Already shortlisted a home?</span> <a href="#/brief/second_opinion" data-lead="second_opinion">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
       </div>
     </div>
-    <figure class="city"><img src="bengaluru.webp?v=landmarks" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
+    <figure class="city"><img src="bengaluru.webp?v=landmarks" srcset="bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w" sizes="(max-width: 900px) calc(100vw - 40px), 48vw" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
   </section>
   <!-- 02 The Brickloop selection: curated discovery by kind of home -->
   <section class="sec xb" id="discover" aria-labelledby="sel-h">
@@ -68,8 +70,15 @@
         </div>
         <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">View the full selection <span class="sel-ar" aria-hidden="true">↗</span></a><div class="arrows"><button aria-controls="rail" data-rail="-1" aria-label="Previous kinds of home">←</button><button aria-controls="rail" data-rail="1" aria-label="Next kinds of home">→</button></div></div>
       </div>
+      <!-- BL-023: homes a Super Admin features in the Team console (BL-019 order), up to three. Hidden when none is featured. -->
+      <div class="sel-feat" id="selFeatured" hidden>
+        <h3 class="eyebrow dk sel-sub">Featured homes</h3>
+        <div class="more" id="featuredHomes"></div>
+      </div>
+      <div class="sel-kinds" id="kinds-head"><h3 class="eyebrow dk sel-sub" id="kinds-h" hidden>Browse by kind of home</h3></div>
       <div class="rail" id="rail" tabindex="0" role="region" aria-label="Kinds of home"></div>
       <div class="sel-state" id="catalog-status" role="status" hidden></div>
+      <p class="sel-req">Not finding the right home here? <a href="#advisor" data-jump>Tell us what you need</a> and we can look beyond our selection.</p>
       <nav class="vf-short" aria-label="Browse homes"><a href="#/homes?stage=ready">Ready to move</a><a href="#/homes?stage=launch">New launches</a><a href="#/homes?type=villa">Villas</a><a href="#/homes?type=plot">Plots</a></nav>
     </div>
   </section>
@@ -113,6 +122,7 @@
         <a href="#/yes-test"><img src="drawings/checklist.webp" width="92" height="92" loading="lazy" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
         <a href="#/decision-note"><img src="drawings/review.webp" width="92" height="92" loading="lazy" alt=""><span><small>Deciding between homes?</small>Read a Decision Note</span></a>
         <a href="#/true-cost"><img src="drawings/cost.webp" width="92" height="92" loading="lazy" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
+        <a href="#/compare"><img src="drawings/brochure.webp" width="92" height="92" loading="lazy" alt=""><span><small>Comparing on your own?</small>Compare side by side</span></a>
       </div>
     </div>
   </section>
@@ -134,7 +144,6 @@
         <h3 class="xc-fh">Get a shortlist</h3>
         <p class="xc-fp">Tell us what matters. If our selection falls short, we can look beyond it.</p>
         <div id="homeLead"></div>
-        <p class="bl-after">Already shortlisted a home? <button type="button" class="lk" data-lead="second_opinion">Get a second opinion</button></p>
       </div>
     </div>
   </section>
@@ -160,7 +169,7 @@
 <script src="config.js?v=20261219s32"></script>
 <script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261220bl22"></script>
+<script src="boot.js?v=20261220bl23"></script>
 <!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
 <script src="stories-core.js?v=20261219journey" defer></script>
 <script src="stories.js?v=20261219journey" defer></script>

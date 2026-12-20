@@ -120,3 +120,9 @@ Team console → Testimonials, built on `client_stories` and the `listing-images
 Published testimonials now also show on the property page they are linked to ("In their own words.", hidden when there are none); the homepage part was already in BL-021. No database change of its own; needs BL-021 (PR #29) applied and merged first. Audit against each requirement: `docs/BL-022-public-testimonials.md`.
 
 **Tests:** `node tests/public-testimonials.cjs` (jsdom), `node tests/public-testimonials-db.cjs` (PGlite) and `tests/browser/bl022.mjs` (Playwright with fixtures, 51 checks at six widths). Usage is at the top of each file.
+
+## BL-023 · Homepage refinement
+
+The homepage was audited against BL-023 and only the gaps were changed: up to three **featured homes** from the Team console in the Selection (hidden when none is featured), a **"Tell us what you need"** line under the Selection that leads to the one homepage form, **Compare side by side** as a fourth advisory path, the repeated second-opinion link under the form removed, and a 760 px hero drawing for phones. No database change. Audit and tests: `docs/BL-023-homepage.md`.
+
+**Tests:** `tests/browser/bl023.mjs` (Playwright with fixtures, 107 checks at six widths). Usage is at the top of the file.

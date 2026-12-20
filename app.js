@@ -122,6 +122,14 @@
     $('#rail').innerHTML = kinds.map((c, ci) =>
       `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p></div></a>`
     ).join('');
+    // BL-023: up to three homes a Super Admin featured, in their order (boot.js already sorts featured first, by position).
+    // The kinds of home stay below as a way to browse; their label shows only when featured homes sit above them.
+    const featured = kinds.length ? L.filter(l => l.featured).slice(0, 3) : [];
+    $('#featuredHomes').innerHTML = featured.map((l, i) => card(l, 'm', i)).join('');
+    $('#selFeatured').hidden = !featured.length;
+    $('#kinds-h').hidden = !featured.length;
+    // With featured homes between them, the rail's arrows move down beside the label of the rail they move.
+    if (featured.length) $('#kinds-head').append($('#discover .arrows'));
     if (!kinds.length) {
       // A load failure keeps its own message and Retry; a catalogue with nothing to show gets the editorial note.
       const st = $('#catalog-status');

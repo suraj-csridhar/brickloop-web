@@ -80,3 +80,20 @@
   #mainnav a,#mainnav a.acct {font-size:16px}
   .proto {font-size:.75rem;gap:12px}
 }
+
+/* BL-023 homepage: featured homes in the Selection, the "Tell us what you need" line, Compare as a fourth path */
+.sel-sub { margin: 0 0 18px; }
+.sel-feat { margin-bottom: clamp(40px,4.4vw,64px); }
+.sel-feat .more { margin-top: 0; }
+.sel-feat .card { border: 1px solid var(--line); }
+.sel-req { margin: clamp(24px,3vw,36px) 0 0; max-width: 62ch; font-size: 16px; line-height: 1.55; color: var(--mute); }
+.sel-req a { color: var(--black); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.sel-req a:hover { color: var(--spot); }
+.sel-kinds { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sel-kinds .sel-sub { margin: 0; }
+.sel-kinds:has(.sel-sub:not([hidden])) { margin-bottom: 14px; }
+.sel-none .sel-req,.sel-none .sel-kinds { display: none; }
+.bl-paths { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 22px; }
+.bl-paths img { width: clamp(52px,4.6vw,76px); }
+@media(max-width:1180px) and (min-width:851px) { .bl-paths { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:850px) { .bl-paths { grid-template-columns: 1fr; } }

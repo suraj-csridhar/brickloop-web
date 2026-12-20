@@ -253,9 +253,11 @@
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
     $('#abWa', b).href = wa(waText(l));
   }
-  /* On the homepage the bar's main button takes you to the homepage form, so there is one form, not two. */
+  /* On the homepage the bar's main button, and the Selection's "Tell us what you need" link (BL-023), take you to the
+     homepage form, so there is one form, not two. */
   document.addEventListener('click', e => {
-    const t = e.target.closest('#abar [data-jump]'); if (!t) return;
+    const t = e.target.closest('[data-jump]'); if (!t) return;
+    e.preventDefault();
     const sec = $('#advisor .xc-form') || $('#advisor'), f = $('#homeLead input:not([type=hidden]):not([type=checkbox]), #homeLead select, #homeLead textarea');
     if (!sec) return;
     const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
