@@ -9,8 +9,8 @@ const ID = {
   sales: '00000000-0000-4000-8000-000000000003', member: '00000000-0000-4000-8000-000000000004',
   gone: '00000000-0000-4000-8000-000000000005',
 };
-const MIGRATION = 'supabase/migrations/20261219200000_listing_featured.sql';
-const ROLLBACK = 'supabase/rollback/20261219200000_listing_featured.sql';
+const MIGRATION = 'supabase/migrations/20261220034300_listing_featured.sql';
+const ROLLBACK = 'supabase/rollback/20261220034300_listing_featured.sql';
 
 (async () => {
   const db = new PGlite();

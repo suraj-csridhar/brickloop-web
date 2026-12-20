@@ -36,13 +36,13 @@ Super Admin only (the audit log is readable by Super Admins only). Listings → 
 | History | yes | no | no | no |
 | See drafts and delisted listings | yes | yes | yes | no |
 
-## Database change (migration `20261219200000_listing_featured.sql`, not yet applied)
+## Database change (migration `20261220034300_listing_featured.sql`, applied 20 Dec 2026)
 Reuses `projects`; no new table.
 - `projects` gains `featured` (true or false, default false) and `featured_order` (1 to 999, or empty).
 - New trigger `projects_featured` with `private.check_featured()`: only a Super Admin can change either field; unfeaturing clears the position; delisting clears both.
 - Every change is in the audit log through the existing `projects_audit` trigger.
 
-Undo: `supabase/rollback/20261219200000_listing_featured.sql`. The public site falls back to its earlier order by itself.
+Undo: `supabase/rollback/20261220034300_listing_featured.sql`. The public site falls back to its earlier order by itself.
 
 ## Release order
 1. Apply the migration (Suraj's yes needed). Rename the file to the version Supabase records.
