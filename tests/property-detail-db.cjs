@@ -21,7 +21,7 @@ const read = p => fs.readFileSync(p, 'utf8');
       insert into public.projects (id, name, is_sample, listing_state) values ('pub','Published sample',true,'draft'),('dft','Draft sample',true,'draft');
       update public.projects set listing_state='in_review' where id='pub';
       update public.projects set listing_state='published' where id='pub';`);
-    await db.exec(read('supabase/migrations/20261220050000_property_detail.sql'));
+    await db.exec(read('supabase/migrations/20261220070503_property_detail.sql'));
     ok('the migration applies on top of the live definitions');
 
     // The SQL test file, inside a transaction that is rolled back
@@ -67,7 +67,7 @@ const read = p => fs.readFileSync(p, 'utf8');
     ok('a Content Manager cannot change a published home directly (existing rule holds)');
 
     // Rollback removes the columns and leaves the rest
-    await db.exec(read('supabase/rollback/20261220050000_property_detail.sql'));
+    await db.exec(read('supabase/rollback/20261220070503_property_detail.sql'));
     const cols = await q(`select column_name from information_schema.columns where table_name='projects' and column_name in ('amenities','specifications','map_lat','map_lng')`);
     assert.equal(cols.length, 0);
     assert.equal((await q(`select count(*)::int as c from public.projects`))[0].c, 2);
