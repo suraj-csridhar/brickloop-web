@@ -18,8 +18,11 @@
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
   const KINDS = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot', 'Not sure yet'];
-  const HOMES = ['2 BHK', '3 BHK', '4 BHK or more', 'Villa', 'Plot'];
-  const MOVE = ['Ready now', 'Within 6 months', 'Within a year', '1 to 3 years', 'Flexible'];
+  // BL-024: the requirement form. Only name, mobile and consent are needed; every answer below is optional.
+  const PURPOSE = [['self_use', 'To live in'], ['investment', 'As an investment']];
+  const TYPES = ['Apartment', 'Villa', 'Row villa', 'Villament', 'Plot'];
+  const SIZES = ['1 BHK', '2 BHK', '3 BHK', '4 BHK or more'];
+  const BUY = ['Within 3 months', 'Within 6 months', 'Within a year', 'Just exploring'];
 
   // What each kind of request is called, what it promises, and its button
   const INTENT = {
@@ -39,9 +42,9 @@
       b: 'Send me the price sheet', ok: 'Your request for the price sheet is in.',
     },
     shortlist: {
-      h: () => 'Get a shortlist',
-      p: 'Your budget and area are enough to start. An advisor sends homes that fit, with what we know about each and what we do not yet.',
-      b: 'Send me a shortlist', ok: 'Your shortlist request is in.',
+      h: () => 'Tell us what you need',
+      p: 'Your budget and areas are enough to start. An advisor looks across our selection and beyond, and tells you what we know about each home and what we do not yet.',
+      b: 'Send my requirements', ok: 'Your requirements are in. An advisor will go through them with you. We look beyond our current selection, so finding the right home can take some time.',
     },
     second_opinion: {
       h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
@@ -53,6 +56,24 @@
   /* ---------- Remember the person for the rest of this visit, so a second request is one tap ---------- */
   const me = () => { try { return JSON.parse(sessionStorage.getItem('bl-lead') || '{}'); } catch (e) { return {}; } };
   const keep = o => { try { sessionStorage.setItem('bl-lead', JSON.stringify(o)); } catch (e) { /* fine without it */ } };
+
+  /* ---------- Where this visit came from (BL-024): the campaign tags on the first page of the visit, and the site that sent it.
+     Kept for the visit only, sent with any request, and never the full address of the other site (no query string). ---------- */
+  const ATTR = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
+  function source() {
+    try { const had = JSON.parse(sessionStorage.getItem('bl-src') || 'null'); if (had) return had; } catch (e) { /* read it again */ }
+    const a = {}, q = new URLSearchParams(location.search), hq = new URLSearchParams((location.hash.split('?')[1]) || '');
+    ATTR.forEach(k => { const v = (q.get(k) || hq.get(k) || '').trim(); if (v) a[k] = v.slice(0, 200); });
+    try { if (document.referrer) { const u = new URL(document.referrer); if (u.host && u.host !== location.host) a.referrer = (u.origin + u.pathname).slice(0, 200); } } catch (e) { /* no referrer */ }
+    a.landing_page = (location.pathname + location.hash.split('?')[0]).slice(0, 200);
+    try { sessionStorage.setItem('bl-src', JSON.stringify(a)); } catch (e) { /* fine without it */ }
+    return a;
+  }
+  source();
+
+  /* ---------- The same request twice in one visit is not sent again ---------- */
+  const sent = () => { try { return JSON.parse(sessionStorage.getItem('bl-sent') || '{}'); } catch (e) { return {}; } };
+  const remember = (sig, ref) => { try { sessionStorage.setItem('bl-sent', JSON.stringify({ ...sent(), [sig]: ref })); } catch (e) { /* fine without it */ } };
 
   /* ---------- The form ---------- */
   let n = 0;
@@ -70,12 +91,21 @@
       + chips(id, 'time', 'Time of day <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
     if (intent === 'callback' && !o.full) extra = chips(id, 'time', 'Best time to call <i>Optional</i>', ['Morning', 'Afternoon', 'Evening']);
     if (intent === 'price' && units.length > 1) extra = chips(id, 'unit', 'Which home? <i>Optional</i>', units, 'radio', o.unit);
-    if (intent === 'shortlist') extra = `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS(), o.area)}</div>
-      <details class="lmore"><summary>Already know what you want? <i>Optional</i></summary>
-        ${chips(id, 'home', 'Home', HOMES, 'checkbox')}
-        <label class="sel"><span>Move in by</span><select id="${id}-timeline" name="timeline"><option value="">Choose one</option>${MOVE.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
-        <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
-      </details>`;
+    if (intent === 'shortlist') {
+      // An area passed in (a neighbourhood page) is ticked when it is one of the choices, or written into the localities box.
+      const inList = o.area && AREAS().includes(o.area);
+      extra = `<fieldset class="chips"><legend>Buying for <i>Optional</i></legend>${PURPOSE.map(([v, t], i) =>
+          `<label><input type="radio" name="purpose" value="${v}" id="${id}-purpose-${i}"><span>${t}</span></label>`).join('')}</fieldset>
+        <div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'timeline', 'When do you plan to buy?', BUY)}</div>
+        ${chips(id, 'loc', 'Preferred areas <i>Pick any</i>', AREAS(), 'checkbox', inList ? o.area : '')}
+        <details class="lmore"${o.area && !inList ? ' open' : ''}><summary>Add more detail <i>Optional</i></summary>
+          ${chips(id, 'ptype', 'Property type', TYPES, 'checkbox')}
+          ${chips(id, 'size', 'Configuration', SIZES, 'checkbox')}
+          <label class="inp"><span>Specific localities</span><input id="${id}-localities" name="localities" maxlength="160" autocomplete="off" value="${esc(o.area && !inList ? o.area : '')}" aria-describedby="${id}-localities-h"></label>
+          <p class="hint" id="${id}-localities-h">For example Hebbal, Thanisandra. Separate with commas.</p>
+          <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+        </details>`;
+    }
     if (intent === 'shortlist' && o.profile) {
       extra = `<label class="consent"><input type="checkbox" name="shareProfile" value="${esc(o.profile)}"><span>Include my Life Profile in this request<br>${esc(o.profile)}</span></label>
         <label class="inp ta"><span>Anything else? (optional)</span><textarea name="message" rows="2" maxlength="500"></textarea></label>`;
@@ -93,6 +123,7 @@
         <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
         <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
       </div>
+      ${intent === 'shortlist' ? `<div class="fld"><label class="inp"><span>Email <i>Optional</i></span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(m.email || '')}" aria-describedby="${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>` : ''}
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
@@ -109,12 +140,14 @@
 
   /* ---------- Checking and sending ---------- */
   const digits = p => String(p || '').replace(/[^0-9]/g, '');
+  const emailOk = e => !e || (e.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(e));
   const phoneOk = p => /^(91|0)?[6-9][0-9]{9}$/.test(digits(p)) || (/^\s*\+/.test(p) && /^[1-9][0-9]{10,14}$/.test(digits(p)));
   const nice = m => {
     m = String(m || '');
     if (/phone/.test(m)) return 'Please check the mobile number.';
     if (/too many/.test(m)) return 'We already have your request from this number. To add anything, WhatsApp us.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
+    if (/email/.test(m)) return 'Please check the email address, or leave it empty.';
     if (/consent/.test(m)) return 'Please confirm how Brickloop may contact you about this request.';
     if (/name/.test(m)) return 'Please add your name.';
     return '';
@@ -151,6 +184,8 @@
     const bad = [];
     mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
     mark(fm, 'phone', !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : ''); if (!phoneOk(phone)) bad.push(f.phone);
+    const email = f.email ? f.email.value.trim() : '';
+    if (f.email) { mark(fm, 'email', !emailOk(email) ? 'Please check the email address, or leave it empty.' : ''); if (!emailOk(email)) bad.push(f.email); }
     mark(fm, 'consent', !f.consent.checked ? 'Please tick the box to send this request.' : ''); if (!f.consent.checked) bad.push(f.consent);
     if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
     st.textContent = '';
@@ -163,7 +198,17 @@
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
     if (homes) details.home = homes;
-    ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' ? d.area : ''); if (v) details[k] = v; });
+    const req = d.intent === 'shortlist';
+    ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' && !req ? d.area : ''); if (v) details[k] = v; });
+    if (req) {
+      if (email) details.email = email;
+      if (picked('purpose')[0]) details.purpose = picked('purpose')[0];
+      const locs = [...picked('loc'), ...val('localities').split(',').map(x => x.trim()).filter(Boolean)].map(x => x.slice(0, 60));
+      const seen = new Set(), uniq = locs.filter(x => !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
+      if (uniq.length) details.locations = uniq.slice(0, 8);
+      if (picked('ptype').length) details.property_type = picked('ptype').join(', ');
+      if (picked('size').length) details.configuration = picked('size').join(', ');
+    }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
     const args = {
       full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
@@ -176,13 +221,18 @@
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
         : val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };
-    keep({ name, phone });
+    // The same request again in this visit: show the reference it already has and send nothing
+    const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, '')]);
+    const attr = source(); if (Object.keys(attr).length) details.attribution = attr;
+    keep({ name, phone, email: email || me().email || '' });
+    if (sent()[sig]) { done(fm, name, sent()[sig], phone, true); return; }
     if (val('website')) { done(fm, name, 'BL-TEST', phone); return; } // a form-filling robot: say thanks, send nothing
     fm.dataset.busy = '1';
     const b = $('button[type=submit]', fm), bt = b.textContent;
     b.disabled = true; b.textContent = 'Sending…';
     try {
       const ref = await send(args);
+      remember(sig, ref);
       done(fm, name, ref, phone);
     } catch (err) {
       const why = nice(err && err.message);
@@ -192,16 +242,17 @@
     delete fm.dataset.busy;
   }, true);
 
-  function done(fm, name, ref, phone) {
+  function done(fm, name, ref, phone, again) {
     const I = INTENT[fm.dataset.intent] || INTENT.callback, l = home(fm.dataset.project);
     const box = document.createElement('div');
     box.className = 'lok';
     box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
-      <p>${esc(I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${reachOf(fm) === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
+      <p>${esc(again ? 'We already have this request, so we have not sent it twice.' : I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${reachOf(fm) === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
       <p class="lalt"><a class="lk" href="${esc(wa(`Hi Brickloop, my reference is ${ref}.${l ? ' It is about ' + l.name + '.' : ''}`))}" target="_blank" rel="noopener">Message us on WhatsApp</a> <a class="lk" href="tel:${TEL}">Call ${TEL_TXT}</a></p>`;
     fm.replaceWith(box);
     // Other forms on the page start with the name and number filled in; the consent box is ticked each time
-    $$('form.lead').forEach(f => { if (!f.elements.name.value) f.elements.name.value = name; if (!f.elements.phone.value) f.elements.phone.value = phone; });
+    const em = me().email || '';
+    $$('form.lead').forEach(f => { if (!f.elements.name.value) f.elements.name.value = name; if (!f.elements.phone.value) f.elements.phone.value = phone; if (f.elements.email && !f.elements.email.value) f.elements.email.value = em; });
     $('h3', box).focus();
   }
 

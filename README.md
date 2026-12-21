@@ -126,3 +126,10 @@ Published testimonials now also show on the property page they are linked to ("I
 The homepage was audited against BL-023 and only the gaps were changed: up to three **featured homes** from the Team console in the Selection (hidden when none is featured), a **"Tell us what you need"** line under the Selection that leads to the one homepage form, **Compare side by side** as a fourth advisory path, the repeated second-opinion link under the form removed, and a 760 px hero drawing for phones. No database change. Audit and tests: `docs/BL-023-homepage.md`.
 
 **Tests:** `tests/browser/bl023.mjs` (Playwright with fixtures, 107 checks at six widths). Usage is at the top of the file.
+
+## BL-024 Requirement-based lead capture
+The one requirement form ("Get a shortlist", `lead.js`) now asks for an optional email, purpose (to live in or invest), several areas,
+property type and configuration, budget, when they plan to buy and anything else, with only name, mobile and consent required. It sends
+the visit's campaign (UTM tags, ad click ids, referring site, first page), does not send the same request twice, and confirms without
+promising a home. The console names each answer and shows where the enquiry came from. Database change in
+`supabase/migrations/20261221025224_requirement_capture.sql` (applied to the Brickloop Supabase project on 21 Dec 2026). Audit and tests: `docs/BL-024-requirement-capture.md`.

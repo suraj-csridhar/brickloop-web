@@ -121,7 +121,7 @@
       { k: 'projects', t: 'Which home or homes?', type: 'textarea', req: 1, hint: 'Project names, or links to them' },
       { k: 'stage', t: 'Where are you?', type: 'select', opts: [['Just looking', 'Just looking'], ['Visited', 'Visited'], ['About to book', 'About to book'], ['Already booked', 'Already booked']] },
       { k: 'concerns', t: 'What worries you about it?', type: 'textarea' }] },
-    requirements: { g: 'Buying a home', t: 'Get a shortlist', d: 'Your budget and area are enough to start. Add more if you already know what you want.', lead: 'shortlist', f: [
+    requirements: { g: 'Buying a home', t: 'Get a shortlist', d: 'Your budget and areas are enough to start. Add more if you already know what you want.', lead: 'shortlist', f: [
       { k: 'budget', t: 'Budget', type: 'select', req: 1, opts: budgets },
       { k: 'localities', t: 'Areas you would consider', type: 'text', req: 1, hint: 'For example Hebbal, Whitefield' },
       { k: 'configuration', t: 'Home', type: 'select', req: 1, opts: [['2 BHK', '2 BHK'], ['3 BHK', '3 BHK'], ['4 BHK or more', '4 BHK or more'], ['Villa', 'Villa'], ['Plot', 'Plot']] },
@@ -170,7 +170,19 @@
       { k: 'referral_type', t: 'Referral', type: 'select', req: 1, opts: [['A home buyer', 'A home buyer'], ['A seller', 'A seller'], ['Land', 'Land'], ['Commercial space', 'Commercial space']] },
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
-  const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Shortlist', second_opinion: 'Second opinion' };
+  const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirements', second_opinion: 'Second opinion' };
+  // BL-024: how the console names what a request holds. Keys not listed here show as they are stored.
+  const ENQ_FIELD = { intent: 'Request', message: 'Message', page: 'Sent from page', call_opt_in: 'Calls allowed', email: 'Email', purpose: 'Buying for',
+    locations: 'Preferred areas', area: 'Area', property_type: 'Property type', configuration: 'Configuration', home: 'Home', budget: 'Budget',
+    timeline: 'Plans to buy', unit: 'Unit', visit_day: 'Visit day', open_items: 'Open questions', localities: 'Areas', possession_by: 'Move in by', notes: 'Notes' };
+  const SOURCE_NAME = { utm_source: 'Campaign source', utm_medium: 'Medium', utm_campaign: 'Campaign', utm_term: 'Term', utm_content: 'Ad', gclid: 'Google ad click',
+    fbclid: 'Meta ad click', referrer: 'Came from', landing_page: 'First page' };
+  const fieldValue = (k, x) => k === 'purpose' ? ({ self_use: 'To live in', investment: 'As an investment' }[x] || x)
+    : k === 'intent' ? (INTENT_NAME[x] || x) : typeof x === 'boolean' ? (x ? 'Yes' : 'No') : Array.isArray(x) ? x.join(', ') : x;
+  const payloadRows = pl => Object.entries(pl || {}).filter(([k, x]) => k !== 'attribution' && x !== '' && x != null)
+    .map(([k, x]) => [ENQ_FIELD[k] || k.replace(/_/g, ' '), typeof x === 'object' && !Array.isArray(x) ? JSON.stringify(x) : fieldValue(k, x)]);
+  const sourceRows = pl => Object.entries((pl && typeof pl.attribution === 'object' && pl.attribution) || {}).map(([k, x]) => [SOURCE_NAME[k] || k.replace(/_/g, ' '), String(x)]);
+  const campaignOf = pl => { const a = (pl && pl.attribution) || {}; return [a.utm_source, a.utm_medium, a.utm_campaign].filter(Boolean).join(' / ') || (a.referrer || ''); };
   const KIND_NAME = (k, pl) => (pl && INTENT_NAME[pl.intent]) || (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
 
   /* ================= Persona groups: one screen each, with only what that group needs ================= */
@@ -693,13 +705,13 @@
       ${rows.length ? fbar('fe', 'Ref, name, mobile or home', [['status', 'Status', sts.map(x => [x, STATUS[x] || x])], ['kind', 'Kind', kinds.map((x, i) => ['k' + i, x])],
         ...(has('admin') ? [['adv', 'Advisor', [['none', 'Not assigned'], ...advIds.map(a => [a, esc(names[a] || 'Advisor')])]]] : [])]) : ''}
       <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
+      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, (r.payload || {}).email, r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
       </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<div id="cdetail"></div>`;
     if (rows.length) {
       const shown = wireFilter(box, 'fe', 'enquiries'), byId = Object.fromEntries(rows.map(r => [r.id, r]));
       const b = $('[data-csv]', box);
-      if (b) b.addEventListener('click', () => csv(`brickloop-enquiries-${today()}.csv`, ['Ref', 'Kind', 'Home', 'Client', 'Mobile', 'Status', 'Advisor', 'Source', 'Received'],
-        shown().map(tr => byId[$('[data-open]', tr).dataset.open]).map(r => [r.ref, kindOf(r), r.project_name, r.full_name, r.phone, STATUS[r.status] || r.status, advOf(r), r.source, r.created_at])));
+      if (b) b.addEventListener('click', () => csv(`brickloop-enquiries-${today()}.csv`, ['Ref', 'Kind', 'Home', 'Client', 'Mobile', 'Email', 'Status', 'Advisor', 'Source', 'Campaign', 'Received'],
+        shown().map(tr => byId[$('[data-open]', tr).dataset.open]).map(r => [r.ref, kindOf(r), r.project_name, r.full_name, r.phone, (r.payload || {}).email || '', STATUS[r.status] || r.status, advOf(r), r.source, campaignOf(r.payload), r.created_at])));
     }
     const open = async id => {
       const r = rows.find(x => x.id === id); if (!r) return;
@@ -709,7 +721,8 @@
       const d = $('#cdetail');
       d.innerHTML = `<div class="cpanel"><h2 class="h-m">${esc(r.ref)} · ${esc(isEoi ? 'EOI' : KIND_NAME(r.kind, r.payload))}</h2>
         <dl class="kv">${[['Client', r.full_name], ['Mobile', r.phone], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
-        ${Object.entries(r.payload || {}).map(([k, x]) => `<div><dt>${esc(k.replace(/_/g, ' '))}</dt><dd>${esc(Array.isArray(x) ? x.join(', ') : x)}</dd></div>`).join('')}</dl>
+        ${payloadRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+        ${sourceRows(r.payload).length ? `<h3 class="h-s">Where this enquiry came from</h3><dl class="kv">${sourceRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
         <h3 class="h-s">Timeline</h3>
         <ol class="tl">${(evs || []).map(t => `<li><span>${whenT(t.at)}</span>${esc(t.kind)}${t.detail ? ': ' + esc(t.detail) : ''}${t.visible_to_client ? ' <i class="mute">(client sees this)</i>' : ''}</li>`).join('') || '<li class="mute">No entries yet.</li>'}</ol>
         <form class="cform2" data-act="status">
