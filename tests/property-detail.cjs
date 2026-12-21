@@ -153,7 +153,9 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.match($('#page-view').textContent, /no longer listed/);
   assert.ok(!$('#bl-ld'));
   assert.equal(meta('description'), 'Brickloop Advisors helps you find, assess and buy a home in Bengaluru.');
-  assert.ok(!w.document.head.querySelector('meta[property="og:image"]'));
+  // BL-026: other pages go back to the site's own share card from index.html; no listing photo stays behind.
+  const ogi = w.document.head.querySelector('meta[property="og:image"]');
+  assert.ok(!ogi || /\/og-image\.jpg$/.test(ogi.content), 'no listing photo left as the preview image');
   ok('a home that is not published (or was delisted) is never shown, and its search details are cleared');
 
   /* ---------- True cost and compare from the page ---------- */

@@ -29,11 +29,14 @@
   };
   const renderTag = p => p && p.render ? '<span class="mtag">Developer render</span>' : '';
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
-  const drawing = (name, alt = '') =>
-    `<img class="etch" loading="lazy" decoding="async" width="512" height="512" src="drawings/${esc(name)}.webp" alt="${esc(alt)}">`;
-  const homeDrawing = l => drawing(
+  // BL-026: browsers that size lazy images by their layout (sizes="auto") take the 256px copy where the drawing shows small.
+  // The drawing at the top of a page or a home loads straight away, since it is often the largest thing on screen.
+  // top: the display sizes of a drawing at the top of the screen.
+  const drawing = (name, alt = '', top = '') =>
+    `<img class="etch" ${top ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="512" height="512" src="drawings/${esc(name)}.webp" srcset="drawings/256/${esc(name)}.webp 256w, drawings/${esc(name)}.webp 512w" sizes="${top ? esc(top) : 'auto, 512px'}" alt="${esc(alt)}">`;
+  const homeDrawing = (l, top) => drawing(
     BL.categories.some(c => c.scene === l.scene) ? l.scene : 'apartment',
-    'Illustrative sketch, not a photograph of this property'
+    'Illustrative sketch, not a photograph of this property', top
   );
   // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
@@ -218,7 +221,7 @@
     const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? 'developer render' : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} ${word}</button>` : ''}</div>`
-      : l.sample === false ? '' : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l)}</div></div>`;
+      : l.sample === false ? '' : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l, '(max-width: 1023px) 100vw, 760px')}</div></div>`;
     // Facts the listing does not state are left out, not shown as placeholders (BL-020).
     const real = l.sample === false, wa = window.BLLead ? window.BLLead.wa(window.BLLead.waText(l)) : '';
     const facts = [
@@ -360,15 +363,20 @@
     if (!m) { m = document.createElement('meta'); m.setAttribute(attr, key); m.dataset.bl020 = ''; document.head.appendChild(m); }
     return m;
   };
-  function setMeta(l) {
+  // The tags written in index.html are the defaults every other page goes back to (BL-026).
+  const OG_DEFAULT = {};
+  ['og:title', 'og:url', 'og:image'].forEach(k => { const m = document.head.querySelector(`meta[property="${k}"]`); OG_DEFAULT[k] = m ? m.content : ''; });
+  function setMeta(l, pageDesc) {
     const desc = l ? [
       `${l.sample === false ? '' : 'Sample listing. '}${l.name} by ${l.dev} in ${l.loc}, ${l.mm}.`,
       l.cfg ? l.cfg + '.' : '', l.priceKnown === false ? '' : `From ${l.price}.`, l.status && l.statusKnown !== false ? l.status + '.' : '',
       l.rera ? `K-RERA ${l.rera}.` : '',
-    ].filter(Boolean).join(' ') : DEFAULT_DESC;
+    ].filter(Boolean).join(' ') : pageDesc || DEFAULT_DESC;
     metaTag('name', 'description').content = desc;
-    const og = { 'og:title': l ? `${l.name}, ${l.loc}` : 'Brickloop Advisors', 'og:description': desc, 'og:type': 'website',
-      'og:url': location.href.split('#')[0] + (l ? '#home/' + l.id : ''), 'og:image': l && l.photos && l.photos[0] ? l.photos[0].src : '' };
+    const og = { 'og:title': l ? `${l.name}, ${l.loc}` : document.title || OG_DEFAULT['og:title'], 'og:description': desc, 'og:type': 'website',
+      'og:url': l ? location.href.split('#')[0] + '#home/' + l.id : OG_DEFAULT['og:url'] || location.href.split('#')[0],
+      // A home without a photo gets no preview picture (BL-020: no stand-in pictures); other pages use the site's own card.
+      'og:image': l ? (l.photos && l.photos[0] ? l.photos[0].src : '') : OG_DEFAULT['og:image'] };
     Object.entries(og).forEach(([k, val]) => { const m = metaTag('property', k); val ? m.content = val : m.remove(); });
     let ld = document.getElementById('bl-ld');
     if (!l || l.sample !== false) { if (ld) ld.remove(); return; }
@@ -394,7 +402,8 @@
     if (pg || (m && !l && window.BLPages)) {
       home.hidden = true; prop.hidden = true; page.hidden = false; current = '';
       document.title = window.BLPages.render(pg ? location.hash.slice(2) : 'missing-home', page) + ' · Brickloop Advisors';
-      setMeta(null);
+      const lede = $('.phero .lede', page);
+      setMeta(null, lede && lede.textContent.trim().length > 40 ? lede.textContent.trim().slice(0, 300) : '');
       jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
@@ -406,6 +415,9 @@
     } else {
       const wasProp = !prop.hidden || !page.hidden;
       prop.hidden = true; page.hidden = true; home.hidden = false; current = '';
+      // BL-026: while the page scripts are still arriving, a shared link to a page lands here first; keep the homepage hidden then.
+      const deepLink = /^#(\/|home\/)/.test(location.hash) && !window.BLPages;
+      if (!deepLink && window.BLHero) window.BLHero(); // its picture waits while a shared link shows another page
       document.title = 'Brickloop Advisors · Bengaluru homes';
       setMeta(null);
       const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
@@ -413,6 +425,7 @@
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       else if (wasProp) jump(() => scrollTo(0, 0));
     }
+    if (home.hidden || !/^#(\/|home\/)/.test(location.hash) || window.BLPages) document.documentElement.classList.remove('deep');
     $('#mainnav').classList.remove('open'); $('.menu').setAttribute('aria-expanded', 'false');
     // The phone contact bar first draws before the listings are known; a shared #home/<id> link then
     // offered a general call back. Redraw it once the page is in place, so it books a visit to this home (BL-020).

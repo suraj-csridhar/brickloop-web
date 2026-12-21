@@ -3,13 +3,47 @@
 <head>
 <meta charset="utf-8">
 <title>Brickloop Advisors · Bengaluru homes</title>
+<!-- Preview only. Remove this line when the site goes live on www.brickloop.co.in (BL-026 launch list in docs/BL-026-experience.md). -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Brickloop Advisors helps you find, assess and buy a home in Bengaluru.">
+<link rel="canonical" href="https://www.brickloop.co.in/">
+<meta property="og:site_name" content="Brickloop Advisors">
+<meta property="og:title" content="Brickloop Advisors · Bengaluru homes">
+<meta property="og:description" content="Brickloop Advisors helps you find, assess and buy a home in Bengaluru.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_IN">
+<meta property="og:url" content="https://www.brickloop.co.in/">
+<meta property="og:image" content="https://www.brickloop.co.in/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pen-and-ink montage of Bengaluru landmarks">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f7f4ee">
+<script>
+/* BL-026: a shared link to a page (#/...) or a home (#home/...) opens on that page, not on the homepage first,
+   and does not spend the phone's connection on the homepage picture. On the homepage the picture is fetched first, as before. */
+(function () {
+  var d = document, deep = /^#(\/|home\/)/.test(location.hash);
+  window.BLHero = function () {
+    var i = d.querySelector('#top .city img[data-srcset]'); if (!i) return;
+    i.srcset = i.getAttribute('data-srcset'); i.src = i.getAttribute('data-src'); i.removeAttribute('data-srcset'); i.removeAttribute('data-src');
+  };
+  if (deep) {
+    d.documentElement.classList.add('deep');
+    setTimeout(function () { d.documentElement.classList.remove('deep'); window.BLHero(); }, 12000);
+  } else {
+    var l = d.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = 'bengaluru.webp?v=landmarks'; l.setAttribute('fetchpriority', 'high');
+    l.setAttribute('imagesrcset', 'bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w'); l.setAttribute('imagesizes', '(max-width: 900px) calc(100vw - 40px), 48vw');
+    d.head.appendChild(l);
+  }
+})();
+</script>
+<style>html.deep #home-view{display:none}</style>
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts/fonts.css?v=20261217ink3">
+<link rel="stylesheet" href="fonts/fonts.css?v=20261221bl26">
 <link rel="stylesheet" href="site.css?v=20261217ink2">
 <link rel="stylesheet" href="pages.css?v=20261218bl2fix1">
 <link rel="stylesheet" href="eoi.css?v=20261217ink2">
@@ -17,12 +51,12 @@
 <link rel="stylesheet" href="v4.css?v=20261220bl20">
 <link rel="stylesheet" href="v5.css?v=20261217ink2">
 <link rel="stylesheet" href="assess.css?v=20261219s32b">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="ink.css?v=5">
 <link rel="stylesheet" href="discovery.css?v=20261219bl4">
 <link rel="stylesheet" href="stories.css?v=20261219journey">
 
-<link rel="stylesheet" href="journey.css?v=20261220bl23">
+<link rel="stylesheet" href="journey.css?v=20261221bl26">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Brickloop","alternateName":"Brickloop Advisors","url":"https://www.brickloop.co.in/","logo":"https://www.brickloop.co.in/horizontal_two_color.svg","image":"https://www.brickloop.co.in/og-image.jpg","telephone":"+91 63628 80197","email":"info@brickloop.co.in","address":{"@type":"PostalAddress","streetAddress":"Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura","addressLocality":"Bengaluru","postalCode":"560016","addressRegion":"Karnataka","addressCountry":"IN"},"areaServed":"Bengaluru"}</script>
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -56,7 +90,7 @@
         <p class="hx-alt"><span class="hx-ctx">Already shortlisted a home?</span> <a href="#/brief/second_opinion" data-lead="second_opinion">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
       </div>
     </div>
-    <figure class="city"><img src="bengaluru.webp?v=landmarks" srcset="bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w" sizes="(max-width: 900px) calc(100vw - 40px), 48vw" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
+    <figure class="city"><img data-src="bengaluru.webp?v=landmarks" data-srcset="bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w" sizes="(max-width: 900px) calc(100vw - 40px), 48vw" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"><script>if (!document.documentElement.classList.contains('deep')) BLHero();</script></figure>
   </section>
   <!-- 02 The Brickloop selection: curated discovery by kind of home -->
   <section class="sec xb" id="discover" aria-labelledby="sel-h">
@@ -119,10 +153,10 @@
         </div>
       </div>
       <div class="bl-paths">
-        <a href="#/yes-test"><img src="drawings/checklist.webp" width="92" height="92" loading="lazy" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
-        <a href="#/decision-note"><img src="drawings/review.webp" width="92" height="92" loading="lazy" alt=""><span><small>Deciding between homes?</small>Read a Decision Note</span></a>
-        <a href="#/true-cost"><img src="drawings/cost.webp" width="92" height="92" loading="lazy" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
-        <a href="#/compare"><img src="drawings/brochure.webp" width="92" height="92" loading="lazy" alt=""><span><small>Comparing on your own?</small>Compare side by side</span></a>
+        <a href="#/yes-test"><img src="drawings/256/checklist.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
+        <a href="#/decision-note"><img src="drawings/256/review.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Deciding between homes?</small>Read a Decision Note</span></a>
+        <a href="#/true-cost"><img src="drawings/256/cost.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
+        <a href="#/compare"><img src="drawings/256/brochure.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Comparing on your own?</small>Compare side by side</span></a>
       </div>
     </div>
   </section>
@@ -134,7 +168,7 @@
   <section class="xc" id="advisor" aria-labelledby="xc-h">
     <div class="wrap xc-grid">
       <div class="xc-side dark">
-        <img class="etch" src="drawings/advisors.webp" width="512" height="512" alt="" loading="lazy">
+        <img class="etch" src="drawings/advisors.webp" srcset="drawings/256/advisors.webp 256w, drawings/advisors.webp 512w" sizes="(max-width: 760px) 65vw, 245px" width="512" height="512" alt="" loading="lazy" decoding="async">
         <p class="eyebrow rv">Speak to an advisor</p>
         <h2 class="h-l rv d1" id="xc-h">The best part of buying a home is <em>living in it.</em></h2>
         <ol class="xc-steps rv d2"><li><b>A call back</b><span>An advisor calls to understand what you need.</span></li><li><b>A shortlist</b><span>Homes that fit, with what we know about each and what we do not yet.</span></li><li><b>Visits together</b><span>We come along and ask the questions with you.</span></li></ol>
@@ -169,7 +203,7 @@
 <script src="config.js?v=20261219s32"></script>
 <script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261220bl24"></script>
+<script src="boot.js?v=20261221bl26"></script>
 <!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
 <script src="stories-core.js?v=20261219journey" defer></script>
 <script src="stories.js?v=20261219journey" defer></script>

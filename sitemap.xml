@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BL-026: the site's pages and homes sit after a # in one address (static hosting), so search engines see one page.
+     Listed for www.brickloop.co.in, the address the site is meant to replace. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.brickloop.co.in/</loc><changefreq>weekly</changefreq></url>
+</urlset>

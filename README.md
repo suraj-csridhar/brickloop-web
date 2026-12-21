@@ -133,3 +133,10 @@ property type and configuration, budget, when they plan to buy and anything else
 the visit's campaign (UTM tags, ad click ids, referring site, first page), does not send the same request twice, and confirms without
 promising a home. The console names each answer and shows where the enquiry came from. Database change in
 `supabase/migrations/20261221025224_requirement_capture.sql` (applied to the Brickloop Supabase project on 21 Dec 2026). Audit and tests: `docs/BL-024-requirement-capture.md`.
+
+## BL-026 Navigation, mobile, accessibility and performance
+Audit-then-fix pass, no redesign. Shared links open on the page asked for (no homepage flash), the homepage picture loads only on the homepage,
+Inter is served from `fonts/` and Newsreader is trimmed to the weights used, five non-essential scripts wait until a shared page has drawn,
+contrast and focus fixes, focusable console tables, static share tags, `robots.txt`, `sitemap.xml` and a `404.html` that sends `/homes`-style
+addresses into the site. Before going live, remove the `noindex` line in `index.html`. Lighthouse results, test results and limitations:
+`docs/BL-026-experience.md`.

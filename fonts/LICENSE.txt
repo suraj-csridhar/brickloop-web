@@ -1,4 +1,5 @@
-Newsreader and Geist are licensed under the SIL Open Font License 1.1
+Newsreader, Geist and Inter are licensed under the SIL Open Font License 1.1
 (https://openfontlicense.org). Copies were downloaded from Google Fonts for offline use.
 Newsreader: Copyright The Newsreader Project Authors.
 Geist: Copyright Vercel.
+Inter: Copyright The Inter Project Authors.

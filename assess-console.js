@@ -106,7 +106,7 @@
         ${fSel('kind', 'Kind of home', [['apartment', 'Apartments'], ['villa', 'Villas'], ['plot', 'Plots']], KIND_OF[(focus || projects[0] || {}).home_type] || 'apartment')}
         <label class="consent wide"><input type="checkbox" name="qa"><span>QA test case: never shown on the public site, even when approved</span></label></div>
         <button class="btn" type="submit">Create with the 32 checks</button><p class="done" role="status" hidden></p></form>` : ''}
-      <div class="ctable-wrap"><table class="ct aed-list"><thead><tr><th>Project</th><th>Phase</th><th>Public</th><th>Working version</th><th></th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct aed-list"><thead><tr><th>Project</th><th>Phase</th><th>Public</th><th>Working version</th><th></th></tr></thead><tbody>
       ${rows.map(a => { const vv = ver(a), pub = vv.find(v => v.state === 'approved'), work = vv.find(v => ['draft', 'submitted', 'returned'].includes(v.state));
         return `<tr><td><b>${esc(name(a.project_id))}</b>${a.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${esc(a.phase)}</td>
           <td>${pub ? `Version ${pub.version_no}<br><span class="mute">${esc(AS.day(pub.approved_at))}</span>` : '<span class="mute">Assessment pending</span>'}</td>
@@ -374,7 +374,7 @@
     const rows = ar.data || [];
     box.innerHTML = `<div class="crow"><p class="mute">A corridor is a stretch of the city whose homes share market figures, metro lines, roads and job hubs. Checks 26 to 32 of every project in it read from here. Figures older than six months stop counting until they are refreshed.</p></div>
       ${canEdit() ? `<form class="cpanel" id="cNew"><h2 class="h-s">Add a corridor</h2><div class="aed-grid">${fIn('name', 'Name', '', 'text', 'required maxlength="80" placeholder="For example Hebbal to Yelahanka"')}${fIn('id', 'Short id', '', 'text', 'required maxlength="60" pattern="[a-z0-9-]{2,60}" placeholder="hebbal-yelahanka"')}${fIn('localities', 'Localities, separated by commas', '', 'text', 'class="wide"')}<label class="consent wide"><input type="checkbox" name="qa"><span>QA test corridor: never shown on the public site</span></label></div><button class="btn" type="submit">Add</button><p class="done" role="status" hidden></p></form>` : ''}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Corridor</th><th>Projects</th><th>Approved figures</th><th></th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Corridor</th><th>Projects</th><th>Approved figures</th><th></th></tr></thead><tbody>
       ${rows.map(r => { const ap = (sn.data || []).find(x => x.market_area_id === r.id && x.state === 'approved'), dr = (sn.data || []).some(x => x.market_area_id === r.id && x.state === 'draft');
         return `<tr><td><b>${esc(r.name)}</b>${r.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${(pm.data || []).filter(x => x.market_area_id === r.id).length}</td>
           <td>${ap ? `As of ${esc(AS.day(ap.as_of))}${AS.stale(ap.as_of) ? ' <b>(over six months old)</b>' : ''}` : '<span class="mute">None yet</span>'}${dr ? '<br><span class="mute">New figures in draft</span>' : ''}</td><td><a class="lk" href="#/console/corridors/${esc(r.id)}">Open</a></td></tr>`; }).join('') || '<tr><td colspan="4" class="mute">No corridors yet.</td></tr>'}
@@ -499,7 +499,7 @@
     // Approvers also see opinions waiting for them that are not in their own inbox
     const extra = ops.filter(o => !reqs.some(r => r.id === o.brief_id));
     box.innerHTML = `<p class="mute">Second-opinion requests from the website and from signed-in buyers. The team prepares each one; a Super Admin shares it with the buyer’s account. Nothing here is ever public.</p>
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Client</th><th>Home</th><th>Second opinion</th><th></th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Client</th><th>Home</th><th>Second opinion</th><th></th></tr></thead><tbody>
       ${reqs.map(r => { const o = ops.find(x => x.brief_id === r.id && x.state !== 'withdrawn');
         return `<tr><td>${esc(r.ref)}</td><td>${esc(r.full_name || '')}</td><td>${esc(r.project_name || '')}</td><td>${o ? `<span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span>` : '<span class="mute">Not started</span>'}</td><td><a class="lk" href="#/console/opinions/${esc(r.id)}">Open</a></td></tr>`; }).join('')}
       ${extra.map(o => `<tr><td colspan="3" class="mute">Request assigned to another advisor</td><td><span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span></td><td><a class="lk" href="#/console/opinions/${esc(o.brief_id)}">Open</a></td></tr>`).join('')}
