@@ -29,7 +29,7 @@ const INBOX = [
     contact_channel: 'phone', contact_time: 'Morning', assigned_advisor: null, user_id: null, full_name: 'Test Caller', phone: '+919845000000',
     payload: { intent: 'callback', message: 'Please call me back.', page: '#home/p1', call_opt_in: true }, created_at: now, updated_at: now },
 ];
-const result = data => { const p = Promise.resolve({ data, error: null }); const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, then: (a, b) => p.then(a, b) }; return q; };
+const result = data => { const p = Promise.resolve({ data, error: null }); const q = { select: () => q, gte: () => q, lte: () => q, not: () => q, is: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, then: (a, b) => p.then(a, b) }; return q; };
 const sb = {
   auth: {
     onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },

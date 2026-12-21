@@ -24,7 +24,7 @@ const people = [
   { id: cm, email: 'cm@example.test', full_name: 'Casey', roles: ['listings_editor', 'member'], deactivated_at: null },
   { id: sales, email: 'sales@example.test', full_name: 'Sam', roles: ['advisor', 'member'], deactivated_at: now, deactivation_reason: 'Left' },
 ];
-const result = data => { const p = Promise.resolve({ data, error: null }); const q = { select: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, then: (a, b) => p.then(a, b) }; return q; };
+const result = data => { const p = Promise.resolve({ data, error: null }); const q = { select: () => q, gte: () => q, lte: () => q, not: () => q, is: () => q, eq: () => q, in: () => q, order: () => q, limit: () => q, then: (a, b) => p.then(a, b) }; return q; };
 const sb = {
   auth: {
     onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; },
@@ -102,12 +102,12 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   // Sales: the same access as Content Manager for now
   access = { active: true, roles: ['advisor', 'member'] };
   await go('#/console/audit');
-  // except Testimonials, which BL-021 keeps to Content Manager and Super Admin (like media in BL-018)
+  // BL-028: identical to Content Manager, Testimonials included
   assert.ok(cmTabs.includes('Testimonials'));
-  assert.equal(tabs().join('|'), cmTabs.filter(t => t !== 'Testimonials').join('|'));
+  assert.equal(tabs().join('|'), cmTabs.join('|'));
   await go('#/console/clients');
-  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Today', 'a Testimonials address falls back to Today for Sales');
-  console.log('  ok Sales gets the same tabs as Content Manager except Testimonials');
+  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Testimonials', 'Sales opens Testimonials');
+  console.log('  ok Sales gets exactly the same tabs as Content Manager (BL-028)');
 
   // A leftover approver role is part of Super Admin now and opens nothing
   access = { active: true, roles: ['approver', 'member'] };

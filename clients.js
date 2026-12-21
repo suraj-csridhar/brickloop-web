@@ -86,13 +86,16 @@
   const uuid = () => crypto.randomUUID ? crypto.randomUUID()
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 
-  // opt: {boss: Super Admin, me: user id}. Content Manager and Super Admin only; Sales never get this tab.
+  // opt: {boss: Super Admin, me: user id}. Super Admin, Content Manager and Sales (identical team access since BL-028).
   async function manage(box, sb, opt = {}) {
     const boss = !!opt.boss, me = opt.me;
     const table = () => sb.from('client_stories');
+    const COLS = 'id,byline,quote,dilemma,advice,outcome,position,state,permission,updated_at,photo_path,service,project_id,given_on,featured';
+    const rows = cols => table().select(cols).order('featured', {ascending: false}).order('position').order('updated_at', {ascending: false});
+    // BL-028 adds review_note (why a testimonial was returned); an older database answers without it.
+    const listed = rows(COLS + ',review_note').then(x => x.error && /review_note/.test(x.error.message || '') ? rows(COLS) : x);
     const [list, staff, homes] = await Promise.all([
-      table().select('id,byline,quote,dilemma,advice,outcome,position,state,permission,updated_at,photo_path,service,project_id,given_on,featured')
-        .order('featured', {ascending: false}).order('position').order('updated_at', {ascending: false}),
+      listed,
       sb.rpc('testimonial_staff_details'),
       sb.from('projects').select('id,name,listing_state').order('name'),
     ]);
@@ -117,7 +120,7 @@
         a.push(['archived', 'Archive']);
       } else if (r.state === 'review') {
         if (boss && r.edited_by !== me) a.push(['published', 'Approve and publish']);
-        a.push(['draft', 'Return to draft'], ['archived', 'Archive']);
+        a.push(r.edited_by === me ? ['draft', 'Take back to draft'] : ['return', 'Return for corrections'], ['archived', 'Archive']);
       } else if (r.state === 'published') {
         a.push(['draft', 'Unpublish'], ['archived', 'Archive']);
         if (boss) a.push(['order', 'Change order']);
@@ -126,11 +129,13 @@
       }
       if (boss && (r.state === 'draft' || r.state === 'published')) a.push(['feature', r.featured ? 'Remove from featured' : 'Feature']);
       if (r.permission && r.state !== 'draft') a.push(['withdraw', 'Client withdrew consent']);
+      if (boss) a.push(['history', 'History']);
       return a.map(([k, t]) => `<button class="lk" type="button" data-action="${k}" data-id="${esc(r.id)}">${t}</button>`).join('');
     };
     const facts = r => [STATE[r.state] || r.state, r.featured ? 'Featured' : '', `Order ${r.position}`,
       r.permission ? `Consent recorded${r.consent_at ? ' ' + when(r.consent_at) : ''}${r.consent_note ? ': ' + r.consent_note : ''}` : 'Consent needed',
-      r.state === 'review' && boss && r.edited_by === me ? 'You edited this, so another Super Admin publishes it' : '']
+      r.state === 'review' && boss && r.edited_by === me ? 'You edited this, so another Super Admin publishes it' : '',
+      r.state === 'draft' && r.review_note ? 'Returned: ' + r.review_note : '']
       .filter(Boolean).map(esc).join(' · ');
     const groups = ['review', 'draft', 'published', 'archived'].map(s => [s, data.filter(r => r.state === s)]).filter(g => g[1].length);
 
@@ -242,6 +247,13 @@
       if (action === 'withdraw') {
         if (!confirm('Take this testimonial off the website for good, archive it and delete its photograph?')) return;
         return write(r, {permission: false}, () => dropFile(r.photo_path));
+      }
+      if (action === 'history') { location.hash = '#/console/audit?area=client_stories&q=' + encodeURIComponent(r.byline || ''); return; }
+      if (action === 'return') {
+        const why = prompt('What needs correcting? The person who wrote it sees this beside the testimonial.');
+        if (why === null) return;
+        if (!why.trim()) { say('Say what needs correcting before returning the testimonial.'); return; }
+        return write(r, {state: 'draft', review_note: why.trim().slice(0, 500)});
       }
       if (action === 'archived' && !confirm(r.state === 'published' ? 'Take this testimonial off the website and archive it?' : 'Archive this testimonial?')) return;
       if (action === 'draft' && r.state === 'published' && !confirm('Take this testimonial off the website? It goes back to draft with its wording and consent kept.')) return;

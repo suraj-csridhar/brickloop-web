@@ -34,6 +34,9 @@
     };
   };
 
+  // BL-028: the console previews an unpublished listing with the same mapping the site uses.
+  window.BLHooks.fromDb = fromDb;
+
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
     const base = `${C.url}/rest/v1/projects?listing_state=eq.published&apikey=${encodeURIComponent(C.key)}`;
