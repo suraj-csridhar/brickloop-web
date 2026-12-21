@@ -24,7 +24,7 @@ begin
   perform set_config('role', 'authenticated', true);
   if private.can_manage_media() then r := r || 'ok sales media; '; else r := r || 'FAIL sales media; '; end if;
   insert into public.client_stories (byline, quote, state, permission, consent_note, service, given_on, position)
-    values ('QA BL-028 client', 'QA words', 'draft', true, 'QA consent by phone', 'Finding a home', current_date, 990) returning id into s1;
+    values ('QA BL-028 client', 'QA words', 'draft', true, 'QA consent by phone', 'home_search', current_date, 990) returning id into s1;
   r := r || 'ok sales drafts testimonial; ';
   perform set_config('request.jwt.claims', json_build_object('sub', u_mem, 'role', 'authenticated')::text, true);
   if not private.can_manage_media() then r := r || 'ok member no media; '; else r := r || 'FAIL member media; '; end if;
