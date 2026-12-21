@@ -17,7 +17,7 @@ const MIG = 'supabase/migrations/20261221120000_testimonial_trust.sql';
 const PHOTO = 'testimonials/11111111-2222-4333-8444-555555555555.webp';
 const PHOTO2 = 'testimonials/66666666-2222-4333-8444-555555555555.webp';
 // The testimonial parts of BL-028: Sales = Content Manager, review_note, the BL-028 guard and audit trigger.
-const part = (from, to) => BL028.slice(BL028.indexOf(from), BL028.indexOf(to));
+const part = (from, to) => { const i = BL028.indexOf(from), j = BL028.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return BL028.slice(i, j); };
 const BL028_STORIES = part('create or replace function private.can_manage_media()', '-- 2. Listings')
   + part('alter table public.client_stories add column if not exists review_note', '-- 5. Enquiry inbox');
 
@@ -174,8 +174,14 @@ const BL028_STORIES = part('create or replace function private.can_manage_media(
     await ok('AC-12 visitors and members cannot read consent records or staff fields', async () => {
       for (const who of [null, 'member']) {
         await as(who);
-        for (const col of ['consent_note', 'consent_by', 'consent_at', 'permission', 'edited_by', 'approved_by', 'review_note']) {
+        for (const col of ['consent_note', 'consent_by', 'consent_at', 'edited_by', 'approved_by'].concat(who ? [] : ['permission', 'review_note'])) {
           await fails(`select ${col} from public.client_stories`, /permission denied/);
+        }
+        // Members may read two columns (granted since BL-007 and BL-028), and only on published rows, where they say
+        // nothing private: permission is always true and review_note is always empty.
+        if (who) {
+          const r = await q('select permission, review_note from public.client_stories');
+          assert.ok(r.length && r.every(x => x.permission === true && x.review_note === null));
         }
         if (who) assert.equal((await q('select * from public.testimonial_staff_details()')).length, 0);
         else await fails('select * from public.testimonial_staff_details()', /permission denied/);

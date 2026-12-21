@@ -41,7 +41,9 @@ Asset versions bumped (`boot.js`, `journey.css`) so visitors get the new files.
 - `tests/trust-db.cjs` (PGlite, live definitions through BL-028 plus this migration): AC-01 to AC-06, AC-08 to AC-12, audit rows, rollback and re-apply.
 - `tests/trust-console.cjs` (jsdom): AC-01, AC-07, AC-09, AC-10, AC-12, AC-13, AC-14, the homepage link, `#/experiences`, the property line and the Privacy notice.
 - `tests/testimonials-console.cjs` updated for two rule changes: the storage stand-in returns what Supabase returns, and a reworded draft gives a new consent note.
-- Results: see the pull request.
+- `tests/browser/bl029.mjs` (Playwright, chrome-headless-shell 161, fixtures): at 360, 390, 430, 768, 1024 and 1440 px, the homepage link, `#/experiences` order, photo only where one exists, long names and words, no sideways scroll, the property line, none published and database down; no request for consent or staff fields.
+- Results, 21 Dec 2026: `trust-db` 10 of 10, `trust-console` 5 of 5, all 27 node suites pass, `bl029.mjs` 67 of 67, `bl022.mjs` 51 of 51 and `bl023.mjs` 107 of 107 (regression), no script errors.
+- Not tested: real phones, Safari, a real photo in Supabase Storage, and the migration on the live database (needs Suraj's yes).
 
 ## 5. Credibility audit: claims for the business owner
 Nothing below was changed. No credentials, partnerships, counts, ratings or awards exist on the site.

@@ -400,7 +400,7 @@
   /* ================= Client experiences (BL-029) ================= */
   // Every published testimonial. clients.js fills #xp-all; nothing is shown that a client has not approved.
   function experiences(v) {
-    v.innerHTML = hero('Client experiences', 'In their <em>own words.</em>', 'Clients describe Brickloop’s advice in their own words, published with their consent.') + `
+    v.innerHTML = hero('Client experiences', 'In their <em>own words.</em>', 'Clients describe Brickloop’s advice, published with their consent.') + `
     <section class="sec xp-all"><div class="wrap"><div id="xp-all" aria-live="polite"></div></div></section>` + cta();
     if (window.BLClients) window.BLClients.all();
     return 'Client experiences';

@@ -130,7 +130,7 @@ const answer = (list, total, okay = true) => async url => !/client_stories/.test
   assert.ok(btn('d1', 'Client withdrew consent'), 'offered on a consented draft');
   removeWorks = false; writes.length = 0;
   btn('d1', 'Client withdrew consent').click(); await settle();
-  assert.deepEqual(writes[0], { permission: false, state: 'archived' });
+  assert.equal(JSON.stringify(writes[0]), JSON.stringify({ permission: false, state: 'archived' }));
   assert.equal(rows[0].state, 'archived');
   assert.equal(rows[0].photo_path, null);
   assert.match(say(), /photograph could not be deleted/);
