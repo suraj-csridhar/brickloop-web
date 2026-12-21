@@ -369,6 +369,7 @@
     if (time) row.contact_time = time.slice(0, 80);
     const { data, error } = await sb.from('briefs').insert(row).select('ref').single();
     if (error) throw error;
+    if (window.BLLead && window.BLLead.crmKick) window.BLLead.crmKick();
     return data.ref;
   }
   const phoneOk = p => /^\+?[0-9 ]{10,16}$/.test(p);
@@ -410,6 +411,7 @@
           if (c.error) throw c.error;
           const { data, error } = await sb.from('eois').insert({ project_id: l.id, contact_channel: ch }).select('ref').single();
           if (error) throw error;
+          if (window.BLLead && window.BLLead.crmKick) window.BLLead.crmKick();
           say(`Registered. Your reference is <b>${esc(data.ref)}</b>. You can follow each step, or withdraw, in <a class="lk" href="#/account">your account</a>.`);
         } catch (err) { say(esc(nice(err))); }
       });
@@ -1219,29 +1221,53 @@
     d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /* BL-025: the CRM queue. Every website enquiry gets one entry; the Edge Function "crm-sync" sends it and records the CRM lead id.
+     Customer assignment and follow-up stay in the CRM. Only Super Admin sees this tab or can send again. */
+  const SYNC = { held: 'Held (sending off)', pending: 'Pending', sending: 'Processing', delivered: 'Synced', failed: 'Failed',
+    uncertain: 'Reconciliation required', duplicate: 'Duplicate (older rule)' };
+  const SYNC_TYPE = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirement', second_opinion: 'Second opinion', eoi: 'EOI' };
+  const syncKick = () => { if (window.BLLead && window.BLLead.crmKick) window.BLLead.crmKick(); };
   async function cCrm(box) {
     const [st, ob] = await Promise.all([
       sb.from('settings').select('value').eq('key', 'crm_delivery').maybeSingle(),
-      sb.from('outbox').select('id, state, payload, attempts, last_error, created_at, delivered_at').order('id', { ascending: false }).limit(100),
+      sb.from('outbox').select('id, state, payload, enquiry_ref, crm_lead_id, attempts, last_error, last_attempt_at, created_at, delivered_at, reconciled_at')
+        .order('id', { ascending: false }).limit(300),
     ]);
-    const mode = st.data ? st.data.value : 'held';
+    const mode = st.data ? st.data.value : 'held', rows = ob.data || [];
+    const n = k => rows.filter(o => o.state === k).length;
+    const kind = o => { const c = o.payload.context || {}; const k = c.intent || c.kind || o.payload.property_interest || ''; return SYNC_TYPE[k] || String(k).replace(/_/g, ' '); };
+    const act = o => {
+      if (o.state === 'uncertain') return `<button class="lk" data-found="${o.id}">Found in CRM</button> <button class="lk" data-retry="${o.id}" data-risky="1">Send again</button>`;
+      if (['failed', 'duplicate', 'held'].includes(o.state)) return `<button class="lk" data-retry="${o.id}">Send now</button>${o.state === 'failed' ? ` <button class="lk" data-found="${o.id}">Found in CRM</button>` : ''}`;
+      return '';
+    };
+    const tile = (k, t) => `<div class="ttile st"><b>${n(k)}</b><span>${t}</span></div>`;
     box.innerHTML = `<div class="cpanel"><h2 class="h-s">Sending to the CRM is ${mode === 'on' ? '<b>on</b>' : '<b>held</b>'}.</h2>
-      <p class="mute">${mode === 'on' ? 'New leads go to the CRM automatically.' : 'Leads wait here. Nothing is sent to the CRM until you turn sending on.'}</p>
-      <p class="mute">The CRM team owns intake. Assign requests with no owner to the founder. Call a buyer only when the request records their opt-in.</p>
+      <p class="mute">${mode === 'on' ? 'New enquiries go to the CRM automatically.' : 'Enquiries wait here. Nothing is sent to the CRM until you turn sending on.'}</p>
+      <p class="mute">Each website enquiry is sent once. The CRM handles duplicates, assignment and follow-up. “Reconciliation required” means the CRM did not reply clearly, so the lead may already be there: look for the website reference in the CRM before sending again.</p>
       <button class="btn" data-mode="${mode === 'on' ? 'held' : 'on'}">${mode === 'on' ? 'Hold sending' : 'Turn sending on'}</button>
       <p class="done" role="status" hidden></p></div>
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>#</th><th>State</th><th>Lead</th><th>Kind</th><th>Tries</th><th>Last error</th><th>Created</th><th></th></tr></thead><tbody>
-      ${(ob.data || []).map(o => `<tr>${cell(o.id)}${cell('<span class="tag ' + o.state + '">' + esc(o.state) + '</span>')}${cell(esc(o.payload.lead_name || ''))}${cell(esc(o.payload.property_interest || ''))}${cell(o.attempts)}${cell(esc(o.last_error || ''))}${cell(whenT(o.created_at))}<td>${['failed', 'uncertain', 'duplicate', 'held'].includes(o.state) ? `<button class="lk" data-retry="${o.id}">Send now</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">The queue is empty.</td></tr>'}
+      <div class="ttiles">${tile('pending', 'Pending')}${tile('sending', 'Processing')}${tile('delivered', 'Synced')}${tile('failed', 'Failed')}${tile('uncertain', 'Reconciliation required')}${n('held') ? tile('held', 'Held') : ''}</div>
+      ${rows.length ? fbar('fc', 'Reference, name or CRM id', [['state', 'Status', Object.keys(SYNC).filter(k => n(k)).map(k => [k, SYNC[k]])]]) : ''}
+      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Enquiry</th><th>Type</th><th>Lead</th><th>Status</th><th>CRM lead id</th><th>Tries</th><th>Last attempt</th><th>Reason</th><th></th></tr></thead><tbody>
+      ${rows.map(o => `<tr data-s="${srch(o.enquiry_ref, o.payload.lead_name, o.crm_lead_id, o.id)}" data-f-state="${esc(o.state)}">${cell(esc(o.enquiry_ref || '#' + o.id))}${cell(esc(kind(o)))}${cell(esc(o.payload.lead_name || ''))}${cell('<span class="tag ' + esc(o.state) + '">' + esc(SYNC[o.state] || o.state) + '</span>')}${cell(o.crm_lead_id ? '<code>' + esc(o.crm_lead_id) + '</code>' : '')}${cell(o.attempts)}${cell(whenT(o.last_attempt_at))}${cell(esc(o.last_error || ''))}<td>${act(o)}</td></tr>`).join('') || '<tr><td colspan="9" class="mute">No website enquiries yet.</td></tr>'}
       </tbody></table></div>`;
-    const msg = $('.done', box);
+    if (rows.length) wireFilter(box, 'fc', 'enquiries');
+    const msg = $('.done', box), again = () => { syncKick(); setTimeout(() => { if (box.isConnected) cCrm(box); }, 2500); };
     $('[data-mode]', box).addEventListener('click', async e => {
       const m = e.currentTarget.dataset.mode;
-      if (m === 'on' && !confirm('Turn sending on? Held and new leads will go to the Brickloop CRM.')) return;
-      if (await rpc('set_crm_delivery', { mode: m }, msg)) cCrm(box);
+      if (m === 'on' && !confirm('Turn sending on? Held and new enquiries will go to the Brickloop CRM.')) return;
+      if (await rpc('set_crm_delivery', { mode: m }, msg)) { if (m === 'on') again(); else cCrm(box); }
     });
     $$('[data-retry]', box).forEach(b => b.addEventListener('click', async () => {
-      if (!confirm('Send this lead to the CRM now?')) return;
-      if (await rpc('retry_delivery', { item: +b.dataset.retry }, msg)) cCrm(box);
+      const risky = b.dataset.risky === '1';
+      if (!confirm(risky ? 'The CRM may already have this lead. Send it again only if you have checked the CRM and it is not there. Send again?' : 'Send this enquiry to the CRM now?')) return;
+      if (await rpc('retry_delivery', { item: +b.dataset.retry }, msg)) { cCrm(box); again(); }
+    }));
+    $$('[data-found]', box).forEach(b => b.addEventListener('click', async () => {
+      const id = prompt('This marks the enquiry as Synced without sending it. Paste the lead id from the CRM if you have it (optional):', '');
+      if (id === null) return;
+      if (await rpc('reconcile_delivery', { item: +b.dataset.found, crm_id: id.trim() || null, note: null }, msg)) cCrm(box);
     }));
   }
 
@@ -1459,7 +1485,7 @@
       const O = ob.data || [];
       h += `<h2 class="h-s">CRM queue</h2><div class="ttiles">
         ${tile(count(O, o => o.state === 'held'), 'Leads held', '#/console/crm')}
-        ${tile(count(O, o => ['failed', 'uncertain', 'duplicate'].includes(o.state)), 'Need a retry', '#/console/crm')}</div>`;
+        ${tile(count(O, o => ['failed', 'uncertain'].includes(o.state)), 'CRM sync needs a look', '#/console/crm')}</div>`;
       const [list, pend, lg] = await Promise.all([people(), sb.from('pending_roles').select('email'), sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(5)]);
       const wk = Date.now() - 7 * 864e5;
       h += `<h2 class="h-s">People</h2><div class="ttiles">
