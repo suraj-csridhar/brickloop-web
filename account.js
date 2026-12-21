@@ -706,7 +706,7 @@
     box.innerHTML = `<div class="crow"><p class="mute">${has('admin') ? 'Every enquiry from the website and signed-in clients.' : 'Enquiries assigned to you.'}</p>${has('admin') && rows.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
       ${rows.length ? fbar('fe', 'Ref, name, mobile or home', [['status', 'Status', sts.map(x => [x, STATUS[x] || x])], ['kind', 'Kind', kinds.map((x, i) => ['k' + i, x])],
         ...(has('admin') ? [['adv', 'Advisor', [['none', 'Not assigned'], ...advIds.map(a => [a, esc(names[a] || 'Advisor')])]]] : [])]) : ''}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
       ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, (r.payload || {}).email, r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || '') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : ''))}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
       </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<div id="cdetail"></div>`;
     if (rows.length) {
@@ -877,7 +877,7 @@
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', [...new Set(rows.map(r => r.listing_state))].map(x => [x, LSTATE[x] || x])], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.featured ? '<br><b>Featured</b><span class="mute"> · position ' + esc(r.featured_order || 'not set') + '</span>' : '') + (r.delist_reason ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : ''))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
@@ -1004,7 +1004,7 @@
       const items = (lg.data || []).filter(a => a.table_name !== 'projects' || a.row_id === id);
       d.innerHTML = `<div class="cpanel"><h2 class="h-m">History of ${esc(r.name)}</h2>
         <p class="mute">Newest first. Nothing in a listing's history is ever deleted. Enquiries for this home stay in Enquiries.</p>
-        ${lg.error ? `<p>${esc(nice(lg.error))}</p>` : `<div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>What changed</th></tr></thead><tbody>
+        ${lg.error ? `<p>${esc(nice(lg.error))}</p>` : `<div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>What changed</th></tr></thead><tbody>
         ${items.map(a => `<tr>${cell(whenT(a.at))}${cell(esc(a.actor ? whoName(a.actor, list) : 'System or website'))}${cell(esc((a.table_name === 'projects' ? '' : (AREA[a.table_name] || a.table_name) + ': ') + auditSays(a)))}</tr>`).join('') || '<tr><td colspan="3" class="mute">No changes recorded yet.</td></tr>'}
         </tbody></table></div>`}
         <button class="lk" type="button" data-close>Close</button></div>`;
@@ -1249,7 +1249,7 @@
       <p class="done" role="status" hidden></p></div>
       <div class="ttiles">${tile('pending', 'Pending')}${tile('sending', 'Processing')}${tile('delivered', 'Synced')}${tile('failed', 'Failed')}${tile('uncertain', 'Reconciliation required')}${n('held') ? tile('held', 'Held') : ''}</div>
       ${rows.length ? fbar('fc', 'Reference, name or CRM id', [['state', 'Status', Object.keys(SYNC).filter(k => n(k)).map(k => [k, SYNC[k]])]]) : ''}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Enquiry</th><th>Type</th><th>Lead</th><th>Status</th><th>CRM lead id</th><th>Tries</th><th>Last attempt</th><th>Reason</th><th></th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Enquiry</th><th>Type</th><th>Lead</th><th>Status</th><th>CRM lead id</th><th>Tries</th><th>Last attempt</th><th>Reason</th><th></th></tr></thead><tbody>
       ${rows.map(o => `<tr data-s="${srch(o.enquiry_ref, o.payload.lead_name, o.crm_lead_id, o.id)}" data-f-state="${esc(o.state)}">${cell(esc(o.enquiry_ref || '#' + o.id))}${cell(esc(kind(o)))}${cell(esc(o.payload.lead_name || ''))}${cell('<span class="tag ' + esc(o.state) + '">' + esc(SYNC[o.state] || o.state) + '</span>')}${cell(o.crm_lead_id ? '<code>' + esc(o.crm_lead_id) + '</code>' : '')}${cell(o.attempts)}${cell(whenT(o.last_attempt_at))}${cell(esc(o.last_error || ''))}<td>${act(o)}</td></tr>`).join('') || '<tr><td colspan="9" class="mute">No website enquiries yet.</td></tr>'}
       </tbody></table></div>`;
     if (rows.length) wireFilter(box, 'fc', 'enquiries');
@@ -1293,7 +1293,7 @@
       <h2 class="h-s">Everyone</h2>
       <details class="rkey"><summary>What each role can do</summary><dl class="kv">${ROLES.map(r => `<div><dt>${ROLE_NAME[r]}</dt><dd>${esc(ROLE_SAYS[r])}</dd></div>`).join('')}<div><dt>Member</dt><dd>Every signed-in person: saved homes, requests and EOIs</dd></div></dl></details>
       ${fbar('fp', 'Name, email or mobile', [['role', 'Role', [['team', 'Brickloop team'], ['member', 'Members only'], ...ROLES.map(r => [r, ROLE_NAME[r]]), ...(list.some(isOff) ? [['off', 'Deactivated']] : [])]]])}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
       ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : '', isOff(p) ? 'off' : ''].join(' '))}">
         <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}${isOff(p) ? ' <span class="label">Deactivated</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
           ${isOff(p) ? `<br><span class="mute">Deactivated ${when(p.deactivated_at)}: ${esc(p.deactivation_reason || '')}</span> <button class="lk" data-react="${p.id}">Reactivate</button>` : p.id !== me && 'deactivated_at' in p ? `<br><button class="lk" data-deact="${p.id}">Deactivate</button>` : ''}</td>
@@ -1400,7 +1400,7 @@
     const subject = a => ['user_roles', 'user_deactivations'].includes(a.table_name) ? whoName((a.after || a.before || {}).user_id, list) : (a.row_id || '');
     box.innerHTML = `<div class="crow"><p class="mute">Every change to listings, enquiries, roles and settings, newest first. What clients wrote in their requests is never copied here.</p>${data.length ? '<button class="btn ghost" data-csv>Download shown as CSV</button>' : ''}</div>
       ${fbar('fa', 'Listing, person or change', [['area', 'Area', Object.entries(AREA).filter(([k]) => data.some(a => a.table_name === k))], ['who', 'Who', actors.map(x => [x, esc(x === 'system' ? 'System or website' : whoName(x, list))])]])}
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th><th>Record</th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th><th>Record</th></tr></thead><tbody>
       ${data.map(a => `<tr data-s="${srch(auditSays(a), subject(a), whoName(a.actor, list))}" data-f-area="${esc(a.table_name)}" data-f-who="${esc(a.actor || 'system')}" data-id="${a.id}">${cell(whenT(a.at))}${cell(esc(a.actor ? whoName(a.actor, list) : 'System or website'))}${cell(esc(AREA[a.table_name] || a.table_name))}${cell(esc(auditSays(a)))}${cell('<span class="mute">' + esc(subject(a)) + '</span>')}</tr>`).join('') || '<tr><td colspan="5" class="mute">No changes yet.</td></tr>'}
       </tbody></table></div>`;
     if (!data.length) return;
@@ -1447,7 +1447,7 @@
       <p class="mute">Visits that saw Different lives. Different homes. Calculator numbers are never recorded. A home opened or an enquiry counts for a story when it follows that story's button in the same visit.</p>
       <div class="ttiles">${tile(n('saw_section'), 'Saw the stories')}${tile(pc(n('interacted'), n('saw_section')), 'Interacted')}
         ${tile(n('calculator_opened'), 'Opened the time calculator')}${tile(n('calculator_adjusted'), 'Changed a number')}${tile(n('calculator_completed'), 'Finished with a result')}</div>
-      <div class="ctable-wrap"><table class="ct"><thead><tr><th>Story</th><th>Viewed</th><th>Chose its button</th><th>Saw homes</th><th>Opened a home</th><th>Enquired</th><th>Asked us to search</th></tr></thead><tbody>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Story</th><th>Viewed</th><th>Chose its button</th><th>Saw homes</th><th>Opened a home</th><th>Enquired</th><th>Asked us to search</th></tr></thead><tbody>
         ${(s.stories || []).map(r => `<tr><td>${esc(NAME[r.story] || r.story)}</td><td>${r.viewed}</td><td>${r.chose} (${pc(r.chose, r.viewed)})</td><td>${r.matches}</td><td>${r.opened_home} (${pc(r.opened_home, r.chose)})</td><td>${r.enquired} (${pc(r.enquired, r.chose)})</td><td>${r.sourcing}</td></tr>`).join('')}
       </tbody></table></div>`;
   }

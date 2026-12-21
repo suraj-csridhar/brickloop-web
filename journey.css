@@ -97,3 +97,17 @@
 .bl-paths img { width: clamp(52px,4.6vw,76px); }
 @media(max-width:1180px) and (min-width:851px) { .bl-paths { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:850px) { .bl-paths { grid-template-columns: 1fr; } }
+
+/* ---------- BL-026: accessibility fixes found in the audit ---------- */
+/* Small nav text in the accent red read at 4.2:1 on paper; this shade of the same red reads at 5.2:1 (WCAG AA 4.5:1) */
+.gnav nav a.on,.gnav nav a:hover { color: #bf3019; }
+/* True cost: text kept the grey it had on the old dark panel; the base price had a white swatch on white paper */
+.tcd,.tcl span { color: var(--mute); }
+.tcout .b0 { outline: 1px solid var(--black); outline-offset: -1px; }
+/* Form fields: a two-pixel ring, not only a darker hairline, shows where typing goes (outlines, since ink.css removes all shadows) */
+.inp:focus-within { outline: 1px solid var(--black); outline-offset: -2px; }
+/* Footer: the Zones link sat 6px under the last zone, too close to tap one without the other */
+footer .cols > div > .lk { display: inline-block; margin-top: 14px; }
+/* Console tables that scroll sideways can be scrolled from the keyboard */
+.ctable-wrap:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

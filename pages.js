@@ -25,7 +25,7 @@
 
   /* ================= Shared bits ================= */
   const hero = (eyebrow, title, lede, cls = '', illustration = '') => `<section class="phero ${cls}"><div class="wrap">
-      ${illustration ? U.drawing(illustration) : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
+      ${illustration ? U.drawing(illustration, '', '(max-width: 640px) 120px, 270px') : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   const hcard = (l, i) => `<article class="card m hc rv">
     ${U.pic(l, PAL[i % 3])}
     <div class="body">
@@ -163,6 +163,7 @@
     <section class="sec cmpsec"><div class="wrap">
       ${ids.length < 3 ? `<div class="cmpadd rv"><span>Add a home</span><div>${pick.map(l => `<a href="#/compare/${[...ids, l.id].join(',')}">${esc(l.name)}</a>`).join('')}</div></div>` : ''}
       ${ids.length ? `<label class="diff rv"><input type="checkbox" id="onlyDiff"> Show only what differs</label>
+      <h2 class="sr-only">Homes side by side</h2>
       <div class="ctable" style="--n:${ls.length}">
         <div class="ch"><span></span>${ls.map((l, i) => `<div class="cc">${U.pic(l, PAL[i % 3])}<h3>${esc(l.name)}</h3><div class="cx"><a class="lk" href="#home/${l.id}">View home</a><a class="rm" href="#/compare/${ids.filter(x => x !== l.id).join(',')}">Remove</a></div></div>`).join('')}</div>
         ${rows.map(([k, f]) => { const vals = ls.map(f); const same = vals.every(x => x === vals[0]); return `<div class="cr ${same ? 'same' : ''}"><span>${k}</span>${vals.map(x => `<b>${esc(x)}</b>`).join('')}</div>`; }).join('')}

@@ -78,9 +78,15 @@
   // Scripts appended with async=false run in order, while downloading side by side.
   // The later scripts carry the same version tag as this one, so a new release is never mixed with an old one.
   const ver = (document.currentScript && new URL(document.currentScript.src).search) || '';
-  const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); };
+  const add = src => { const s = document.createElement('script'); s.src = src + ver; s.async = false; document.body.appendChild(s); return s; };
   // The site's own scripts download while the listings load, so nothing waits twice.
-  const FIRST = ['lead.js', 'app.js', 'assess.js', 'pages.js', 'eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'], LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
+  // BL-026: a shared link to a page or a home (#/..., #home/...) needs only the first four to draw that page.
+  // The rest (EOI explainer, header effects, Life Profile, client stories) draw themselves when they arrive,
+  // so on those links they are fetched once the page is showing, leaving the phone's connection to the page itself.
+  const CORE = ['lead.js', 'app.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
+  // Account and console pages use the client stories and Life Profile scripts themselves, so they load everything as before.
+  const deep = /^#(\/|home\/)/.test(location.hash) && !/^#\/(account|console|brief|for|work-with-us|opinion)/.test(location.hash);
+  const FIRST = deep ? CORE : CORE.concat(REST), LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];
   FIRST.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src + ver; document.head.appendChild(l); });
   // Accounts (about 240 KB) load once the page is showing, unless this visit needs them straight away:
   // an account page or the return from a sign-in link. A property page gets Save and interest forms when they arrive.
@@ -92,7 +98,8 @@
     if (tag) tag.textContent = { live: ' Listings: from the database.', preview: ' Listings: bundled samples.', unavailable: ' Listings: temporarily unavailable.' }[BL.source];
     return 0;
   }).then(() => {
-    FIRST.forEach(add);
+    const last = FIRST.map(add).pop();
+    if (deep) { const rest = () => REST.forEach(add); last.addEventListener('load', rest, { once: true }); last.addEventListener('error', rest, { once: true }); }
     if (now) return later();
     const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
     const go = () => idle(later, { timeout: 2500 });

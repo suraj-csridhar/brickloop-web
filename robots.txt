@@ -1,0 +1,7 @@
+# Brickloop website (BL-026). Search engines read this file only at the root of a domain,
+# so it applies once the site runs on www.brickloop.co.in; the github.io preview also keeps its noindex tag.
+# The team console, accounts and enquiry pages live after a # in the address, which search engines do not index as pages.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.brickloop.co.in/sitemap.xml
