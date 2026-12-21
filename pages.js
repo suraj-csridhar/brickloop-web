@@ -390,10 +390,20 @@
       <h2>Expressions of interest</h2><p>Every EOI is completed with a call from a Brickloop advisor. For an online EOI, the developer sends you a one-time password (OTP) and, if the EOI is paid, a secure payment link. For an offline EOI, an advisor meets you to complete the developer’s form and collect a cheque drawn in the developer’s name. We share your details with the developer named on the project only after you agree.</p>
       <p>EOI payments and bankable cheques always go to the developer, never to Brickloop or an advisor, and this website never collects payments, KYC documents or cheque images. If you tell us at any stage that you are no longer interested, we close your EOI and will not contact you about it again.</p>
       <h2>How long we keep your information</h2><p>We keep your request while we handle it, and afterwards for as long as Brickloop needs it for its records or the law requires. You can ask us to delete it at any time. The developer is responsible for its copies after receiving an EOI.</p>
+      <h2>Client testimonials</h2><p>We publish a client’s testimonial only after the client agrees to the exact wording, the name shown (full name, first name or initials) and any photograph. We keep a private record of how and when they agreed. We never publish a client’s phone number, email address or other contact details. A client can withdraw consent at any time by emailing <a class="lk" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a>; we then take the testimonial and its photograph off the website.</p>
       <h2>Contact us about your data</h2><p>To ask about your data, request a correction or deletion, or withdraw permission for future contact, email <a class="lk" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a>.</p>
       ${draft('Privacy wording for Brickloop to approve before launch.')}
     </div></section>`;
     return 'Privacy notice';
+  }
+
+  /* ================= Client experiences (BL-029) ================= */
+  // Every published testimonial. clients.js fills #xp-all; nothing is shown that a client has not approved.
+  function experiences(v) {
+    v.innerHTML = hero('Client experiences', 'In their <em>own words.</em>', 'Clients describe Brickloop’s advice in their own words, published with their consent.') + `
+    <section class="sec xp-all"><div class="wrap"><div id="xp-all" aria-live="polite"></div></div></section>` + cta();
+    if (window.BLClients) window.BLClients.all();
+    return 'Client experiences';
   }
 
   /* ================= Not found ================= */
@@ -401,7 +411,7 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },

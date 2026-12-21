@@ -2,6 +2,8 @@
 // BL-021: testimonials are client_stories rows. Only published entries with recorded consent reach the site;
 // featured ones come first, then the rest, in display order.
 // BL-022: a property page also shows the testimonials linked to that home, in the same order.
+// BL-029: the homepage links to every published testimonial (#/experiences) when there are more than it shows,
+// the property section says Brickloop advised and did not build the home, and consent is renewed for new wording.
 // Visitors read with the public key only; the row rules give them published, consented entries and no consent details.
 (() => {
   const {esc, $} = window.BLUI;
@@ -37,20 +39,27 @@
   let version = 0;
   async function refresh() {
     const token = ++version;
-    let rows = [];
+    let rows = [], total = 0;
     try {
       if (C.previewOnly || !C.url || !C.key) return;
       const get = (cols, order) => fetch(`${C.url}/rest/v1/client_stories?select=${cols}&state=eq.published&order=${order}&limit=3`,
-        {headers:{apikey:C.key},cache:'no-store'});
+        {headers:{apikey:C.key,Prefer:'count=exact'},cache:'no-store'});
       let res = await get(PUBLIC, 'featured.desc,position.asc,id.asc');
       if (!res.ok) res = await get(OLDER, 'position.asc,id.asc'); // A database without BL-021 yet.
-      if (res.ok) rows = (await res.json()).filter(r => r.state === 'published' && r.quote && r.byline);
+      if (res.ok) {
+        rows = (await res.json()).filter(r => r.state === 'published' && r.quote && r.byline);
+        const range = res.headers && res.headers.get ? res.headers.get('content-range') : '';
+        total = +(/\/(\d+)$/.exec(range || '') || [])[1] || 0;
+      }
     } catch { /* Never substitute unapproved or fictional experiences. */ }
     if (token !== version) return;
     host.hidden = !rows.length;
     host.setAttribute('aria-hidden', String(host.hidden));
-    host.innerHTML = rows.length ? `<div class="wrap"><p class="eyebrow dk">Client experiences</p><h2 class="h-xl">In their own words.</h2>${rows.map(r => item(r)).join('')}</div>` : '';
+    host.innerHTML = rows.length ? `<div class="wrap"><p class="eyebrow dk">Client experiences</p><h2 class="h-xl">In their own words.</h2>${rows.map(r => item(r)).join('')}${more(total, rows.length)}</div>` : '';
   }
+  // BL-029: a quiet link to the rest, only when more are published than the homepage shows.
+  const more = (total, shown) => total > shown
+    ? `<p class="bl-more"><a class="lk" href="#/experiences">All client experiences (${total})</a></p>` : '';
 
   // BL-022: the testimonials linked to the home on screen. app.js leaves an empty, hidden #p-said slot on every
   // property page and calls this; it runs again when this file arrives after the page was drawn.
@@ -70,7 +79,29 @@
     } catch { /* Never substitute unapproved or fictional experiences. */ }
     if (token !== propVersion || !slot.isConnected) return;
     slot.hidden = !rows.length;
-    slot.innerHTML = rows.length ? `<p class="eyebrow dk">Client experiences</p><h2 class="h-m" id="p-said-h">In their own words.</h2>${rows.map(r => item(r, '', {here: true})).join('')}` : '';
+    slot.innerHTML = rows.length ? `<p class="eyebrow dk">Client experiences</p><h2 class="h-m" id="p-said-h">In their own words.</h2><p class="bl-scope">About Brickloop’s advice. Brickloop did not develop or build this home and does not guarantee it.</p>${rows.map(r => item(r, '', {here: true})).join('')}` : '';
+  }
+
+  // BL-029: every published testimonial, on #/experiences. pages.js draws the page with an empty #xp-all slot and
+  // calls this; it runs again when this file arrives after the page was drawn. Same public fields and order as the homepage.
+  let allVersion = 0;
+  async function all() {
+    const slot = document.getElementById('xp-all');
+    if (!slot) return;
+    const token = ++allVersion;
+    let rows = [], failed = false;
+    try {
+      if (C.previewOnly || !C.url || !C.key) failed = true;
+      else {
+        const res = await fetch(`${C.url}/rest/v1/client_stories?select=${PUBLIC}&state=eq.published&order=featured.desc,position.asc,id.asc&limit=60`,
+          {headers:{apikey:C.key},cache:'no-store'});
+        if (res.ok) rows = (await res.json()).filter(r => r.state === 'published' && r.quote && r.byline);
+        else failed = true;
+      }
+    } catch { failed = true; /* Never substitute unapproved or fictional experiences. */ }
+    if (token !== allVersion || !slot.isConnected) return;
+    slot.innerHTML = rows.length ? rows.map(r => item(r)).join('')
+      : `<p class="mute">${failed ? 'Client experiences could not be loaded just now. Please try again later.' : 'No client experiences are published yet.'}</p>`;
   }
 
   // Square photograph, at most 480 px, WebP where the browser can make it.
@@ -128,7 +159,7 @@
         a.push(['draft', 'Restore to draft']);
       }
       if (boss && (r.state === 'draft' || r.state === 'published')) a.push(['feature', r.featured ? 'Remove from featured' : 'Feature']);
-      if (r.permission && r.state !== 'draft') a.push(['withdraw', 'Client withdrew consent']);
+      if (r.permission) a.push(['withdraw', 'Client withdrew consent']);
       if (boss) a.push(['history', 'History']);
       return a.map(([k, t]) => `<button class="lk" type="button" data-action="${k}" data-id="${esc(r.id)}">${t}</button>`).join('');
     };
@@ -140,7 +171,7 @@
     const groups = ['review', 'draft', 'published', 'archived'].map(s => [s, data.filter(r => r.state === s)]).filter(g => g[1].length);
 
     box.innerHTML = `<div class="bl-actions"><h2 class="h-m">Testimonials</h2><button class="btn" data-action="edit">New testimonial</button></div>
-      <p class="mute">Use the client's own words and the name they agreed to. Record consent before submitting. A Super Admin other than the last editor publishes. Up to three published testimonials show on the homepage: featured ones first, then the rest, by order.</p>
+      <p class="mute">Use the client's own words and the name they agreed to. Record consent before submitting. If you change the wording, name or photograph after consent, note how and when the client agreed to the new version. A Super Admin other than the last editor publishes. Up to three published testimonials show on the homepage: featured ones first, then the rest, by order.</p>
       <p role="status" tabindex="-1"></p><div data-editor></div>
       ${groups.length ? groups.map(([s, rows]) => `<h3 class="h-s">${STATE[s]} (${rows.length})</h3>` + rows.map(r =>
         `<div class="cpanel" data-row="${esc(r.id)}"><p><b>${facts(r)}</b></p>${item(r)}<div class="bl-actions">${actions(r)}</div><div data-inline></div></div>`).join('')).join('')
@@ -148,6 +179,18 @@
     const msg = $('[role=status]', box), editor = $('[data-editor]', box);
     const say = t => { msg.textContent = t; msg.focus(); };
     const dropFile = p => p ? Promise.resolve(sb.storage.from(BUCKET).remove([p])).catch(() => {}) : null;
+    // BL-029: after consent is withdrawn the photograph must leave the public bucket. Storage answers an empty list,
+    // not an error, when it removed nothing, so both count as a failure.
+    const deleted = async p => {
+      if (!p) return true;
+      try { const x = await sb.storage.from(BUCKET).remove([p]); return !x.error && (x.data || []).length > 0; } catch { return false; }
+    };
+    const leftover = p => {
+      const m = $('[role=status]', box);
+      m.innerHTML = `Consent withdrawn and the testimonial archived, but its photograph could not be deleted. <button class="lk" type="button" data-retry>Try again</button>`;
+      $('[data-retry]', m).onclick = async () => { if (await deleted(p)) { m.textContent = 'Photograph deleted.'; } else leftover(p); };
+      m.focus();
+    };
     let busy = false;
 
     async function write(r, values, after) {
@@ -168,7 +211,7 @@
       const story = [['dilemma', 'The choice'], ['advice', 'Our advice'], ['outcome', 'What happened']];
       editor.innerHTML = `<form class="cpanel" novalidate>
         <h3 class="h-s">${r ? 'Edit testimonial' : 'New testimonial'}</h3>
-        <label class="inp"><span>Client name, as the client agreed it may appear</span><input name="byline" maxlength="80" required value="${esc(v.byline || '')}"></label>
+        <label class="inp"><span>Client name, exactly as the client agreed: full name, first name or initials</span><input name="byline" maxlength="80" required value="${esc(v.byline || '')}"></label>
         <label class="inp ta"><span>Testimonial, in the client's exact words</span><textarea name="quote" rows="3" maxlength="500" required>${esc(v.quote || '')}</textarea></label>
         <label class="inp"><span>Service</span><select name="service" required><option value="">Choose</option>${SERVICES.map(([k, t]) => `<option value="${k}" ${v.service === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="inp"><span>Testimonial date</span><input name="given_on" type="date" max="${today}" required value="${esc(v.given_on || '')}"></label>
@@ -210,6 +253,11 @@
         if (busy) return;
         const x = read(), bad = problem(x);
         if (bad) { say(bad); return; }
+        // BL-029: consent covers the version the client saw. A new wording, name or photograph needs a new consent note.
+        const reworded = r && ['byline', 'quote', 'dilemma', 'advice', 'outcome'].some(k => (v[k] || '') !== x[k]) || !!picked;
+        if (r && v.permission && x.permission && reworded && x.consent_note === (v.consent_note || '')) {
+          say('The wording, name or photograph changed. Note how and when the client agreed to the new version.'); return;
+        }
         let uploaded = null;
         if (picked) {
           try {
@@ -246,7 +294,13 @@
       }
       if (action === 'withdraw') {
         if (!confirm('Take this testimonial off the website for good, archive it and delete its photograph?')) return;
-        return write(r, {permission: false}, () => dropFile(r.photo_path));
+        // A draft is withdrawn by archiving it in the same change (BL-029); other states archive by themselves.
+        const photo = r.photo_path;
+        let lost = false;
+        const ok = await write(r, r.state === 'draft' ? {permission: false, state: 'archived'} : {permission: false},
+          async () => { lost = !(await deleted(photo)); });
+        if (ok && lost) leftover(photo);
+        return;
       }
       if (action === 'history') { location.hash = '#/console/audit?area=client_stories&q=' + encodeURIComponent(r.byline || ''); return; }
       if (action === 'return') {
@@ -260,9 +314,10 @@
       write(r, {state: action});
     };
   }
-  window.BLClients = {manage, refresh, prop, item, SERVICES};
+  window.BLClients = {manage, refresh, prop, all, item, SERVICES};
   refresh();
   prop();
+  all();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); prop(); } });
   window.addEventListener('hashchange', () => { if (!$('#home-view').hidden) refresh(); });
 })();
