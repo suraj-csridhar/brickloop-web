@@ -375,7 +375,8 @@
     metaTag('name', 'description').content = desc;
     const og = { 'og:title': l ? `${l.name}, ${l.loc}` : document.title || OG_DEFAULT['og:title'], 'og:description': desc, 'og:type': 'website',
       'og:url': l ? location.href.split('#')[0] + '#home/' + l.id : OG_DEFAULT['og:url'] || location.href.split('#')[0],
-      'og:image': l && l.photos && l.photos[0] ? l.photos[0].src : OG_DEFAULT['og:image'] };
+      // A home without a photo gets no preview picture (BL-020: no stand-in pictures); other pages use the site's own card.
+      'og:image': l ? (l.photos && l.photos[0] ? l.photos[0].src : '') : OG_DEFAULT['og:image'] };
     Object.entries(og).forEach(([k, val]) => { const m = metaTag('property', k); val ? m.content = val : m.remove(); });
     let ld = document.getElementById('bl-ld');
     if (!l || l.sample !== false) { if (ld) ld.remove(); return; }

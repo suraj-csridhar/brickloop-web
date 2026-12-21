@@ -103,7 +103,7 @@
 .gnav nav a.on,.gnav nav a:hover { color: #bf3019; }
 /* True cost: text kept the grey it had on the old dark panel; the base price had a white swatch on white paper */
 .tcd,.tcl span { color: var(--mute); }
-.tcout .b0 { outline: 1px solid var(--black); outline-offset: -1px; }
+#tcout .b0 { outline: 1px solid var(--black); outline-offset: -1px; }
 /* Form fields: a two-pixel ring, not only a darker hairline, shows where typing goes (outlines, since ink.css removes all shadows) */
 .inp:focus-within { outline: 1px solid var(--black); outline-offset: -2px; }
 /* Footer: the Zones link sat 6px under the last zone, too close to tap one without the other */
