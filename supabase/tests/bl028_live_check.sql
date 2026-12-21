@@ -33,7 +33,7 @@ begin
 
   -- 2. Listing lifecycle with reasons (sample record, never published publicly outside this rolled-back block)
   perform set_config('request.jwt.claims', json_build_object('sub', u_cm, 'role', 'authenticated')::text, true);
-  insert into public.projects (id, name, is_sample, listing_state) values ('qa-bl028', 'QA BL-028 test home', true, 'draft');
+  insert into public.projects (id, name, developer, locality, micro_market, home_type, is_sample, listing_state) values ('qa-bl028', 'QA BL-028 test home', 'QA Developer', 'Hebbal', 'North Bengaluru', 'apartment', true, 'draft');
   update public.projects set review_note = 'sneaky', submitted_by = u_mem where id = 'qa-bl028';
   select review_note, submitted_by into t, v from public.projects where id = 'qa-bl028';
   if t is null and v is null then r := r || 'ok review fields not writable; '; else r := r || 'FAIL review fields writable; '; end if;
@@ -127,7 +127,7 @@ begin
   -- 5. Inbox email and assignment
   perform set_config('role', 'none', true);
   select jsonb_object_agg(k, 'QA') into p from unnest(public.brief_required_keys('general_enquiry')) k;
-  insert into public.briefs (user_id, kind, payload, source) values (u_mem, 'general_enquiry', coalesce(p, '{}'::jsonb), 'qa') returning id into b1;
+  insert into public.briefs (user_id, kind, contact_channel, payload, source) values (u_mem, 'general_enquiry', 'email', coalesce(p, '{}'::jsonb), 'qa') returning id into b1;
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', u_admin, 'role', 'authenticated')::text, true);
   select email, phone into t, t2 from public.advisor_inbox where id = b1;

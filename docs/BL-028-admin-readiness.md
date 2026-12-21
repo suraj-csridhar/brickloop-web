@@ -63,7 +63,7 @@ No new table and no new role.
 |---|---|
 | `tests/admin-readiness-console.cjs` (new, jsdom): dashboard counts and links, filters from links, sent/approved/returned trail, return and unpublish reasons, change rejection reason, preview, mobile-only and email-only enquiries, guest/signed-in, CRM status, assignment to Content Manager, Sales = Content Manager tabs and dashboard, testimonial return reason, audit wording | 11 passed |
 | All 24 existing suites (database suites on PGlite with live definitions, console suites on jsdom) | All pass. Three assertions changed because the rule changed: Sales now has media tools and the Testimonials tab; testimonials show a History button for a Super Admin |
-| Live dry run of the migration plus `bl028_live_check.sql` checks (rolled back) | **Not run yet**: Supabase asked you to approve the run and it timed out with no answer |
+| Live dry run of the migration plus `bl028_live_check.sql` (21 Dec 2026, about 11:10 UTC, on your approval) | **35 of 35 passed**, then rolled back: afterwards no new column, test account, test listing or testimonial remained |
 | Real browser at phone, tablet and desktop widths (AC-19) | **Not run**: this session cannot download a test browser. The new parts reuse the existing tiles, tables (scroll sideways on small screens) and panels |
 
 ## 5. Decisions for you
