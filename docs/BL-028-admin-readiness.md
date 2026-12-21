@@ -45,9 +45,9 @@ No real listing was published; every test used isolated records that were rolled
 5. Audit log wording for CRM retries, the CRM switch, and enquiry assignment in the timeline.
 6. Returns and rejections recorded no reason.
 
-## 3. Database change (not applied yet)
+## 3. Database change (applied 21 Dec 2026 on your yes, as version 20261221112517)
 
-`supabase/migrations/20261221120000_admin_readiness.sql`, undo in `supabase/rollback/20261221120000_admin_readiness.sql`.
+`supabase/migrations/20261221112517_admin_readiness.sql`, undo in `supabase/rollback/20261221112517_admin_readiness.sql`.
 No new table and no new role.
 - `private.can_manage_media()` includes Sales.
 - `projects` gains `submitted_by`, `submitted_at`, `review_note`, `reviewed_by`, `reviewed_at`, set only by the state rules (nobody writes them directly). New transition published → draft, Super Admin only, reason required; returning someone else's submission needs a reason; unpublishing takes the home off the featured list.

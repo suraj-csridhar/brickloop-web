@@ -1,5 +1,5 @@
 -- BL-028 Admin Console operational readiness: only the gaps found in the audit of 21 Dec 2026.
--- Undo: supabase/rollback/20261221120000_admin_readiness.sql
+-- Undo: supabase/rollback/20261221112517_admin_readiness.sql
 --
 -- 1. Sales and Content Manager get identical access (BL-028 section 2). The last place they differed was
 --    private.can_manage_media(): listing media, brochures, floor plans, testimonials and their storage.

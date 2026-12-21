@@ -1,4 +1,4 @@
--- Undo BL-028 (20261221120000_admin_readiness.sql). Puts back the definitions live before it.
+-- Undo BL-028 (20261221112517_admin_readiness.sql). Puts back the definitions live before it.
 -- The review fields on listings, change requests and testimonials are dropped with their notes;
 -- the audit log keeps every earlier value.
 
