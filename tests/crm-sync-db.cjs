@@ -193,6 +193,7 @@ grant execute on function public.retry_delivery(bigint), public.set_crm_delivery
     assert.match(o.last_error, /Found in the CRM by an admin\. Found by phone/);
     await as('admin');
     await assert.rejects(q(`select public.reconcile_delivery($1, null, null)`, [a1]), /nothing to reconcile/);
+    await db.exec('reset role');
     const log = await q(`select action from public.audit_log where table_name = 'outbox' order by id`);
     assert.deepEqual(log.map(x => x.action), ['crm_retry', 'crm_reconcile']);
     ok('Super Admin can send an entry again or mark it found in the CRM (with its lead id); both go in the audit log');
