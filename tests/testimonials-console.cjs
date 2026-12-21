@@ -82,7 +82,7 @@ const sb = {
   from: table,
   storage: { from: bucket => ({
     upload: async (path, blob, opt) => { uploads.push({ bucket, path, type: opt.contentType }); return { error: null }; },
-    remove: async paths => { removed.push(...paths.map(p => bucket + '/' + p)); return { error: null }; },
+    remove: async paths => { removed.push(...paths.map(p => bucket + '/' + p)); return { data: paths.map(name => ({ name })), error: null }; },
   }) },
   async rpc(name) {
     if (name === 'my_access') return { data: { active: true, roles }, error: null };
@@ -214,7 +214,8 @@ const ok = m => console.log('  ok', m);
   btn(id, 'Edit').click();
   assert.equal($('[name=byline]').value, 'R. Kumar, Yelahanka');
   assert.equal($('[name=permission]').checked, false, 'consent is ticked again on every edit');
-  fill({ nophoto: true, permission: true, quote: 'They checked the khata first.' });
+  // BL-029: new wording needs a new note of the client's agreement.
+  fill({ nophoto: true, permission: true, quote: 'They checked the khata first.', consent_note: 'Signed form for the new wording, 5 Dec 2026' });
   await save();
   assert.equal(rows[0].photo_path, null);
   assert.deepEqual(removed, ['listing-images/' + firstPhoto]);

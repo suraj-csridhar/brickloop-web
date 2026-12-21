@@ -29,6 +29,9 @@
 .xp-said .bl-case { margin-top:24px; padding-top:22px }
 .xp-said .bl-case blockquote { font-size:clamp(1.3rem,2.2vw,1.75rem); max-width:40ch }
 .xp-said .bl-by { margin-bottom:8px }
+.bl-more { margin:36px 0 0 }
+.bl-scope { margin:10px 0 0; color:var(--mute); font-size:.9rem; max-width:60ch }
+.xp-all #xp-all>.bl-case:first-child { margin-top:0; padding-top:0; border-top:0 }
 @media (max-width:520px) { .bl-case.has-pic { grid-template-columns:64px 1fr } .bl-case.has-pic .bl-face { width:64px; height:64px } }
 .bl-paper { max-width:900px }
 .bl-note { margin:38px 0; border-top:2px solid var(--black); padding-top:26px; overflow-wrap:anywhere }
