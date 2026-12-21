@@ -45,7 +45,7 @@ const WORDING = 'I agree that Brickloop may contact me about this request on Wha
     const before = await lead({ intent: 'callback', details: { contact_channel: 'phone' } });
     assert.match(before, /^BL-[0-9A-F]{8}$/);
     await db.exec('reset role');
-    await db.exec(read('supabase/migrations/20261220180000_requirement_capture.sql'));
+    await db.exec(read('supabase/migrations/20261221025224_requirement_capture.sql'));
     ok('the migration applies on top of the live definitions');
     await as(null);
     const after = await lead({ intent: 'price', project: 'p1', details: { budget: '₹1 to 2 Cr', area: 'North Bengaluru', timeline: 'Within a year' } });
@@ -169,7 +169,7 @@ const WORDING = 'I agree that Brickloop may contact me about this request on Wha
     await wipe();
 
     // Rollback
-    await db.exec(read('supabase/rollback/20261220180000_requirement_capture.sql'));
+    await db.exec(read('supabase/rollback/20261221025224_requirement_capture.sql'));
     await as(null);
     const rb = await lead({ details: { budget: '₹1 to 2 Cr', email: 'kept@example.com' } });
     b = (await rows()).find(r => r.ref === rb);

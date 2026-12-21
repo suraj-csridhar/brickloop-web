@@ -30,10 +30,9 @@ Who sees a requirement: Super Admin sees every enquiry; Sales sees only enquirie
 requirement waits for a Super Admin to assign it. Content Manager and members see none.
 
 ## Database
-`supabase/migrations/20261220180000_requirement_capture.sql` replaces `submit_lead` (same arguments, so open pages keep working),
+`supabase/migrations/20261221025224_requirement_capture.sql` replaces `submit_lead` (same arguments, so open pages keep working),
 `enqueue_crm_lead` (two optional arguments) and `briefs_enqueue`. No new table or column. Rollback:
-`supabase/rollback/20261220180000_requirement_capture.sql`. Not applied to the live project until Suraj says yes; until then the
-new answers are dropped by the live function and requests still save as before.
+`supabase/rollback/20261221025224_requirement_capture.sql`. Applied to the Brickloop Supabase project on 21 Dec 2026 as version 20261221025224.
 
 ## Tests
 - `node tests/requirement-capture-db.cjs` (PGlite, live definitions in `supabase/tests/leads_baseline.sql`): 12 checks

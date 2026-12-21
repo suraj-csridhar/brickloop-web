@@ -132,4 +132,4 @@ The one requirement form ("Get a shortlist", `lead.js`) now asks for an optional
 property type and configuration, budget, when they plan to buy and anything else, with only name, mobile and consent required. It sends
 the visit's campaign (UTM tags, ad click ids, referring site, first page), does not send the same request twice, and confirms without
 promising a home. The console names each answer and shows where the enquiry came from. Database change in
-`supabase/migrations/20261220180000_requirement_capture.sql` (not yet applied). Audit and tests: `docs/BL-024-requirement-capture.md`.
+`supabase/migrations/20261221025224_requirement_capture.sql` (applied to the Brickloop Supabase project on 21 Dec 2026). Audit and tests: `docs/BL-024-requirement-capture.md`.

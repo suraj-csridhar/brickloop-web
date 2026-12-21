@@ -3,7 +3,7 @@
 -- (submit_lead, briefs_before_insert, briefs_enqueue, enqueue_crm_lead, brief_is_valid), the briefs read policy and
 -- the console's advisor_inbox view (briefs half), as they were live in the Brickloop project on 20 Dec 2026
 -- (copied with pg_get_functiondef, pg_get_constraintdef and pg_policies). eois keeps only what its CRM trigger reads.
--- Run supabase/migrations/20261220180000_requirement_capture.sql after this file.
+-- Run supabase/migrations/20261221025224_requirement_capture.sql after this file.
 
 create schema if not exists auth;
 create schema if not exists private;
