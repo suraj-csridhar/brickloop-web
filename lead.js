@@ -71,6 +71,13 @@
   }
   source();
 
+  /* ---------- BL-025: once an enquiry is saved, nudge the CRM sync. The request carries nothing: the Edge Function reads the
+     saved queue itself, so the page cannot change what reaches the CRM. Silent either way, and the enquiry is already safe. ---------- */
+  function crmKick() {
+    if (C.crmSync !== true || !C.url) return;
+    try { fetch(C.url.replace(/\/+$/, '') + '/functions/v1/crm-sync', { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {}); } catch (e) { /* the queue is retried later */ }
+  }
+
   /* ---------- The same request twice in one visit is not sent again ---------- */
   const sent = () => { try { return JSON.parse(sessionStorage.getItem('bl-sent') || '{}'); } catch (e) { return {}; } };
   const remember = (sig, ref) => { try { sessionStorage.setItem('bl-sent', JSON.stringify({ ...sent(), [sig]: ref })); } catch (e) { /* fine without it */ } };
@@ -234,6 +241,7 @@
       const ref = await send(args);
       remember(sig, ref);
       done(fm, name, ref, phone);
+      crmKick();
     } catch (err) {
       const why = nice(err && err.message);
       st.innerHTML = `${esc(why || 'We could not send that just now.')} ${why ? '' : `Please try again, or <a class="lk" href="tel:${TEL}">call ${TEL_TXT}</a> or <a class="lk" href="${esc(wa(args.project ? waText(home(args.project)) : ''))}" target="_blank" rel="noopener">WhatsApp us</a>.`}`;
@@ -318,5 +326,5 @@
   addEventListener('hashchange', bar);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
 
-  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar };
+  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar, crmKick };
 })();

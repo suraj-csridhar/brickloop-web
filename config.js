@@ -8,4 +8,6 @@ window.BL_CONFIG = {
   // Assessment numbers. Set either to true to hide that number everywhere and keep the colours by check.
   hideScore: false,
   hideGrowth: false,
+  // BL-025: after an enquiry is saved, ask the Edge Function "crm-sync" to send the CRM queue. It takes no data from the page.
+  crmSync: true,
 };
