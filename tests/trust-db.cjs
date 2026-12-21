@@ -13,7 +13,7 @@ const ID = {
 };
 const read = f => fs.readFileSync(f, 'utf8');
 const BL028 = read('supabase/migrations/20261221112517_admin_readiness.sql');
-const MIG = 'supabase/migrations/20261221120000_testimonial_trust.sql';
+const MIG = 'supabase/migrations/20261221135336_testimonial_trust.sql';
 const PHOTO = 'testimonials/11111111-2222-4333-8444-555555555555.webp';
 const PHOTO2 = 'testimonials/66666666-2222-4333-8444-555555555555.webp';
 // The testimonial parts of BL-028: Sales = Content Manager, review_note, the BL-028 guard and audit trigger.
@@ -195,7 +195,7 @@ const BL028_STORIES = part('create or replace function private.can_manage_media(
 
     await ok('rollback restores the BL-028 guard and the migration applies again', async () => {
       await db.exec('reset role');
-      await db.exec(read('supabase/rollback/20261221120000_testimonial_trust.sql'));
+      await db.exec(read('supabase/rollback/20261221135336_testimonial_trust.sql'));
       const src = (await q("select prosrc from pg_proc where proname='guard_client_story'"))[0].prosrc;
       assert.ok(!/wording_changed/.test(src));
       await db.exec(read(MIG));

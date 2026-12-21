@@ -28,7 +28,7 @@ and BL-028 (admin readiness). No new table, bucket, role or admin screen. No tes
 | Gap | Change |
 |---|---|
 | 1 | Homepage asks for the total with the same query; when more are published than shown, a quiet link **All client experiences (N)** opens new page `#/experiences`, which lists every published testimonial in the same order with the same card. Plain message when none or when the database does not answer. Added to `404.html` routes. |
-| 2 | Migration `20261221120000_testimonial_trust.sql`: keeping consent through a change of wording, name or photograph now needs a new consent note; otherwise the database refuses. Service, date, property, order and removing a photo need nothing. The console says the same before saving. |
+| 2 | Migration `20261221135336_testimonial_trust.sql`: keeping consent through a change of wording, name or photograph now needs a new consent note; otherwise the database refuses. Service, date, property, order and removing a photo need nothing. The console says the same before saving. |
 | 3 | Same migration: archiving a draft with consent cleared in the same change is a withdrawal (archive, unfeature, drop photo). The console offers **Client withdrew consent** on any consented testimonial. |
 | 4 | Console checks that the photograph was really deleted; if not, it says so with **Try again**. |
 | 5 | One muted line under the property heading: "About Brickloop's advice. Brickloop did not develop or build this home and does not guarantee it." |
@@ -43,7 +43,7 @@ Asset versions bumped (`boot.js`, `journey.css`) so visitors get the new files.
 - `tests/testimonials-console.cjs` updated for two rule changes: the storage stand-in returns what Supabase returns, and a reworded draft gives a new consent note.
 - `tests/browser/bl029.mjs` (Playwright, chrome-headless-shell 161, fixtures): at 360, 390, 430, 768, 1024 and 1440 px, the homepage link, `#/experiences` order, photo only where one exists, long names and words, no sideways scroll, the property line, none published and database down; no request for consent or staff fields.
 - Results, 21 Dec 2026: `trust-db` 10 of 10, `trust-console` 5 of 5, all 27 node suites pass, `bl029.mjs` 67 of 67, `bl022.mjs` 51 of 51 and `bl023.mjs` 107 of 107 (regression), no script errors.
-- Not tested: real phones, Safari, a real photo in Supabase Storage, and the migration on the live database (needs Suraj's yes).
+- Not tested: real phones, Safari, a real photo in Supabase Storage. Live database after applying: the new guard is in place, both testimonial triggers remain, no testimonial exists.
 
 ## 5. Credibility audit: claims for the business owner
 Nothing below was changed. No credentials, partnerships, counts, ratings or awards exist on the site.
@@ -58,5 +58,5 @@ Nothing below was changed. No credentials, partnerships, counts, ratings or awar
 | Privacy notice | Whole notice | Still marked draft for approval |
 
 ## 6. Release order
-1. Apply `20261221120000_testimonial_trust.sql` (needs Suraj's yes). Undo: `supabase/rollback/20261221120000_testimonial_trust.sql`.
+1. Apply `20261221135336_testimonial_trust.sql`: done 21 Dec 2026 on Suraj's "Apply and merge"; file renamed to the version Supabase recorded. Undo: `supabase/rollback/20261221135336_testimonial_trust.sql`.
 2. Merge. If merged first, the site still works; only the draft withdrawal button would be refused until the migration is applied.

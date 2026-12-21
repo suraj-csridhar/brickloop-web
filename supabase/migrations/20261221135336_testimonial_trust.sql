@@ -1,5 +1,5 @@
 -- BL-029 Testimonials, trust and credibility (Suraj, 21 Dec 2026): only the two database gaps found in the audit.
--- Undo: supabase/rollback/20261221120000_testimonial_trust.sql. Tests: tests/trust-db.cjs.
+-- Undo: supabase/rollback/20261221135336_testimonial_trust.sql. Tests: tests/trust-db.cjs.
 --
 -- 1. Renewed consent (BL-029 section 7, AC-10). Until now a change to a consented draft's wording kept consent and
 --    simply stamped it again under the editor; only the Team console asked for the tick again. Now the database
