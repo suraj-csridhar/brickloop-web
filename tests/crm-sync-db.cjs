@@ -71,7 +71,7 @@ grant execute on function public.retry_delivery(bigint), public.set_crm_delivery
       insert into public.profiles values ('${ID.member}', 'Member Buyer', '+919900011122');
       insert into public.projects (id, name) values ('p1','Test Home One'),('p2','Test Home Two');
       grant execute on function public.claim_outbox(integer) to service_role;`);
-    await db.exec(read('supabase/migrations/20261221100000_crm_sync.sql'));
+    await db.exec(read('supabase/migrations/20261221035921_crm_sync.sql'));
     ok('the migration applies on top of the live definitions');
 
     // 1. A visitor's enquiry: one outbox entry with the context the CRM notes need
@@ -206,7 +206,7 @@ grant execute on function public.retry_delivery(bigint), public.set_crm_delivery
 
     // 11. Rollback puts the BL-024 functions back
     await db.exec('reset role');
-    await db.exec(read('supabase/rollback/20261221100000_crm_sync.sql'));
+    await db.exec(read('supabase/rollback/20261221035921_crm_sync.sql'));
     const cols = await q(`select column_name from information_schema.columns where table_name = 'outbox' and column_name in ('crm_lead_id', 'enquiry_ref')`);
     assert.equal(cols.length, 0);
     assert.equal((await q(`select count(*)::int c from pg_proc where proname = 'reconcile_delivery'`))[0].c, 0);

@@ -67,13 +67,15 @@ consent stay in Supabase for every channel.
 - `supabase/functions/crm-sync/index.ts`: the Edge Function (Deno). Takes no input; answers 200, 503 (secrets not set) or 500.
 - `supabase/functions/crm-sync/sync.js`: one run: claim up to 3 batches of 10, send, record each result.
 - `supabase/functions/crm-sync/map.js`: field mapping, 5,000-character notes, reading CRM replies, Basic Auth header.
-- `supabase/migrations/20261221100000_crm_sync.sql` and `supabase/rollback/20261221100000_crm_sync.sql`. The version will be renamed
-  to the version Supabase gives it when applied, as for earlier migrations.
+- `supabase/migrations/20261221035921_crm_sync.sql` and `supabase/rollback/20261221035921_crm_sync.sql`. Applied to the Brickloop
+  project on 21 Dec 2026 as version 20261221035921 (same statements; the applied copy has a shorter header comment).
 - `supabase/optional/crm_sync_schedule.sql`: optional 5-minute schedule (pg_cron and pg_net).
 - `lead.js`, `account.js`: after an enquiry is saved, a request with no data asks `crm-sync` to run. `config.js` `crmSync: true`.
 - `account.js`: console CRM tab; Today tile "CRM sync needs a look".
 
 ## Deploying (each step waits for Suraj's yes)
+Done on 21 Dec 2026 on his "Apply and deploy": steps 1 and 3 (migration live as 20261221035921; `crm-sync` version 1 active,
+JWT verification off). Sending is still held. Still to do: 2 (his secrets), 4 (optional), 5 (merge), 6 (live test lead).
 1. Apply the migration to the Brickloop project (rename the file to the applied version).
 2. Set the two secrets (below).
 3. Deploy `crm-sync` with JWT verification **off** (`supabase functions deploy crm-sync --no-verify-jwt`, or the dashboard toggle

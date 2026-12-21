@@ -1,4 +1,4 @@
--- Rollback for 20261221100000_crm_sync (BL-025). Puts back the BL-024 queue functions and removes the CRM sync columns.
+-- Rollback for 20261221035921_crm_sync (BL-025). Puts back the BL-024 queue functions and removes the CRM sync columns.
 -- Run only after the Edge Function "crm-sync" is deleted or stopped, or entries will be claimed by the old finish_outbox.
 drop function if exists public.reconcile_delivery(bigint, text, text);
 drop function if exists public.finish_outbox(bigint, text, text, text);
