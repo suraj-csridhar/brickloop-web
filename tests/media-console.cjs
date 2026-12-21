@@ -45,7 +45,7 @@ function table(name) {
     return { data: media.filter(match).map(r => ({ ...r })), error: null };
   };
   const q = {
-    select() { if (st.op !== 'select') st.back = true; return q; },
+    select() { if (st.op !== 'select') st.back = true; return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, 
     eq(k, v) { st.filters.push([k, v]); return q; }, in() { return q; }, order() { return q; }, limit() { return q; },
     insert(row) { st.op = 'insert'; st.row = row; return q; }, update(row) { st.op = 'update'; st.row = row; return q; }, delete() { st.op = 'delete'; return q; },
     maybeSingle() { return q; },
@@ -93,12 +93,12 @@ const openMedia = async () => { $('[data-media="p01"]').click(); await until(() 
 (async () => {
   await tick(60);
 
-  // Sales: no media tools at all
+  // BL-028: Sales has the same media tools as Content Manager
   roles = ['advisor', 'member'];
   await go('#/console/listings');
   await until(() => $('.ct'), 'listings table');
-  assert.ok(!$('[data-media]'), 'Sales has no Photos and media button');
-  console.log('  ok Sales cannot open media management');
+  assert.ok($('[data-media]'), 'Sales has the Photos and media button');
+  console.log('  ok Sales opens media management like a Content Manager (BL-028)');
 
   // Content Manager uploads renders and a floor plan; they wait for approval
   roles = ['listings_editor', 'member'];

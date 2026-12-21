@@ -43,7 +43,7 @@ async function consoleTests() {
     from(name) {
       const f = {};
       const q = {
-        select() { return q; }, order() { return q; }, limit() { return q; },
+        select() { return q; }, order() { return q; }, limit() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, 
         eq(k, v) { f[k] = v; return q; }, in(k, v) { f[k + ':in'] = v; return q; }, or(x) { f.or = x; return q; },
         insert(row) { rows.push({ updated_at: 1, featured: false, featured_order: null, ...row }); saved.push(row); return Promise.resolve({}); },
         update(row) { f.row = row; return q; },

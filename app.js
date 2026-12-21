@@ -64,13 +64,24 @@
     const n = Math.min(5, Math.max(1, +((/(\d)\s*BHK/i.exec(l.cfg || '') || [])[1] || 3)));
     return { cb: l.cfg || 'Homes', cs: '', units: [[l.cfg || single[l.type] || 'Home', kind === 'plot' ? 0 : n, kind]] };
   };
-  const L = BL.listings.map(l => {
+  const prep = l => {
     const pb = /Possession (.+)/.exec(l.poss);
     const units = l.sample === false ? derive(l) : extra[l.id] || derive(l);
     // Nothing stated about possession: "Not applicable" holds only for plots; other homes show nothing (BL-020).
     return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : l.type === 'plot' ? 'Not applicable' : ''), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
-  });
+  };
+  const L = BL.listings.map(prep);
   const byId = id => L.find(l => l.id === id);
+  // BL-028: a team member previews an unpublished listing on the real property page. It lives only in this tab,
+  // never joins the homes list, and is dropped as soon as the page moves elsewhere.
+  let PREVIEW = null;
+  const preview = row => {
+    if (!window.BLHooks || !window.BLHooks.fromDb) return false;
+    PREVIEW = prep({ ...window.BLHooks.fromDb(row), preview: true });
+    current = '';
+    if (location.hash === '#home/' + row.id) route(); else location.hash = '#home/' + row.id;
+    return true;
+  };
   const catalog = {
     message: BL.source === 'unavailable' ? 'Homes are temporarily unavailable.' : L.length ? '' : 'No homes are currently listed.',
     retry: BL.source === 'unavailable' ? '<button type="button" class="lk" data-catalog-retry>Retry</button>' : '',
@@ -319,7 +330,7 @@
     observe(v);
     // Published testimonials linked to this home (BL-022); the slot stays hidden when there are none.
     if (window.BLClients) window.BLClients.prop();
-    window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
+    if (!l.preview) window.BLHooks && window.BLHooks.prop && window.BLHooks.prop(l, v);
   }
 
   /* ---------- Full-screen photo viewer: arrows, swipe, Escape to close ---------- */
@@ -395,7 +406,8 @@
   // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
   const HASH_ALIAS = { find: 'discover' };
   function route() {
-    const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && byId(m[1]);
+    const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && ((PREVIEW && PREVIEW.id === m[1] && PREVIEW) || byId(m[1]));
+    if (!l || l !== PREVIEW) PREVIEW = null;
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
     const pg = location.hash.startsWith('#/') && window.BLPages;
     $$('#mainnav a').forEach(a => a.classList.toggle('on', !!pg && location.hash.startsWith(a.getAttribute('href').split('/').slice(0, 2).join('/'))));
@@ -407,7 +419,14 @@
       jump(() => scrollTo(0, 0));
     } else if (l) {
       page.hidden = true;
-      if (current !== l.id) { renderProp(l); current = l.id; }
+      if (current !== l.id) {
+        renderProp(l); current = l.id;
+        if (l.preview) {
+          prop.insertAdjacentHTML('afterbegin', `<div class="pvbar" role="note"><b>Preview.</b> Visitors cannot see this listing until a Super Admin publishes it. Forms on this page send nothing. <a class="lk" href="#/console/listings">Back to Listings</a></div>`);
+          $$('[data-lead], [data-save], form [type=submit]', prop).forEach(b => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+          current = '';  // draw again next time, so edits made in the console show
+        }
+      }
       home.hidden = true; prop.hidden = false;
       document.title = `${l.name}${l.sample === false ? '' : ', sample listing'} · Brickloop`;
       setMeta(l);
@@ -485,7 +504,7 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, preview, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   observe(document);

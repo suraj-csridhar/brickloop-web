@@ -20,7 +20,7 @@ const sb = {
   auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'fixture'}}}})},
   from(name){
     const q = {
-      select(){return q},
+      select(){return q}, limit() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, 
       eq(k,v){
         if(name==='user_roles') return {data:[{role}]};
         q[k]=v;
@@ -39,6 +39,7 @@ const sb = {
   },
   async rpc(name,args){
     if(name==='my_access') return {error:{message:'Older database without my_access'}}; // exercises the fallback
+    if(name==='admin_users') return {data:[]}; // BL-028: names for who sent and approved a listing
     calls++;
     assert.equal(name,'transition_listing');
     const r=rows.find(x=>x.id===args.project);

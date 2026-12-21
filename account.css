@@ -181,3 +181,8 @@ select.mini{border:1px solid rgba(11,11,11,.3);background:var(--white);padding:8
 .authgate .inp,.authgate input{min-width:0;width:100%;box-sizing:border-box}
 .authgate .gmsg{color:var(--black);overflow-wrap:anywhere}
 .authgate .gmsg:empty{display:none}
+/* BL-028: preview bar on an unpublished listing, and the dashboard's "waiting" tiles */
+.pvbar{position:sticky;top:0;z-index:60;padding:12px var(--pad,20px);background:var(--pend-bg,#fff4d6);color:var(--black);border-bottom:1px solid var(--pend,#8a6100);font-size:15px;line-height:1.45}
+.pvbar .lk{margin-left:8px}
+.ttile.warn{border-color:var(--pend,#8a6100)}
+.ttile.zero b{color:var(--mute)}

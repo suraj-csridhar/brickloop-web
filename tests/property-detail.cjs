@@ -184,7 +184,7 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
     from(name) {
       const f = {};
       const q = {
-        select() { return q; }, order() { return q; }, limit() { return q; }, eq(k, x) { f[k] = x; return q; }, in() { return q; }, or() { return q; },
+        select() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, order() { return q; }, limit() { return q; }, eq(k, x) { f[k] = x; return q; }, in() { return q; }, or() { return q; },
         insert(row) { saved.push(row); return Promise.resolve({}); },
         update(row) { f.row = row; return q; },
         maybeSingle() { const r = rows.find(x => x.id === f.id && x.updated_at === f.updated_at); if (r) { Object.assign(r, f.row, { updated_at: r.updated_at + 1 }); saved.push(f.row); } return Promise.resolve({ data: r }); },

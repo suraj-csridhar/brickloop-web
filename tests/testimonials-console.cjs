@@ -67,7 +67,7 @@ function table(name) {
     return { data: (roles.some(x => ['listings_editor', 'admin'].includes(x)) ? rows : []).map(r => ({ ...r })), error: null };
   };
   const q = {
-    select() { return q; }, eq(k, v) { st.filters.push([k, v]); return q; }, in() { return q; }, order() { return q; }, limit() { return q; },
+    select() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, eq(k, v) { st.filters.push([k, v]); return q; }, in() { return q; }, order() { return q; }, limit() { return q; },
     insert(row) { st.op = 'insert'; st.row = row; return q; }, update(row) { st.op = 'update'; st.row = row; return q; },
     maybeSingle() { return q; }, then(a, b) { return Promise.resolve(run()).then(a, b); },
   };
@@ -113,8 +113,8 @@ const ok = m => console.log('  ok', m);
   roles = ['advisor', 'member'];
   await go('#/console/today');
   await until(() => $('.ctabs'), 'console');
-  assert.ok(!tabs().includes('Testimonials'));
-  ok('Sales has no Testimonials tab');
+  assert.ok(tabs().includes('Testimonials'));
+  ok('Sales has the Testimonials tab, like a Content Manager (BL-028)');
 
   roles = ['listings_editor', 'member'];
   await go('#/console/clients');
@@ -184,7 +184,7 @@ const ok = m => console.log('  ok', m);
   assert.equal(rows[0].state, 'published');
   ok('only a Super Admin other than the last editor sees Approve and publish');
 
-  assert.deepEqual(labels(id), ['Unpublish', 'Archive', 'Change order', 'Feature', 'Client withdrew consent']);
+  assert.deepEqual(labels(id), ['Unpublish', 'Archive', 'Change order', 'Feature', 'Client withdrew consent', 'History']);
   btn(id, 'Feature').click(); await settle();
   assert.equal(rows[0].featured, true);
   btn(id, 'Change order').click();
@@ -204,7 +204,7 @@ const ok = m => console.log('  ok', m);
   btn(id, 'Archive').click(); await settle();
   assert.equal(rows[0].state, 'archived');
   assert.equal(rows[0].featured, false);
-  assert.deepEqual(labels(id), ['Restore to draft', 'Client withdrew consent']);
+  assert.deepEqual(labels(id), ['Restore to draft', 'Client withdrew consent', 'History']);
   btn(id, 'Restore to draft').click(); await settle();
   assert.equal(rows[0].state, 'draft');
   ok('unpublish keeps wording and consent; archive and restore work');
