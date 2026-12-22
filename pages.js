@@ -118,18 +118,48 @@
     $('#hshort').hidden = H.list !== 'short';
     $('#heoi').hidden = !list.some(l => l.eoi);
     $('#hcount').textContent = catalog.count(list);
+    const on = (H.type !== 'all') + !!H.mm + !!H.band + !!H.status;
+    $('#hfn').textContent = on ? ` · ${on} on` : '';
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
     box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
     observe(box); tray();
+  }
+  // While scrolling the list, only the search row stays pinned under the site bar (wider screens with room for it).
+  // Once the filter rows have scrolled away, a Filters button in that row brings them back into view.
+  let unstick = null;
+  function stickBar() {
+    if (unstick) unstick();
+    const bar = $('#hstick'), fil = $('#hfil'), btn = $('#hfbtn');
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      if (!document.contains(bar)) return unstick && unstick();
+      const pinned = getComputedStyle(bar).position === 'sticky';
+      const barBox = bar.getBoundingClientRect(), filBox = fil.getBoundingClientRect();
+      const stuck = pinned && filBox.top < barBox.bottom - 1;
+      bar.classList.toggle('stuck', stuck);
+      btn.hidden = !(pinned && filBox.bottom <= barBox.bottom + 1);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    unstick = () => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); unstick = null; };
+    check();
   }
   function homes(v, query) {
     if (catalog.message) return catalogPage(v, 'All homes');
     readHomeFilters(query);
     v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
+    <div class="hzone">
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
       <p class="hshort" id="hshort" hidden><span class="eyebrow dk">The shortlist</span> Homes worth <em>a closer look.</em> ${NUM[SHORT.length] || SHORT.length} we would see first.</p>
+    </div></div>
+    <div class="hstick" id="hstick"><div class="wrap">
       <label class="sel home-search"><span>Search homes</span><input type="search" id="hq" maxlength="100" aria-controls="hres" placeholder="Project, locality, developer or RERA number"></label>
+      <button type="button" class="hfbtn" id="hfbtn" data-hfil aria-controls="hfil" hidden>Filters<i id="hfn"></i></button>
+    </div></div>
+    <div class="hbar hfil" id="hfil"><div class="wrap">
       <div class="filters" id="htype" role="group" aria-label="Type">${types.map(([k, t]) => `<button data-ht="${k}" aria-pressed="${k === H.type}">${t}</button>`).join('')}</div>
       <div class="hsel">
         ${sel('hmm', 'Area', areas, H.mm)}
@@ -141,10 +171,12 @@
       <p class="hcount"><span id="hcount" role="status"></span> · Prices are indicative.</p>
       <p class="eoinote" id="heoi" hidden>Some pre-launch and new-launch homes here take expressions of interest (EOIs) before they open to the public. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
     </div></div>
-    <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
+    <section class="sec hsec"><div class="wrap"><h2 class="sr">Listed homes</h2><div id="hres"></div></div></section>
+    </div>` + cta('Not seeing the right home? Tell us your budget and area.', { intent: 'shortlist', button: 'Get a shortlist' });
     $('#hq').addEventListener('input', e => updateHomeFilters({ q: e.target.value }));
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
+    stickBar();
     return 'All homes';
   }
 
@@ -439,6 +471,12 @@
     const ht = t.closest('[data-ht]'); if (ht) updateHomeFilters({ type: ht.dataset.ht });
     const hv = t.closest('[data-hv]'); if (hv) updateHomeFilters({ view: hv.dataset.hv });
     const hl = t.closest('[data-hl]'); if (hl) updateHomeFilters({ list: hl.dataset.hl });
+    if (t.closest('[data-hfil]')) {
+      const fil = $('#hfil');
+      fil.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+      const first = $('#htype [aria-pressed="true"]') || $('#htype button');
+      if (first) first.focus({ preventScroll: true });
+    }
     if (t.closest('[data-hreset]')) updateHomeFilters({ q: '', type: 'all', mm: '', band: '', status: '', list: 'all' });
   });
   addEventListener('hashchange', tray);
