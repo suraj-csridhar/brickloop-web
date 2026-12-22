@@ -52,8 +52,22 @@
 @media (max-width:760px){.three,.three.two{grid-template-columns:1fr}}
 
 /* Homes */
-.hbar{position:sticky;top:64px;z-index:20;background:var(--white);border-bottom:1px solid var(--line)}
-.home-search{padding-top:12px;max-width:560px}
+.hbar{background:var(--white)}
+.hfil{border-bottom:1px solid var(--line)}
+/* Homes: only the search row stays pinned while the list scrolls, so the homes keep about 80% of the screen */
+.hstick{position:sticky;top:var(--nav,64px);z-index:20;background:var(--white);border-bottom:1px solid transparent}
+.hstick.stuck{border-bottom-color:var(--line)}
+.hstick .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.hfil{scroll-margin-top:calc(var(--nav,64px) + 69px)}
+.hfbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border:1px solid var(--black);background:var(--white);color:var(--black);font:500 15px/1 var(--sans);cursor:pointer}
+.hfbtn:hover{background:var(--black);color:var(--white)}
+.hfbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hfbtn i{font-style:normal;color:inherit;opacity:.7}
+.hfbtn[hidden]{display:none}
+.home-search{max-width:560px}
+.hstick .home-search{flex:1 1 auto;flex-direction:row;align-items:center;gap:16px;min-width:0;max-width:720px}
+.hstick .home-search span{flex:0 0 auto;white-space:nowrap}
+.hstick .home-search input{flex:1 1 auto;min-width:0}
 .home-search input{width:100%;min-height:44px;border:1px solid var(--line);padding:10px 12px;background:var(--white);color:var(--black);font:16px var(--sans)}
 .home-search input:focus{outline:2px solid var(--black);outline-offset:1px}
 .hbar .filters{margin:0;border-bottom:0}
@@ -92,7 +106,9 @@
 .hrow .cover{position:absolute;inset:0;z-index:1}
 .hrow:hover h3{color:#7d5f26}
 @media (max-width:1000px){.hgrid{grid-template-columns:1fr 1fr}.hrow{grid-template-columns:140px minmax(0,1fr) minmax(0,1fr);row-gap:10px}.hrow .kv:nth-of-type(3){display:none}.hrow .act{grid-column:2/-1}}
-@media (max-width:640px){.hgrid{grid-template-columns:1fr}.hbar{position:static}.sel{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}.hview{width:100%}.hview button{flex:1}.hlist-tog{display:flex;width:100%}.hlist-tog button{flex:1}.hrow{grid-template-columns:110px 1fr}.hrow .kv{display:none}.hrow .act{grid-column:1/-1}}
+@media (max-width:640px){.hgrid{grid-template-columns:1fr}.sel{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}.hview{width:100%}.hview button{flex:1}.hlist-tog{display:flex;width:100%}.hlist-tog button{flex:1}.hrow{grid-template-columns:110px 1fr}.hrow .kv{display:none}.hrow .act{grid-column:1/-1}}
+/* Phones held upright and short screens (a phone held sideways): nothing is pinned, the search row scrolls away with the filters */
+@media (max-width:640px),(max-height:560px){.hstick{position:static}.hstick .wrap{display:block;padding-bottom:0}.hstick .home-search{flex-direction:column;align-items:stretch;gap:4px}}
 
 /* Compare tray */
 .tray{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--black);color:var(--white);border-top:1px solid var(--gold)}
