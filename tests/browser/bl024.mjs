@@ -60,7 +60,7 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
   check(`${width}px: no sideways scroll`, s.sw <= s.iw, `(${s.sw} vs ${s.iw}${s.wide.length ? ', wide: ' + s.wide.join(' ') : ''})`);
   check(`${width}px form: optional email, purpose, budget, purchase timeline and areas up front; type, size, localities and notes folded away`,
     s.email && s.purpose === 'self_use,investment' && s.budget && s.timeline === 'Within 3 months|Within 6 months|Within a year|Just exploring' && s.locs === 6 && s.more, JSON.stringify(s));
-  check(`${width}px form: only name, mobile and consent are required; consent starts unticked`, s.required === 'name,phone,consent' && s.consent, s.required);
+  check(`${width}px form: only name and consent are required, with a mobile or an email (QA 23 Dec); consent starts unticked`, s.required === 'name,consent' && s.consent, s.required);
   if (width < 760) check(`${width}px form: every control is at least 40px tall to tap on a phone`, s.minTall >= 40, `(${s.minTall})`);
   await p.locator('#homeLead').screenshot({ path: `${out}/form-${width}.png` });
 

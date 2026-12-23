@@ -467,6 +467,11 @@ html.lbopen{overflow:hidden}
 .form.lead .hint{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .form.lead .err{margin:6px 0 0;font-size:14px;font-weight:500;color:#A1251B}
 .form.lead .err:empty{display:none}
+.form.lead .lme[hidden],.form.lead .lwho[hidden]{display:none}
+.form.lead .lme>.fld{margin-bottom:12px}
+.form.lead .lme>.hint{margin:0 0 8px}
+.form.lead .lwho{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line,#d9d4c8)}
+.form.lead .lwho p{margin:0;font-size:15px}
 .form.lead [aria-invalid="true"]{color:#A1251B}
 .inp:has([aria-invalid="true"]){border-color:#A1251B;border-width:2px}
 .inp input{min-height:30px;width:100%}
