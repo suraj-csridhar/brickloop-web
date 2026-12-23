@@ -29,7 +29,7 @@ let session = null, roles = ['member'];
 const profile = { full_name: 'Test Member', phone: '+919900011122' };
 const asked = [];
 const builders = [{ id: 'b1', name: 'Sample Developer One', name_key: 'sample developer one' }];
-const projects = [{ id: 'p1', name: 'Test Home', developer: 'Sample Developer One', builder_id: 'b1', locality: 'Hebbal', micro_market: 'North', home_type: 'apartment',
+const projects = [{ id: 'p1', name: 'Test Home', developer: 'Sample Developer One', builder_id: 'b1', locality: 'Hebbal', micro_market: 'North Bengaluru', home_type: 'apartment',
   listing_state: 'draft', is_sample: false, accepts_enquiries: true, eoi_open: false, sales_stage: 'under_construction', sources: ['https://example.org/source'],
   updated_at: '2026-12-23T00:00:00Z' }];
 const writes = [];
@@ -163,7 +163,7 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   await go('#/console/listings');
   $('[data-edit="p1"]').click(); await tick(60);
   $('#lf-developer').value = 'New Builder Co'; $('form.lform').requestSubmit(); await tick(80);
-  assert.deepEqual(writes.filter(x => x[0] === 'builders').at(-1).slice(1), ['insert', { name: 'New Builder Co' }]);
+  assert.equal(JSON.stringify(writes.filter(x => x[0] === 'builders').at(-1).slice(1)), JSON.stringify(['insert', { name: 'New Builder Co' }]));
   up = writes.filter(x => x[0] === 'projects').at(-1)[2];
   assert.equal(up.builder_id, 'b-new');
   console.log('  ok a new developer name is added to the builder list once, after a check, and the listing is linked to it');

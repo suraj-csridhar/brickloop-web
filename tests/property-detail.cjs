@@ -188,7 +188,8 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
         insert(row) { saved.push(row); return Promise.resolve({}); },
         update(row) { f.row = row; return q; },
         maybeSingle() { const r = rows.find(x => x.id === f.id && x.updated_at === f.updated_at); if (r) { Object.assign(r, f.row, { updated_at: r.updated_at + 1 }); saved.push(f.row); } return Promise.resolve({ data: r }); },
-        then(res, rej) { return Promise.resolve(name === 'user_roles' ? { data: [{ role }] } : name === 'projects' ? { data: structuredClone(rows) } : { data: [] }).then(res, rej); },
+        // QA 23 Dec: these checks predate the builder master, so the stand-in has no builders table (the old free-text Developer field).
+        then(res, rej) { return Promise.resolve(name === 'user_roles' ? { data: [{ role }] } : name === 'projects' ? { data: structuredClone(rows) } : name === 'builders' ? { data: null, error: { message: 'relation "public.builders" does not exist' } } : { data: [] }).then(res, rej); },
       };
       return q;
     },
