@@ -69,7 +69,7 @@ consent stay in Supabase for every channel.
 - `supabase/functions/crm-sync/map.js`: field mapping, 5,000-character notes, reading CRM replies, Basic Auth header.
 - `supabase/migrations/20261221035921_crm_sync.sql` and `supabase/rollback/20261221035921_crm_sync.sql`. Applied to the Brickloop
   project on 21 Dec 2026 as version 20261221035921 (same statements; the applied copy has a shorter header comment).
-- `supabase/optional/crm_sync_schedule.sql`: optional 5-minute schedule (pg_cron and pg_net).
+- `supabase/migrations/20261223100100_crm_sync_schedule.sql`: the 5-minute schedule (pg_cron and pg_net). Was optional; made a migration by the 23 Dec QA fixes (docs/QA-2026-12-23.md).
 - `lead.js`, `account.js`: after an enquiry is saved, a request with no data asks `crm-sync` to run. `config.js` `crmSync: true`.
 - `account.js`: console CRM tab; Today tile "CRM sync needs a look".
 
@@ -80,7 +80,7 @@ JWT verification off). Sending is still held. Still to do: 2 (his secrets), 4 (o
 2. Set the two secrets (below).
 3. Deploy `crm-sync` with JWT verification **off** (`supabase functions deploy crm-sync --no-verify-jwt`, or the dashboard toggle
    "Enforce JWT verification" off). The function takes nothing from the caller, so a visitor's nudge cannot change what is sent.
-4. Optional: run `supabase/optional/crm_sync_schedule.sql`.
+4. Apply `supabase/migrations/20261223100100_crm_sync_schedule.sql` (QA 23 Dec; was optional).
 5. Merge the PR so the site sends the nudge.
 6. End-to-end test with an identifiable test lead (name `BL-025 TEST LEAD`, his own number) with sending switched on, then check it in the CRM.
    Sending stays **held** until a Super Admin turns it on in the console, so nothing reaches the CRM before that.
