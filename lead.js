@@ -178,7 +178,7 @@
       </div>
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
+      <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
       ${callback ? '' : `<fieldset class="chips reach"><legend>If you give a mobile, how should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
       <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-n ${id}-consent-e"><span>${CONSENT}</span></label>
       <p class="hint nospam" id="${id}-consent-n">${NO_SPAM}</p>
@@ -325,7 +325,6 @@
         <div class="lshead"><h2 id="lsh-h"></h2><button type="button" class="lsx">Close</button></div><div class="lsbody"></div></dialog>`);
       dlg = $('.lsheet');
       $('.lsx', dlg).addEventListener('click', () => dlg.close());
-      dlg.addEventListener('click', e => { if (e.target.closest('a[href="#/privacy"]')) dlg.close(); });
       dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed page
       dlg.addEventListener('close', () => { document.documentElement.classList.remove('lsopen'); from && from.isConnected && from.focus(); });
     }

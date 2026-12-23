@@ -394,7 +394,7 @@
         <form class="form eoiform rv d2" novalidate>
           ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
           <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>
-          <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
+          <p class="fine dk"><a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
           <div class="gatebox" hidden></div>
           <button class="btn" type="submit">Register interest</button>
           <p class="done" role="status" hidden></p>
@@ -540,7 +540,6 @@
     <section class="sec"><div class="wrap">
       ${groups.map(g => `<h2 class="h-m wg rv">${esc(g)}</h2><div class="wgrid">${Object.entries(KINDS).filter(([, k]) => k.g === g).map(([id, k], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"${k.lead ? ` data-lead="${k.lead}"` : ''}><h3>${esc(k.t)}</h3><p>${esc(k.d)}</p><span class="lk">Start</span></a>`).join('')}</div>`).join('')}
       <p class="mute wg">Something else? <a class="lk" href="#/contact">Speak to an advisor</a></p>
-      ${draft('Descriptions for Brickloop to review before launch.')}
     </div></section>`;
     return 'Work with us';
   }
@@ -569,19 +568,23 @@
         ${proj ? `<p class="mute">About <a class="lk" href="#home/${esc(proj.id)}">${esc(proj.name)}</a></p>` : ''}
         ${K.f.map(field).join('')}
         <div class="two"><label class="inp"><span>Your name <i class="req" aria-hidden="true">*</i></span><input name="name" autocomplete="name" required value="${esc(p.full_name || '')}"></label>
-        <label class="inp"><span>Mobile number <i class="req" aria-hidden="true">*</i></span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(p.phone || '')}"></label></div>
-        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, 'whatsapp')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
+        <label class="inp"><span>Mobile number <i class="req" aria-hidden="true">*</i></span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(p.phone || '')}" aria-describedby="bf-mob-h"></label></div>
+        <p class="fine dk" id="bf-mob-h">Needed for a call or WhatsApp. With Email chosen, we reply to ${session && session.user.email ? 'your sign-in email, ' + esc(session.user.email) : 'the email you sign in with'}, and the mobile is optional.</p>
+        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, p.phone || !session ? 'whatsapp' : 'email')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
         <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may contact me about this request using the method I selected.</span></label>
-        <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
+        <p class="fine dk"><a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
         <p class="fine dk">Your answers stay with Brickloop. Only your name, contact details and the kind of request go to our advisors' call list.</p>
         <div class="gatebox" hidden></div>
         <button class="btn" type="submit">Send</button>
         <p class="done" role="status" hidden></p>
         <p class="fine dk"><i class="req" aria-hidden="true">*</i> Required</p>
       </form>
-      ${draft('Questions for Brickloop to review before launch.')}
     </div></section>`;
     const fm = $('.bform', v);
+    // The star and the required flag follow the chosen way to reach them (BL-QA-002).
+    const mobNeeded = () => $('#bf-ch', fm).value !== 'email';
+    const syncMob = () => { const m = fm.elements.mobile, star = m.parentElement.querySelector('.req'); m.required = mobNeeded(); if (star) star.hidden = !mobNeeded(); };
+    $('#bf-ch', fm).addEventListener('change', syncMob); syncMob();
     fm.addEventListener('submit', async e => {
       e.preventDefault();
       if (fm.dataset.busy) return;
@@ -590,7 +593,7 @@
       if (miss) { say(`Please answer: ${esc(miss.t)}.`); fm.elements[miss.k].focus(); return; }
       const name = fm.elements.name.value.trim(), phone = fm.elements.mobile.value.trim();
       if (!name) { say('Please add your name.'); fm.elements.name.focus(); return; }
-      if (!phoneOk(phone)) { say('Please enter a 10-digit mobile number.'); fm.elements.mobile.focus(); return; }
+      if (phone ? !phoneOk(phone) : mobNeeded()) { say(phone ? 'Please enter a 10-digit mobile number.' : 'Please add a mobile number, or choose Email.'); fm.elements.mobile.focus(); return; }
       if (!fm.elements.consent.checked) { say('Please tick the consent box to continue.'); fm.elements.consent.focus(); return; }
       done.hidden = true;
       await gate($('.gatebox', fm), 'Sign in to send your request.');

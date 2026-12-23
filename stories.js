@@ -181,6 +181,7 @@
     if (act === 'reset') {
       V = K.defaults();
       Object.keys(F).forEach(k => { $(`#ls-${k}-r`, root).value = V[k]; $(`#ls-${k}-n`, root).value = V[k]; err(k, ''); });
+      bad.clear();
       return update(false);
     }
     if (act === 'commute-homes') { track('story_cta_selected', { story: 'time' }); return toProfile(K.byId('time'), 'commute'); }
@@ -216,20 +217,33 @@
     // Completed: the visitor changed something and then let the result stand for two seconds
     doneTimer = setTimeout(() => once('bl-calc-done', () => track('calculator_completed', { story: 'time' })), 2000);
   }
+  // QA 23 Dec (BL-QA-008): while any number is invalid the result and its button are taken away, so nothing on screen
+  // or read aloud is worked out from numbers the visitor can no longer see, and they cannot go on with them.
+  const bad = new Set();
+  function hold() {
+    clearTimeout(doneTimer); clearTimeout(sayTimer);
+    const msg = 'Fix the highlighted number to see your result.';
+    $('#ls-out', root).innerHTML = `<p class="ls-wait">${msg}</p>`;
+    sayTimer = setTimeout(() => { $('#ls-say', root).textContent = msg; }, 700);
+  }
   root.addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k) return;
     const r = K.read(k, e.target.value);
-    if (r.error) { clearTimeout(doneTimer); err(k, r.error); return; }
+    if (r.error) { bad.add(k); err(k, r.error); hold(); return; }
     err(k, '');
+    bad.delete(k);
     V[k] = r.value;
     const other = e.target.type === 'range' ? $(`#ls-${k}-n`, root) : $(`#ls-${k}-r`, root);
     if (other && String(other.value) !== String(r.value)) other.value = r.value;
+    if (bad.size) return hold();
     update();
   });
   // Leaving a number box with a problem puts back the last good value, so the result always matches the boxes
   root.addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k || e.target.type !== 'number') return;
-    e.target.value = V[k]; err(k, '');
+    if (!bad.has(k)) return;
+    e.target.value = V[k]; err(k, ''); bad.delete(k);
+    if (bad.size) hold(); else update(false);
   });
 
   // Swipe between stories on touch screens. Vertical scrolling is left alone.

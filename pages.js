@@ -4,7 +4,9 @@
 (() => {
   const U = window.BLUI, { L, byId, catalog, esc, observe, grow, S, single, $, $$, reduce } = U;
   const PAL = ['gold', 'dawn', 'dusk'];
-  const draft = t => `<p class="draftnote"><span>Draft copy</span>${t || 'Wording for Brickloop to review before launch.'}</p>`;
+  // QA 23 Dec (BL-QA-009): internal review notes are not shown to visitors. Calls stay in the code as markers of copy that
+  // Brickloop still has to approve (listed in docs/QA-2026-12-23.md); they render nothing.
+  const draft = () => '';
 
   // Numbers from the sample price labels, for filtering and sorting only
   const lakh = p => { const m = /([\d.]+)\s*(Cr|L)/.exec(p); return m ? +m[1] * (m[2] === 'Cr' ? 100 : 1) : 0; };
@@ -417,8 +419,8 @@
   function privacy(v) {
     v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
     <section class="sec"><div class="wrap narrow privacy-copy">
-      <h2>What we collect</h2><p>When you contact Brickloop, we collect your name, mobile number, the details you submit, and your contact choices. If you use an account, we also collect your email address.</p>
-      <h2>How we respond</h2><p>Brickloop’s authorised team uses your details to handle your request. Your request is stored in Brickloop’s database and may be copied to Brickloop’s customer records so the team can follow up. When you agree on a form, we may contact you about that request on WhatsApp or by phone, starting with the way you prefer. We never send spam.</p>
+      <h2>What we collect</h2><p>When you contact Brickloop, we collect your name, the mobile number or email address you give us (or both), the details you submit, and your contact choices. If you use an account, we also collect the email address you sign in with.</p>
+      <h2>How we respond</h2><p>Brickloop’s authorised team uses your details to handle your request. Your request is stored in Brickloop’s database and may be copied to Brickloop’s customer records so the team can follow up. When you agree on a form, we may contact you about that request by WhatsApp, phone or email, using the details you gave and starting with the way you prefer. If you give only an email address, we reply by email. We never send spam.</p>
       <h2>Expressions of interest</h2><p>Every EOI is completed with a call from a Brickloop advisor. For an online EOI, the developer sends you a one-time password (OTP) and, if the EOI is paid, a secure payment link. For an offline EOI, an advisor meets you to complete the developer’s form and collect a cheque drawn in the developer’s name. We share your details with the developer named on the project only after you agree.</p>
       <p>EOI payments and bankable cheques always go to the developer, never to Brickloop or an advisor, and this website never collects payments, KYC documents or cheque images. If you tell us at any stage that you are no longer interested, we close your EOI and will not contact you about it again.</p>
       <h2>How long we keep your information</h2><p>We keep your request while we handle it, and afterwards for as long as Brickloop needs it for its records or the law requires. You can ask us to delete it at any time. The developer is responsible for its copies after receiving an EOI.</p>

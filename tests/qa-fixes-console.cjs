@@ -112,6 +112,50 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   assert.equal(sent.length, before); assert.match(text(fm), /Please check the email address/);
   console.log('  ok a form with neither a mobile nor an email, or a wrong email, is not sent and says what to fix');
 
+  // ---------- BL-QA-007: the privacy notice opens beside the form ----------
+  w.BLLead.open('price', {}); fm = $('dialog.lsheet form.lead');
+  fill(fm, { name: 'Keeps Typing', phone: '98450 44444' });
+  const priv = $('a[href="#/privacy"]', fm);
+  assert.equal(priv.target, '_blank'); assert.match(priv.rel, /noopener/); assert.match(text(priv), /opens in a new tab/);
+  priv.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal($('dialog.lsheet').open, true); assert.equal(fm.elements.name.value, 'Keeps Typing'); assert.equal(fm.elements.phone.value, '98450 44444');
+  $('dialog.lsheet').close();
+  console.log('  ok the privacy notice link opens in a new tab and the form, with what was typed, stays open');
+
+  // ---------- BL-QA-009: no internal review notes on public pages ----------
+  for (const h of ['#/privacy', '#/work-with-us', '#/brief/second_opinion', '#/neighbourhoods', '#/contact']) {
+    await go(h);
+    assert.ok(!$('.draftnote'), h + ' shows a draft note');
+    assert.doesNotMatch(text($('#page-view')), /before launch|for Brickloop to (review|approve)|Draft copy/i, h);
+  }
+  await go('#/privacy');
+  assert.match(text($('#page-view')), /the mobile number or email address you give us/);
+  assert.match(text($('#page-view')), /by WhatsApp, phone or email/);
+  console.log('  ok no internal review notes on the privacy notice, Work with us, structured forms, areas or contact page; privacy covers email');
+
+  // ---------- BL-QA-008: the commute calculator never shows a result for an invalid number ----------
+  await go('#top'); await tick(60);
+  const book = $('#lsBook');
+  if (book && $('[data-ls="cta"]', book)) {
+    const timeTab = $$('.ls-tab', book).find(t => /time/i.test(text(t)));
+    if (timeTab) timeTab.click();
+    $('#ls-p-time [data-ls="cta"]', book).click(); await tick(40);
+    const pot = $('#ls-potential-n', book);
+    assert.ok($('#ls-out .ls-find', book), 'result and button before');
+    pot.value = '-10'; pot.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(20);
+    assert.ok(!$('#ls-out .ls-find', book), 'button hidden while invalid');
+    assert.doesNotMatch(text($('#ls-out', book)), /hours?/);
+    assert.match(text($('#ls-out', book)), /Fix the highlighted number/);
+    assert.equal(pot.getAttribute('aria-invalid'), 'true');
+    await tick(800); assert.match(text($('#ls-say', book)), /Fix the highlighted number/);
+    pot.value = '30'; pot.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(20);
+    assert.ok($('#ls-out .ls-find', book), 'button back once valid');
+    pot.value = '-10'; pot.dispatchEvent(new w.Event('input', { bubbles: true }));
+    pot.dispatchEvent(new w.Event('change', { bubbles: true })); await tick(20);
+    assert.equal(pot.value, '30'); assert.ok($('#ls-out .ls-find', book), 'leaving the box restores the last good value and its result');
+    console.log('  ok while a commute number is invalid the result and its button are hidden and announced; a valid number brings them back');
+  } else console.log('  skip the lifestyle stories are not on this page copy');
+
   // ---------- BL-QA-002: signed in ----------
   w.sessionStorage.clear();
   session = { user: { id: 'u1', email: 'member@example.com' }, access_token: 'tok' };
@@ -127,6 +171,29 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   $('.lwho button', fm).click();
   assert.equal($('.lme', fm).hidden, false);
   console.log('  ok "Change" opens the name, mobile and email fields');
+  $('dialog.lsheet').close();
+  await go('#/contact');
+  let cf = $('#page-view form.lead');
+  assert.equal($('.lwho', cf).hidden, false, 'contact page form folded for a signed-in visitor');
+  await go('#top');
+  cf = $('#homeLead form.lead');
+  // A homepage form drawn before sign-in (here emptied, as on a fresh visit) is filled when the account arrives.
+  if (cf) { fill(cf, { name: '', phone: '', email: '' }); w.document.dispatchEvent(new w.CustomEvent('bl-session')); await tick(80); }
+  if (cf) { assert.equal($('.lwho', cf).hidden, false, 'homepage form folded'); assert.equal(cf.elements.name.value, 'Test Member'); }
+  console.log('  ok the Contact page and the homepage requirement form use the account details too');
+
+  // ---------- BL-QA-002: the structured Work with us forms ----------
+  await go('#/brief/second_opinion');
+  const bf = $('form.bform');
+  if (bf) {
+    assert.equal(bf.elements.mobile.required, true);
+    $('#bf-ch', bf).value = 'email'; $('#bf-ch', bf).dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.equal(bf.elements.mobile.required, false);
+    assert.match(text(bf), /we reply to your sign-in email, member@example.com/);
+    $('#bf-ch', bf).value = 'whatsapp'; $('#bf-ch', bf).dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.equal(bf.elements.mobile.required, true);
+    console.log('  ok on a structured form the mobile is required for a call or WhatsApp, and optional with Email (the sign-in email is used)');
+  }
 
   // ---------- BL-QA-005: Today counts ----------
   roles = ['admin', 'member'];
