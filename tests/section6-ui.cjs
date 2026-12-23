@@ -175,7 +175,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   await route('#/contact?service=land');
   const cf = () => $('#page-view form.lead');
   assert.equal($('#page-view input[data-svc]:checked').value, 'land');
-  let f = cf().elements; f.name.value = 'Check Person'; f.consent.checked = true;
+  // The visit remembers the last mobile and email (lead.js); clear them to check the missing-contact message.
+  let f = cf().elements; f.name.value = 'Check Person'; f.phone.value = ''; f.email.value = ''; f.consent.checked = true;
   const count = sent.length;
   submit(cf()); await tick();
   assert.equal(sent.length, count);
@@ -195,7 +196,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   const em = sent[sent.length - 1];
   assert.equal(em.phone, ''); assert.equal(em.details.email, 'only.email@example.com'); assert.equal(em.details.contact_channel, 'email');
   await route('#/contact?service=land'); await route('#/about'); await route('#/contact?service=land');
-  f = cf().elements; f.name.value = 'Check Person'; f.email.value = 'only.email@example.com'; $('input[name="role"][value="landowner"]', cf()).checked = true;
+  f = cf().elements; f.name.value = 'Check Person'; f.phone.value = ''; f.email.value = 'only.email@example.com'; $('input[name="role"][value="landowner"]', cf()).checked = true;
   f.location.value = 'Sarjapur'; f.extent.value = '12'; f.extent_unit.value = 'Guntas'; f.structure.value = 'Land aggregation'; f.consent.checked = true;
   submit(cf()); await tick();
   assert.equal(sent.length, count + 1, 'the same request is not sent twice'); assert.match($('#page-view .lok').textContent, /not sent it twice/);
@@ -214,7 +215,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   sf.elements.consent.checked = true;
   submit(sf); await tick();
   const sa = sent[sent.length - 1];
-  assert.equal(sa.full_name, 'Account Holder'); assert.equal(sa.phone, '+919900011122'); assert.equal(sa.details.email, 'acct@example.com');
+  // As before Section 6: the account fills the name and mobile; an email typed earlier in this visit is kept over the account's.
+  assert.equal(sa.full_name, 'Account Holder'); assert.equal(sa.phone, '+919900011122'); assert.equal(sa.details.email, 'only.email@example.com');
   assert.equal(sa.details.role, 'owner');
   // Switching service keeps the signed-in form folded
   await route('#/about'); await route('#/contact?service=retail');
