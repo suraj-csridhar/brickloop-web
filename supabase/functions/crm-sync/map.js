@@ -102,6 +102,10 @@ function notes(p, c, r, a, consent) {
   add('Budget', r.budget);
   add('Areas', [...(Array.isArray(r.locations) ? r.locations : []), r.area].map(str).filter(Boolean).join(', '));
   add('Homes mentioned', r.home);
+  // Sections 7 to 10: what the Homes visitor asked for, and their separate answer on developer sharing
+  add('Asked for', { find: 'Find a home', review: 'Review a shortlisted home', compare: 'Compare my options' }[str(c.help)] || '');
+  add('Developer sharing', c.developer_share === true ? 'agreed' : c.developer_share === false ? 'not agreed' : '');
+  if (c.name_given === false) L.push('Name: not given on the website form');
   const ch = CHANNEL[str(p.preferred_contact)] || str(p.preferred_contact);
   const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? (str(p.preferred_contact) === 'email' ? 'no calls' : 'no calls, WhatsApp only') : '';
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));

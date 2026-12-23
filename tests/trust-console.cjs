@@ -17,7 +17,7 @@ w.HTMLCanvasElement.prototype.toBlob = function (cb, type) { cb(new w.Blob(['x'.
 w.URL.createObjectURL = () => 'blob:preview';
 w.BL_CONFIG = { previewOnly: true, analytics: false, url: 'https://db.example', key: 'public' };
 
-for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await tick(10); } assert.fail('Timed out: ' + what); };
@@ -95,7 +95,7 @@ function publicPage(hash, answer) {
   page.HTMLElement.prototype.scrollIntoView = () => {};
   page.BL_CONFIG = { url: 'https://db.example', key: 'public' };
   page.fetch = async (url, init) => { asked.push({ url: String(url), init }); return answer(String(url), init); };
-  for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) { try { page.eval(file(x + '.js')); } catch { /* scripts that need more than this test gives */ } }
+  for (const x of ['data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) { try { page.eval(file(x + '.js')); } catch { /* scripts that need more than this test gives */ } }
   return { page, asked };
 }
 const pub = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, byline: 'Fixture ' + i, quote: 'Fixture quote ' + i + '.', state: 'published', featured: i === 0 }));

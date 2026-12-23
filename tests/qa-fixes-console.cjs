@@ -19,7 +19,7 @@ w.fetch = async (url, init) => {
   }
   return { ok: true, json: async () => null };
 };
-for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const text = el => el.textContent.replace(/\s+/g, ' ');
@@ -81,44 +81,42 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
 
 (async () => {
   await tick(80);
-  // ---------- BL-QA-002: guests ----------
+  // ---------- BL-QA-002 (Section 8 compact form): guests give a mobile or an email in one field ----------
+  const contact = (fm, v) => { fm.elements.contact.value = v; fm.elements.contact.dispatchEvent(new w.Event('input', { bubbles: true })); };
   w.BLLead.open('price', {});
   let fm = $('dialog.lsheet form.lead');
-  assert.ok(fm.elements.email, 'every form has an email field'); assert.equal(fm.elements.phone.required, false); assert.equal(fm.elements.email.required, false);
-  assert.match(text(fm), /A mobile number or an email is enough/);
-  assert.match(text($('label.consent', fm)), /WhatsApp, phone or email/);
-  console.log('  ok every enquiry form offers a mobile and an email field; neither is required on its own; consent covers email');
+  assert.ok(fm.elements.contact, 'one Mobile number or email field'); assert.match(text(fm), /Mobile number or email/);
+  contact(fm, 'email.only@example.com');
+  assert.match(text($('label.lcons', fm)), /contact me by email about my price sheet request/);
+  console.log('  ok every enquiry form has one Mobile number or email field, and the consent names email when an email is given');
 
-  fill(fm, { name: 'Email Only', phone: '', email: 'email.only@example.com' });
   await submit(fm);
   let a = sent.at(-1).a;
   assert.equal(a.phone, ''); assert.equal(a.details.email, 'email.only@example.com'); assert.equal(a.details.consent_version, '2026-12-23-v3');
-  assert.match(text($('dialog.lsheet .lok')), /We’ll email you at email.only@example.com/);
+  assert.equal(a.details.contact_channel, 'email'); assert.equal(a.details.call_opt_in, false);
+  assert.match(text($('dialog.lsheet .lok')), /We’ll contact you by email at email.only@example.com/);
   console.log('  ok an email-only enquiry is sent and the thank-you says the reply comes by email');
 
   w.BLLead.open('callback', {}); fm = $('dialog.lsheet form.lead');
-  fill(fm, { name: 'Mobile Only', phone: '98450 11111', email: '' }); await submit(fm);
-  a = sent.at(-1).a; assert.equal(a.phone, '98450 11111'); assert.equal(a.details.email, undefined);
-  w.BLLead.open('site_visit', {}); fm = $('dialog.lsheet form.lead');
-  fill(fm, { name: 'Both Ways', phone: '98450 22222', email: 'both@example.com' }); await submit(fm);
-  a = sent.at(-1).a; assert.equal(a.phone, '98450 22222'); assert.equal(a.details.email, 'both@example.com');
-  console.log('  ok mobile-only and combined enquiries are sent');
+  contact(fm, '98450 11111'); await submit(fm);
+  a = sent.at(-1).a; assert.equal(a.phone, '98450 11111'); assert.equal(a.details.email, undefined); assert.equal(a.details.contact_channel, 'whatsapp');
+  console.log('  ok a mobile-only enquiry is sent, by WhatsApp unless a phone call is chosen');
 
   const before = sent.length;
   w.BLLead.open('callback', {}); fm = $('dialog.lsheet form.lead');
-  fill(fm, { name: 'No Contact', phone: '', email: '' }); await submit(fm);
+  contact(fm, ''); await submit(fm);
   assert.equal(sent.length, before); assert.match(text(fm), /Please add a mobile number or an email address/);
-  fill(fm, { name: 'Bad Email', phone: '', email: 'not-an-email' }); await submit(fm);
+  contact(fm, 'not-an@email'); await submit(fm);
   assert.equal(sent.length, before); assert.match(text(fm), /Please check the email address/);
-  console.log('  ok a form with neither a mobile nor an email, or a wrong email, is not sent and says what to fix');
+  console.log('  ok a form with no contact, or a wrong email, is not sent and says what to fix');
 
   // ---------- BL-QA-007: the privacy notice opens beside the form ----------
   w.BLLead.open('price', {}); fm = $('dialog.lsheet form.lead');
-  fill(fm, { name: 'Keeps Typing', phone: '98450 44444' });
+  fill(fm, { name: 'Keeps Typing', contact: '98450 44444' });
   const priv = $('a[href="#/privacy"]', fm);
   assert.equal(priv.target, '_blank'); assert.match(priv.rel, /noopener/); assert.match(text(priv), /opens in a new tab/);
   priv.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
-  assert.equal($('dialog.lsheet').open, true); assert.equal(fm.elements.name.value, 'Keeps Typing'); assert.equal(fm.elements.phone.value, '98450 44444');
+  assert.equal($('dialog.lsheet').open, true); assert.equal(fm.elements.name.value, 'Keeps Typing'); assert.equal(fm.elements.contact.value, '98450 44444');
   $('dialog.lsheet').close();
   console.log('  ok the privacy notice link opens in a new tab and the form, with what was typed, stays open');
 
@@ -162,25 +160,24 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   subs.forEach(cb => cb('SIGNED_IN', session)); await tick(120);
   w.BLLead.open('price', {}); fm = $('dialog.lsheet form.lead');
   assert.equal($('.lwho', fm).hidden, false); assert.equal($('.lme', fm).hidden, true);
-  assert.match(text($('.lwho', fm)), /Sending as Test Member, \+919900011122, member@example.com/);
+  assert.match(text($('.lwho', fm)), /Contact: \+91•+1122/); assert.doesNotMatch(text(fm), /9900011122/);
   await submit(fm);
   a = sent.at(-1);
-  assert.equal(a.a.full_name, 'Test Member'); assert.equal(a.a.phone, '+919900011122'); assert.equal(a.a.details.email, 'member@example.com'); assert.equal(a.auth, 'Bearer tok');
-  console.log('  ok a signed-in visitor sees who the request is sent as and only ticks consent to send');
+  assert.equal(a.a.phone, ''); assert.equal(a.a.details.email, undefined); assert.equal(a.auth, 'Bearer tok');
+  console.log('  ok a signed-in visitor sees their contact masked and only ticks consent; the account fills the rest on the server');
   w.BLLead.open('callback', {}); fm = $('dialog.lsheet form.lead');
   $('.lwho button', fm).click();
-  assert.equal($('.lme', fm).hidden, false);
-  console.log('  ok "Change" opens the name, mobile and email fields');
+  assert.equal($('.lme', fm).hidden, false); assert.equal(fm.elements.contact.required, true);
+  console.log('  ok "Change" asks for another mobile or email');
   $('dialog.lsheet').close();
   await go('#/contact');
   let cf = $('#page-view form.lead');
   assert.equal($('.lwho', cf).hidden, false, 'contact page form folded for a signed-in visitor');
   await go('#top');
   cf = $('#homeLead form.lead');
-  // A homepage form drawn before sign-in (here emptied, as on a fresh visit) is filled when the account arrives.
-  if (cf) { fill(cf, { name: '', phone: '', email: '' }); w.document.dispatchEvent(new w.CustomEvent('bl-session')); await tick(80); }
-  if (cf) { assert.equal($('.lwho', cf).hidden, false, 'homepage form folded'); assert.equal(cf.elements.name.value, 'Test Member'); }
-  console.log('  ok the Contact page and the homepage requirement form use the account details too');
+  if (cf) { fill(cf, { contact: '' }); delete cf.dataset.acct; w.document.dispatchEvent(new w.CustomEvent('bl-session')); await tick(80); }
+  if (cf) assert.equal($('.lwho', cf).hidden, false, 'homepage form folded');
+  console.log('  ok the Contact page and the homepage form use the account contact too');
 
   // ---------- BL-QA-002: the structured Work with us forms ----------
   await go('#/brief/second_opinion');

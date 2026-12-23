@@ -391,9 +391,7 @@
   /* ================= Property page: save, and register an EOI ================= */
   window.BLHooks.prop = (l, v) => {
     if (!l.live) return;
-    const bar = $('.lnav .in', v);
-    bar.insertAdjacentHTML('beforeend', `<button class="lk save" data-save="${esc(l.id)}" aria-pressed="false">Save</button>`);
-    drawSave(l.id);
+    // Section 9D: the Save toggle is drawn by saved.js for guests and accounts alike.
     if (l.eoi && C.eoiIntakeEnabled === true) {
       const shareWording = 'I agree that Brickloop may share the information needed to submit my EOI with ' + l.dev + '.';
       $('#p-ask', v).insertAdjacentHTML('beforebegin', `<section class="sec eoisec" id="p-eoi"><div class="wrap center">
@@ -428,31 +426,9 @@
       });
     }
   };
-  let saved = null;
-  async function loadSaved() {
-    if (!session) { saved = new Set(); return saved; }
-    const { data } = await sb.from('shortlist_items').select('project_id');
-    saved = new Set((data || []).map(r => r.project_id));
-    return saved;
-  }
-  async function drawSave(id) {
-    const b = $(`[data-save="${id}"]`); if (!b) return;
-    if (saved === null) await loadSaved();
-    const on = saved.has(id);
-    b.setAttribute('aria-pressed', on); b.textContent = on ? 'Saved' : 'Save';
-  }
-  async function toggleSave(b) {
-    const id = b.dataset.save;
-    if (!session) { location.hash = '#/account'; sessionStorage.setItem('bl-save', id); return; }
-    b.disabled = true;
-    if (saved === null) await loadSaved();
-    const on = saved.has(id);
-    const { error } = on ? await sb.from('shortlist_items').delete().eq('project_id', id).eq('user_id', uid())
-      : await sb.from('shortlist_items').insert({ project_id: id });
-    b.disabled = false;
-    if (!error) { on ? saved.delete(id) : saved.add(id); }
-    drawSave(id);
-  }
+  // Section 9D: saved homes live in saved.js. It is told who is signed in (setAccount), and keeps each account's list apart.
+  let saved = null; // kept so older code paths that reset it still work
+  const savedSync = () => { if (window.BLSaved) window.BLSaved.setAccount(session ? { sb, uid: session.user.id } : null); };
 
   /* ================= Account page ================= */
   async function account(v, mode) {
@@ -468,8 +444,6 @@
       v.innerHTML = hero('Your account', 'Sign <em>in.</em>', 'Follow your requests, keep the homes you like, and choose how we contact you.') +
         `<section class="sec acsec"><div class="wrap narrow"><div class="gatebox"></div></div></section>`;
       gate($('.gatebox', v), 'Use your email and password, or request a sign-in link. New here? Use the link to create your account.').then(async () => {
-        const id = sessionStorage.getItem('bl-save'); sessionStorage.removeItem('bl-save');
-        if (id) { await sb.from('shortlist_items').insert({ project_id: id }); saved = null; }
         window.BLRoute();
       });
       return 'Sign in';
@@ -478,7 +452,7 @@
     const [pr, cs, sh, br, eo, ev] = await Promise.all([
       sb.from('profiles').select('full_name, phone').eq('id', uid()).maybeSingle(),
       sb.from('current_consents').select('purpose, granted').eq('user_id', uid()),
-      sb.from('shortlist_items').select('project_id, created_at').order('created_at', { ascending: false }),
+      Promise.resolve({ data: [] }), // saved homes: drawn by saved.js below
       sb.from('briefs').select('id, ref, kind, project_id, status, created_at').eq('user_id', uid()).order('created_at', { ascending: false }),
       sb.from('eois').select('id, ref, project_id, eoi_type, status, developer_receipt, created_at').eq('user_id', uid()).order('created_at', { ascending: false }),
       sb.from('enquiry_events').select('brief_id, eoi_id, kind, detail, at').order('at'),
@@ -493,7 +467,7 @@
         ${timeline(k, x.id).length ? `<ol class="tl">${timeline(k, x.id).map(t => `<li><span>${whenT(t.at)}</span>${esc(t.kind === 'status' ? (STATUS[(t.detail || '').split(':')[0]] || t.detail) + ((t.detail || '').includes(':') ? ':' + t.detail.split(':').slice(1).join(':') : '') : t.detail || t.kind)}</li>`).join('')}</ol>` : ''}
         ${['withdrawn', 'closed'].includes(x.status) ? '' : `<button class="lk" data-wd="${wd}" data-id="${x.id}">Withdraw</button>`}
       </li>`;
-    const savedL = (sh.data || []).map(s => byId(s.project_id)).filter(Boolean);
+    const savedL = window.BLSaved ? window.BLSaved.ids() : [];
     const view = viewFor(br.data, eo.data), G = GROUPS[view];
     const strip = '';
     const showSaved = !G || G.homes || savedL.length;
@@ -506,7 +480,7 @@
         <p><a class="lk" href="#/work-with-us">Start a new request</a></p>
         ${(eo.data || []).length ? `<h2 class="h-m">Your EOIs</h2><ul class="reqs">${eo.data.map(x => item(x, 'eoi_id', 'EOI: ' + pname(x.project_id), 'eoi')).join('')}</ul>` : ''}
         ${showSaved ? `<h2 class="h-m">Saved homes</h2>
-        ${savedL.length ? `<ul class="savedl">${savedL.map(l => `<li><a href="#home/${esc(l.id)}">${esc(l.name)}</a><span class="mute">${esc(l.loc)} · ${esc(l.price)}</span><button class="lk" data-save="${esc(l.id)}" aria-pressed="true">Remove</button></li>`).join('')}</ul>` : `<p class="mute">Save a home from its page to keep it here.</p>`}` : ''}
+        <div id="acSaved"></div>` : ''}
       </div>
       <aside class="acside">
         <form class="form acform" id="acProfile" novalidate>
@@ -526,6 +500,7 @@
     </div></section>`;
     observe(v);
     if (window.BLAssessConsole) window.BLAssessConsole.accountList($('#acOpinions'));
+    if (window.BLSaved && $('#acSaved')) window.BLSaved.render($('#acSaved'));
     $('#acProfile').addEventListener('submit', async e => {
       e.preventDefault();
       const fm = e.target, done = $('.done', fm), ph = fm.elements.mobile.value.trim();
@@ -565,7 +540,10 @@
     const K = KINDS[kind];
     if (!K) { v.innerHTML = hero('Work with us', 'That form <em>does not exist.</em>', '') + `<section class="sec"><div class="wrap center"><a class="lk" href="#/work-with-us">See every kind of request</a></div></section>`; return 'Not found'; }
     if (K.lead && window.BLLead) {
-      v.innerHTML = hero(esc(K.g), esc(K.t) + '.', esc(K.d)) + `<section class="sec bsec"><div class="wrap narrow">${window.BLLead.form(K.lead, { title: false, lede: false, page: 'work-with-us' })}</div></section>`;
+      // Section 9B: one short customer case beside the second-opinion request, once a Super Admin has published it.
+      const so = K.lead === 'second_opinion';
+      v.innerHTML = hero(esc(K.g), esc(K.t) + '.', esc(K.d)) + `<section class="sec bsec"><div class="wrap ${so ? 'so-entry' : 'narrow'}"><div>${window.BLLead.form(K.lead, { title: false, lede: false, page: 'work-with-us' })}</div>${so ? '<aside class="so-case" id="soCase" hidden></aside>' : ''}</div></section>`;
+      if (so && window.BLPages && window.BLPages.editorial) window.BLPages.editorial.fillCase($('#soCase', v));
       return K.t;
     }
     const proj = rest && rest[0] && byId(rest[0]);
@@ -694,7 +672,7 @@
     }
     const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
       ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')], ['corridors', 'Corridors', has('advisor') || has('listings_editor') || has('approver')],
-      ['clients', 'Testimonials', canMedia()], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+      ['clients', 'Testimonials', canMedia()], ['editorial', 'Team and cases', canMedia()], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
@@ -704,9 +682,104 @@
       <div id="cbody"><p class="mute" role="status">Loading…</p></div>
     </div></section>`;
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
+    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, editorial: cEditorial, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
+  }
+
+  /* ================= Section 9 A and B: team profiles and customer cases ================= */
+  // Drafts stay in the database, readable by Content Manager and Super Admin only, so unapproved personal content never
+  // reaches the public site or the public code. A Super Admin publishes once the person has approved the wording; a case
+  // also needs its dated source note and the channel disclosure, and any photo its own permission (the database checks).
+  const ED_KIND = { team_profile: 'Team profile', decision_case: 'Customer case' };
+  const edUrl = p => `${C.url}/storage/v1/object/public/listing-images/${String(p).split('/').map(encodeURIComponent).join('/')}`;
+  const ED_STATE = { draft: 'Draft', published: 'Published', archived: 'Archived' };
+  async function cEditorial(box, openId) {
+    const { data, error } = await sb.from('editorial_entries').select('*').order('kind').order('position');
+    if (error) { box.innerHTML = `<p>${/editorial_entries/.test(error.message || '') ? 'This needs the Sections 7 to 10 database change.' : esc(nice(error))}</p>`; return; }
+    const rows = data || [], today = new Date().toISOString().slice(0, 10);
+    box.innerHTML = `<p class="mute">Team profiles for About, and short customer cases shown beside the second-opinion entry. Nothing shows on the site until a Super Admin publishes it, and only after the person approves the wording.</p>
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Kind</th><th>Title</th><th>State</th><th>Approved by the person</th><th>Notes</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(ED_KIND[r.kind])}</td><td><button class="lk" data-ed="${r.id}">${esc(r.title)}</button></td><td>${esc(ED_STATE[r.state])}</td><td>${r.subject_approved_on ? esc(when(r.subject_approved_on)) : 'Not yet'}</td>
+        <td>${[r.kind === 'team_profile' && r.review_due && r.review_due < today ? 'Yearly review of the experience line is due' : '', r.kind === 'decision_case' && !r.identify ? 'Anonymous: check the wording names no one' : '', r.image_path && !r.image_approved_on ? 'Image waiting for permission' : ''].filter(Boolean).map(esc).join('<br>')}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">No entries yet.</td></tr>'}
+      </tbody></table></div>
+      <div class="bl-actions"><button class="btn ghost" data-ednew="team_profile">New team profile</button><button class="btn ghost" data-ednew="decision_case">New customer case</button></div>
+      <div id="edForm"></div>`;
+    const draw = r => {
+      const k = r.kind, pub = r.state === 'published', boss = has('admin'), dis = pub ? ' disabled' : '';
+      const inp = (n, t, v, type = 'text', extra = '') => `<label class="inp"><span>${t}</span><input name="${n}" type="${type}" value="${esc(v || '')}"${dis}${extra}></label>`;
+      const ta = (n, t, v, rows = 4) => `<label class="inp ta"><span>${t}</span><textarea name="${n}" rows="${rows}"${dis}>${esc(v || '')}</textarea></label>`;
+      $('#edForm', box).innerHTML = `<form class="form acform" id="edF" novalidate><h2 class="h-s">${esc(ED_KIND[k])}${r.id ? '' : ' (new)'}</h2>
+        ${inp('slug', 'Short name for links (letters, numbers, hyphens)', r.slug)}
+        ${inp('title', k === 'team_profile' ? 'Name' : 'Heading', r.title)}
+        ${inp('subtitle', k === 'team_profile' ? 'Short line (no titles or credentials that cannot be supported)' : 'Shown beside (optional)', r.subtitle)}
+        ${ta('body', k === 'team_profile' ? 'Profile' : 'Brickloop’s account (never written as the buyer’s quotation)', r.body, 6)}
+        ${k === 'team_profile' ? inp('link_url', 'LinkedIn profile address (https://www.linkedin.com/in/…)', r.link_url, 'url') : `
+          ${ta('source_note', 'Dated source note, shown apart from the account (what was expected then, and what the developer says now)', r.source_note, 4)}
+          ${inp('source_checked_on', 'Source checked on', r.source_checked_on, 'date')}
+          ${ta('disclosure', 'Disclosure (for example the channel relationship with the developer)', r.disclosure, 2)}
+          <label class="consent"><input type="checkbox" name="identify"${r.identify ? ' checked' : ''}${dis}><span>The buyer agreed to be named. Leave unticked for anonymous use, and take identifying details out of the wording.</span></label>`}
+        ${inp('subject_approved_on', k === 'team_profile' ? 'Date the person approved this wording' : 'Date the buyer approved the wording and how they are identified', r.subject_approved_on, 'date')}
+        ${k === 'team_profile' ? inp('review_due', 'Review the experience line by (set a year after approval)', r.review_due, 'date') : ''}
+        <fieldset class="edimg"><legend>${k === 'team_profile' ? 'Portrait' : 'Photograph'} <i>Optional</i></legend>
+          ${r.image_path ? `<p><img class="${k === 'team_profile' ? 'tm-pic mono' : 'dc-pic'} ink-frame" src="${esc(edUrl(r.image_path))}" alt="Current image" width="160"></p>` : '<p class="mute">Text only for now.</p>'}
+          ${pub ? '' : `<label class="inp"><span>${k === 'team_profile' ? 'Upload the approved portrait' : 'Upload the original photograph (kept as taken, only made smaller)'}</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/*"></label>
+          ${k === 'team_profile' ? `<label class="sel"><span>Shown as</span><select name="image_kind"><option value="photo"${r.image_kind !== 'ink' ? ' selected' : ''}>Natural photograph, shown in black and white</option><option value="ink"${r.image_kind === 'ink' ? ' selected' : ''}>Ink portrait the person approved</option></select></label>` : ''}
+          ${r.image_path ? '<label class="consent"><input type="checkbox" name="noimage"><span>Remove the image</span></label>' : ''}`}
+          ${inp('image_approved_on', k === 'team_profile' ? 'Date the person approved this image' : 'Date the buyer gave permission to use this photograph (separate from the wording)', r.image_approved_on, 'date')}
+          <p class="fine dk">${k === 'team_profile' ? 'Use a real photograph of the person, never a stock, AI-made or placeholder face. An ink portrait only if the likeness holds and the person approves it.' : 'The photograph stays documentary: no filters, retouching or redrawing. People in the background need to be fine with it too.'} An image is uploaded only once its approval date is filled in.</p></fieldset>
+        <div class="bl-actions">${pub ? '' : '<button class="btn" type="submit">Save draft</button>'}
+          ${r.id && boss && !pub ? '<button class="btn ghost" type="button" data-edpub>Publish</button>' : ''}
+          ${r.id && boss && pub ? '<button class="btn ghost" type="button" data-edunpub>Unpublish</button>' : ''}
+          ${r.id && boss && !pub ? '<button class="lk" type="button" data-eddel>Delete draft</button>' : ''}</div>
+        <p class="done" role="status"></p></form>`;
+      const fm = $('#edF', box), say = t => { $('.done', fm).textContent = t; };
+      const val = n => fm.elements[n] ? (fm.elements[n].type === 'checkbox' ? fm.elements[n].checked : fm.elements[n].value.trim() || null) : undefined;
+      fm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const row = { slug: val('slug'), title: val('title'), subtitle: val('subtitle'), body: val('body'), subject_approved_on: val('subject_approved_on'), image_approved_on: val('image_approved_on') };
+        // The image: only after its approval date, resized but otherwise as taken; a profile photo is shown in black and white by the page.
+        const file = fm.elements.image && fm.elements.image.files[0];
+        let uploaded = null;
+        if (file) {
+          if (!row.image_approved_on) { say('Fill in the date the image was approved before uploading it.'); return; }
+          try {
+            say('Preparing the image…');
+            const { blob } = await encode(await decode(file), k === 'team_profile' ? 900 : 1400);
+            uploaded = `editorial/${newId()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+            const up = await sb.storage.from('listing-images').upload(uploaded, blob, { contentType: blob.type, upsert: false });
+            if (up.error) { say('Could not upload the image: ' + up.error.message); return; }
+          } catch (err) { say('Could not read that image. Try a JPEG or PNG.'); return; }
+          row.image_path = uploaded; row.image_kind = k === 'team_profile' ? (val('image_kind') || 'photo') : 'photo';
+        } else if (fm.elements.noimage && fm.elements.noimage.checked) { row.image_path = null; row.image_kind = 'none'; }
+        else if (k === 'team_profile' && r.image_path && fm.elements.image_kind) row.image_kind = val('image_kind');
+        const old = r.image_path && row.image_path !== undefined && row.image_path !== r.image_path ? r.image_path : null;
+        if (k === 'team_profile') Object.assign(row, { link_url: val('link_url'), review_due: val('review_due') });
+        else Object.assign(row, { source_note: val('source_note'), source_checked_on: val('source_checked_on'), disclosure: val('disclosure'), identify: val('identify') });
+        const q = r.id ? sb.from('editorial_entries').update(row).eq('id', r.id) : sb.from('editorial_entries').insert({ ...row, kind: k });
+        const { error } = await q;
+        if (error) {
+          if (uploaded) sb.storage.from('listing-images').remove([uploaded]).catch(() => {});
+          say(/check/.test(error.message) ? 'Check the fields: links go to a LinkedIn profile, and the short name uses letters, numbers and hyphens.' : nice(error)); return;
+        }
+        if (old) sb.storage.from('listing-images').remove([old]).catch(() => {});
+        cEditorial(box);
+      });
+      const act = (sel, patch, msg) => { const b = $(sel, fm); if (b) b.addEventListener('click', async () => {
+        if (sel === '[data-eddel]' && !confirm('Delete this draft?')) return;
+        const { error } = sel === '[data-eddel]' ? await sb.from('editorial_entries').delete().eq('id', r.id) : await sb.from('editorial_entries').update(patch).eq('id', r.id);
+        if (error) { say(/editorial_ready|check/.test(error.message) ? msg : nice(error)); return; }
+        cEditorial(box);
+      }); };
+      act('[data-edpub]', { state: 'published' }, k === 'team_profile' ? 'Add the date the person approved this wording, and the review date, before publishing.' : 'Add the buyer’s approval date, the dated source note, the date it was checked and the disclosure before publishing.');
+      act('[data-edunpub]', { state: 'draft' }, '');
+      act('[data-eddel]', null, '');
+    };
+    box.onclick = e => {
+      const o = e.target.closest('[data-ed]'); if (o) draw(rows.find(x => x.id === o.dataset.ed));
+      const nw = e.target.closest('[data-ednew]'); if (nw) draw({ kind: nw.dataset.ednew, state: 'draft' });
+    };
+    if (openId) { const r = rows.find(x => x.id === openId); if (r) draw(r); }
   }
 
   async function cEnq(box, openId) {
@@ -1703,7 +1776,6 @@
   if (onOurPage()) window.BLRoute(); // replaces the not-found page drawn before these pages existed
 
   document.addEventListener('click', async e => {
-    const s = e.target.closest('[data-save]'); if (s) { e.preventDefault(); await toggleSave(s); if (location.hash === '#/account') window.BLRoute(); return; }
     if (e.target.closest('[data-signout]')) { await signOut(); recall(); $('#page-view').replaceChildren(); location.hash = '#top'; return; }
     const w = e.target.closest('[data-wd]');
     if (w) {
@@ -1731,13 +1803,13 @@
     if (!changed || !ready) return;
     // Do not carry staff-only lookups or an old account's UI into another session.
     roles=[]; PEOPLE=null; saved=null;
+    savedSync();
     if (!s && onOurPage()) $('#page-view').replaceChildren();
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
       document.dispatchEvent(new CustomEvent('bl-session')); // lead.js: fill enquiry forms from the account (BL-QA-002)
       // A request form keeps its own state through sign-in, so it is not redrawn.
       if (onOurPage() && !location.hash.startsWith('#/brief') && !(s && $('.authgate [data-g-email]'))) window.BLRoute();
-      const sv = $('[data-save]'); if (sv) drawSave(sv.dataset.save);
     }, 0);
   });
   (async () => {
@@ -1749,7 +1821,7 @@
     }
     if (linkErr) history.replaceState(null, '', location.pathname+'#/account');
     const { data } = await sb.auth.getSession();
-    session = data.session; await loadRoles(); navLink(); ready = true;
+    session = data.session; await loadRoles(); navLink(); ready = true; savedSync();
     document.dispatchEvent(new CustomEvent('bl-session'));
     // The page before this file loaded was drawn from the link's address, so draw the right one now.
     if (linkIn || linkErr || onOurPage()) window.BLRoute();

@@ -36,7 +36,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
+      <div class="foot"><span class="btns">${window.BLSaved ? window.BLSaved.button(l) : ''}<button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -46,7 +46,7 @@
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
+    <div class="act"><span class="btns">${window.BLSaved ? window.BLSaved.button(l) : ''}<button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
@@ -152,6 +152,7 @@
     if (catalog.message) return catalogPage(v, 'All homes');
     readHomeFilters(query);
     v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
+    <div class="wrap hsaved"><a class="lk" href="#/saved">Saved homes <i data-saved-count${window.BLSaved && window.BLSaved.ids().length ? '' : ' hidden'}>${window.BLSaved && window.BLSaved.ids().length || ''}</i></a></div>
     <div class="hzone">
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
@@ -389,6 +390,8 @@
   function about(v, arg) {
     // Section 6: About ▸ Credentials opens #/about/credentials, the registration details further down this page.
     if (arg === 'credentials') requestAnimationFrame(() => { const c = $('#credentials'); if (c) { c.scrollIntoView(); c.focus({ preventScroll: true }); } });
+    // Section 9A: #/about/team opens the team profiles, once one is published.
+    if (arg === 'team') setTimeout(async () => { await editorial(); const c = $('#team'); if (c && !c.hidden) { c.scrollIntoView(); c.focus({ preventScroll: true }); } }, 0);
     v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
     <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
     <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
@@ -399,7 +402,9 @@
         <div><dt>Who pays us?</dt><dd>For a channel partnership, the developer may pay Brickloop if a purchase goes ahead. This gives us a financial interest in the sale. Ask which homes carry a commission, how much it is and whether you owe a separate advisory fee. Confirm any terms in writing before committing.</dd></div>
         <div><dt>Your information</dt><dd>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</dd></div>
       </dl></article><div class="bl-actions"><a class="lk" href="#/how-we-assess">How we assess</a><a class="lk" href="#/decision-note">Example Decision Note</a><button class="lk" data-lead="callback" data-title="Ask about fees and affiliations">Ask about fees</button></div></div></section>
+    <section class="sec" id="team" tabindex="-1" aria-labelledby="team-h" hidden><div class="wrap bl-paper" id="teamBody"></div></section>
     <section class="sec" id="credentials" aria-labelledby="cred-h" tabindex="-1"><div class="wrap"><h2 class="h-l" id="cred-h">Credentials</h2><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
+    fillTeam($('#teamBody', v)).then(() => { const s = $('#team', v); if (s) s.hidden = $('#teamBody', v).hidden; });
     return 'About Brickloop';
   }
 
@@ -463,6 +468,7 @@
     v.innerHTML = hero(P.eyebrow, P.title, P.lede, 'tight') + `
     <section class="sec"><div class="wrap"><h2 class="h-l rv">What we do</h2>
       <ul class="svc-list">${P.list.map(([h, d]) => `<li class="rv"><h3>${h}</h3><p>${d}</p></li>`).join('')}</ul></div></section>
+    ${serviceRow(key === 'land-acquisition' ? 'land' : 'retail')}
     <section class="sec ivory"><div class="wrap"><h2 class="h-l rv" id="${key}-start">How would you like to start?</h2>
       <div class="svc-acts">${P.acts.map(([role, who, h, d, b]) => `<div class="svc-act rv"><p class="eyebrow dk">${who}</p><h3>${h}</h3><p>${d}</p>
         <button class="btn" type="button" data-lead="${intent}" data-role="${role}" data-title="${esc(b)}">${b}</button></div>`).join('')}</div>
@@ -516,6 +522,79 @@
   }
   partnersRow();
 
+  /* ================= Section 9 A and B: team profiles and customer cases ================= */
+  // Read with the public key: only entries a Super Admin has published, after the person approved the wording. Drafts never
+  // reach this code or the public repository. With nothing published, nothing shows: no placeholder, stock face or empty row.
+  let edCache = null;
+  function editorial() {
+    if (edCache) return edCache;
+    const C = window.BL_CONFIG || {};
+    edCache = (async () => {
+      if (window.BL_EDITORIAL_FIXTURE) return window.BL_EDITORIAL_FIXTURE.filter(r => r.state === 'published');
+      if (C.previewOnly === true || !C.url || !C.key) return [];
+      try {
+        const cols = 'id,kind,slug,title,subtitle,body,link_url,source_note,source_checked_on,disclosure,identify,image_path,image_kind,position,state';
+        const res = await fetch(`${C.url}/rest/v1/editorial_entries?select=${cols}&state=eq.published&order=position.asc&apikey=${encodeURIComponent(C.key)}`);
+        return res.ok ? await res.json() : [];
+      } catch (e) { return []; }
+    })();
+    return edCache;
+  }
+  const edImg = r => {
+    const C = window.BL_CONFIG || {};
+    return r.image_path && r.image_kind !== 'none' && C.url ? `${C.url}/storage/v1/object/public/listing-images/${String(r.image_path).split('/').map(encodeURIComponent).join('/')}` : '';
+  };
+  const paras = t => String(t || '').split(/\n{2,}/).map(p => `<p>${esc(p.trim())}</p>`).join('');
+  const dayOf = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  // A profile: text first; a natural monochrome photo or an approved ink portrait only once approved.
+  const profileCard = r => `<article class="tm-card${edImg(r) ? ' has-pic' : ''}" id="team-${esc(r.slug)}">${edImg(r) ? `<img class="tm-pic ink-frame ${r.image_kind === 'photo' ? 'mono' : 'ink'}" src="${esc(edImg(r))}" alt="${esc(r.title)}" width="160" height="200" loading="lazy">` : ''}
+    <div><h3 class="h-s">${esc(r.title)}</h3>${r.subtitle ? `<p class="mute">${esc(r.subtitle)}</p>` : ''}${paras(r.body)}
+    ${r.link_url ? `<a class="lk" href="${esc(r.link_url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} on LinkedIn<span class="sr"> (opens in a new tab)</span></a>` : ''}</div></article>`;
+  // A case: Brickloop's account, never presented as the buyer's words, with the dated source note and the disclosure apart.
+  const caseCard = r => `<article class="bl-dcase" aria-labelledby="dc-${esc(r.slug)}"><p class="label">A customer decision · Brickloop’s account</p>
+    <h3 class="h-s" id="dc-${esc(r.slug)}">${esc(r.title)}</h3>${paras(r.body)}${edImg(r) ? `<figure class="dc-fig"><img class="dc-pic ink-frame" src="${esc(edImg(r))}" alt="${esc(r.identify ? 'Photograph from the day the purchase was agreed' : 'Photograph from the day')}" loading="lazy"><figcaption class="fine dk">Photograph from the day, shown as taken, with permission.</figcaption></figure>` : ''}
+    ${r.disclosure ? `<p class="fine dk"><b>Disclosure:</b> ${esc(r.disclosure)}</p>` : ''}
+    ${r.source_note ? `<details class="dc-src"><summary>Source note${r.source_checked_on ? ', checked ' + esc(dayOf(r.source_checked_on)) : ''}</summary>${paras(r.source_note)}</details>` : ''}</article>`;
+  async function fillTeam(el) {
+    if (!el) return;
+    const xs = (await editorial()).filter(r => r.kind === 'team_profile');
+    if (!el.isConnected) return;
+    el.innerHTML = xs.length ? `<h2 class="h-l" id="team-h">Who advises you</h2>${xs.map(profileCard).join('')}` : '';
+    el.hidden = !xs.length;
+  }
+  async function fillCase(el) {
+    if (!el) return;
+    const xs = (await editorial()).filter(r => r.kind === 'decision_case').slice(0, 1);
+    if (!el.isConnected) return;
+    el.innerHTML = xs.map(caseCard).join(''); el.hidden = !xs.length;
+  }
+  // Homepage: a short link to the profile on About, only once one is published.
+  (async () => {
+    const t = $('#teamLink'); if (!t) return;
+    const xs = (await editorial()).filter(r => r.kind === 'team_profile');
+    if (xs.length) { t.innerHTML = `<a class="lk" href="#/about/team">Meet ${esc(xs[0].title)} →</a>`; t.hidden = false; }
+  })();
+
+  /* ================= Section 10: credibility by service ================= */
+  // One static row of approved relationships after the service explanation on each business page, then View all
+  // relationships. No logo is approved yet, so approved names show as text; confidential entries are left out; an empty
+  // row is not drawn. Land: up to six land relationships (a channel-partner tie alone does not qualify, so only the land
+  // group counts). Retail Leasing: only Jio-BP, RoyalOak and Bloom, without implying a signed lease or a completed deal.
+  // APPROVED_DISPLAY: name -> { rows: [groups it may show in on a business page], logo, mono, confidential }.
+  // Fill it from Brickloop's approvals; until then the Our Partners lists Brickloop supplied stand as the approved names.
+  const APPROVED_DISPLAY = {};
+  const RETAIL_ONLY = ['Jio-BP', 'RoyalOak', 'Bloom'];
+  function serviceRow(group) {
+    const RV = window.BLReviewCore; if (!RV) return '';
+    const list = group === 'retail' ? PARTNERS.filter(p => RETAIL_ONLY.includes(p.name)) : PARTNERS;
+    const row = RV.partnerRow(group, list, APPROVED_DISPLAY, 6);
+    if (!row.length) return '';
+    const label = group === 'land' ? 'Land relationships' : 'Retail leasing, BTS and long lease relationships';
+    return `<section class="sec svc-rel" aria-labelledby="rel-${group}"><div class="wrap"><h2 class="eyebrow dk" id="rel-${group}">${label}</h2>
+      <ul class="svc-row">${row.map(p => `<li>${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.name)}"${p.mono ? ' class="mono"' : ''} loading="lazy" decoding="async">` : esc(p.name)}</li>`).join('')}</ul>
+      <p class="fine dk">${group === 'retail' ? 'Brands we have worked with on locations. This does not mean a lease has been signed or a deal completed.' : 'Developers and landowners we have working relationships with. A name here does not mean a completed transaction.'} <a class="lk" href="#/partners">View all relationships</a></p></div></section>`;
+  }
+
   function privacy(v) {
     v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
     <section class="sec"><div class="wrap narrow privacy-copy">
@@ -546,12 +625,14 @@
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
   const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
-    'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners };
+    'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners,
+    saved: v => window.BLSaved ? window.BLSaved.page(v) : nf(v) };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },
     parts: { hero, draft, sel, cta },
-    partners: { list: PARTNERS, inGroup, groups: PARTNER_GROUPS },
+    partners: { list: PARTNERS, inGroup, groups: PARTNER_GROUPS, serviceRow, APPROVED_DISPLAY },
+    editorial: { load: editorial, fillTeam, fillCase, reset: () => { edCache = null; } },
     render(path, v) {
       const [pathname, query] = path.split('?');
       const [k, arg, ...rest] = pathname.split('/');

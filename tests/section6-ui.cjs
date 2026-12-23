@@ -18,7 +18,7 @@ w.BL_CONFIG = { previewOnly: true, analytics: false };
 const sent = [];
 let failNext = 0;
 w.BLDemoLead = async a => { if (failNext) { failNext--; throw new Error('status 503'); } sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0'); };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -39,7 +39,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.ok(acct && acct.closest('.gnav') && !acct.closest('#mainnav') && $('svg', acct) && acct.textContent.trim() === 'Sign in');
   const items = id => $$(`#${id} a`).map(a => [a.textContent.trim(), a.getAttribute('href')]);
   assert.deepEqual(items('ng-homes'), [['Brickloop Selection', '#discover'], ['Life Profile', '#life-profile'], ['How we assess', '#/how-we-assess'],
-    ['The YES Test', '#/yes-test'], ['Decision Note', '#/decision-note'], ['Get a second opinion', '#/brief/second_opinion']]);
+    ['The YES Test', '#/yes-test'], ['Decision Note', '#/decision-note'], ['Get a second opinion', '#/brief/second_opinion'], ['Saved homes', '#/saved']]);
   assert.deepEqual(items('ng-about'), [['About & fees', '#/about'], ['How we assess', '#/how-we-assess'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
   assert.equal($('a[href="#/land-acquisition"]', nav) && $('a[href="#/retail-leasing"]', nav) ? 1 : 0, 1);
   ok('the header reads Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
@@ -55,9 +55,9 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   hb.focus(); key(hb, 'ArrowDown');
   assert.equal(hl.hidden, false); assert.equal(d.activeElement.textContent, 'Brickloop Selection');
   key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Life Profile');
-  key(d.activeElement, 'End'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
+  key(d.activeElement, 'End'); assert.equal(d.activeElement.textContent, 'Saved homes');
   key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Brickloop Selection', 'wraps round');
-  key(d.activeElement, 'ArrowUp'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
+  key(d.activeElement, 'ArrowUp'); assert.equal(d.activeElement.textContent, 'Saved homes');
   key(d.activeElement, 'Home'); assert.equal(d.activeElement.textContent, 'Brickloop Selection');
   key(d.activeElement, 'Escape');
   assert.equal(hl.hidden, true); assert.equal(d.activeElement, hb, 'Escape returns focus to Homes');
@@ -122,8 +122,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.equal($('#ptLogos').hidden, true); assert.equal($('#partnersRow a').getAttribute('href'), '#/partners');
   ok('Our Partners shows 20 residential, 20 land and 3 retail names (34 companies, Capstone in two groups), text in place of unapproved logos; the homepage row is the link alone');
 
-  /* ---------- 4. Enquiries ---------- */
-  await route('#/land-acquisition');
+  /* ---------- 4. Enquiries (Section 8: the compact form keeps Section 6's role choices; other answers are optional) ---------- */
+  const typeContact = (fm, v) => { fm.elements.contact.value = v; fm.elements.contact.dispatchEvent(new w.Event('input', { bubbles: true })); };
   const actions = [['land_acquisition', 'landowner', 'land'], ['land_acquisition', 'developer', 'land'], ['retail_leasing', 'occupier', 'retail'], ['retail_leasing', 'owner', 'retail']];
   for (const [intent, role, svc] of actions) {
     await route(intent === 'land_acquisition' ? '#/land-acquisition' : '#/retail-leasing');
@@ -132,7 +132,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
     assert.equal($('input[data-svc]:checked', dlg).value, svc);
     const fm = $('form.lead', dlg), f = fm.elements;
     assert.equal($('input[name="role"]:checked', fm).value, role);
-    f.name.value = 'Test ' + role; f.phone.value = '98450' + String(10000 + sent.length).slice(-5); f.location.value = 'Hoskote';
+    f.name.value = 'Test ' + role; typeContact(fm, '98450' + String(10000 + sent.length).slice(-5)); f.location.value = 'Hoskote';
     if (intent === 'land_acquisition') { f.extent.value = '2.5'; f.extent_unit.value = 'Acres'; f.structure.value = 'Joint development'; }
     else { f.area_sqft.value = '2500'; f.lease_type.value = 'Long lease'; f.timeline.value = 'Flexible'; }
     f.consent.checked = true;
@@ -141,48 +141,48 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
     assert.equal(sent.length, before + 1, 'sent ' + role);
     const a = sent[sent.length - 1];
     assert.equal(a.intent, intent); assert.equal(a.details.service, intent); assert.equal(a.details.role, role);
-    assert.equal(a.details.location, 'Hoskote'); assert.equal(a.consent, true); assert.ok(a.consent_wording.length > 20);
-    assert.ok(a.details.consent_version && a.details.contact_channel); assert.match(a.page, /^#\//);
+    assert.equal(a.details.location, 'Hoskote'); assert.equal(a.consent, true); assert.match(a.consent_wording, /Brickloop may contact me by WhatsApp about my (land|retail leasing) enquiry/);
+    assert.ok(a.details.consent_version && a.details.contact_channel === 'whatsapp' && a.details.call_opt_in === false); assert.match(a.page, /^#\//);
     if (intent === 'land_acquisition') assert.deepEqual([a.details.extent, a.details.extent_unit, a.details.structure], ['2.5', 'Acres', 'Joint development']);
     else assert.deepEqual([a.details.area_sqft, a.details.lease_type, a.details.timeline], ['2500', 'Long lease', 'Flexible']);
-    assert.ok(!('budget' in a.details) && !('area' in a.details));
+    assert.ok(!('budget' in a.details) && !('area' in a.details) && !('developer_share' in a.details));
     assert.ok($('.lok', dlg), 'confirmation shown');
     dlg.close();
   }
-  ok('all four service actions open the form with the service and role chosen, and send service, role, answers, page and consent');
+  ok('all four service actions open the form with the service and role chosen, and send service, role, answers, page and a consent naming the channel');
 
-  // Role changes the labels; switching service clears the other service's answers and keeps the contact details
+  // Role changes the labels; switching service clears the other service's answers and keeps the contact
   await route('#/land-acquisition');
   $('[data-role="landowner"]').click();
   let dlg = $('.lsheet'), fm = $('form.lead', dlg);
   assert.match($('[data-by-role]', fm).textContent, /Where is the land/);
   const dev = $('input[name="role"][value="developer"]', fm); dev.checked = true; change(dev);
   assert.match($('[data-by-role]', fm).textContent, /Where do you need land/);
-  fm.elements.name.value = 'Switch Person'; fm.elements.email.value = 'switch@example.com'; fm.elements.location.value = 'Old answer';
+  fm.elements.name.value = 'Switch Person'; typeContact(fm, 'switch@example.com'); fm.elements.location.value = 'Old answer';
   const retail = $('input[data-svc][value="retail"]', dlg); retail.checked = true; change(retail);
   fm = $('form.lead', dlg);
   assert.equal(fm.dataset.intent, 'retail_leasing'); assert.equal(fm.elements.location.value, '', 'location cleared');
-  assert.equal(fm.elements.name.value, 'Switch Person'); assert.equal(fm.elements.email.value, 'switch@example.com');
+  assert.equal(fm.elements.name.value, 'Switch Person'); assert.equal(fm.elements.contact.value, 'switch@example.com');
   assert.ok(!fm.elements.consent.checked, 'consent is ticked again for the new request');
   assert.equal($('#lsh-h', dlg).textContent, 'Retail Leasing');
   const homes = $('input[data-svc][value="homes"]', dlg); homes.checked = true; change(homes);
   fm = $('form.lead', dlg);
-  assert.equal(fm.dataset.intent, 'callback'); assert.ok(fm.elements.budget && !fm.elements.role, 'Homes is the call back form');
+  assert.equal(fm.dataset.intent, 'callback'); assert.ok(fm.elements.budget && !fm.elements.role && fm.elements.help, 'Homes offers How can we help?');
   dlg.close();
-  ok('the role changes the questions’ wording; switching service clears unrelated answers, keeps name, mobile and email, and asks for consent again');
+  ok('the role changes the questions’ wording; switching service clears unrelated answers, keeps the name and contact, and asks for consent again');
 
   // Missing answers, no way to reach them, failure and retry, and one request sent once
   await route('#/contact?service=land');
   const cf = () => $('#page-view form.lead');
   assert.equal($('#page-view input[data-svc]:checked').value, 'land');
-  // The visit remembers the last mobile and email (lead.js); clear them to check the missing-contact message.
-  let f = cf().elements; f.name.value = 'Check Person'; f.phone.value = ''; f.email.value = ''; f.consent.checked = true;
+  let f = cf().elements; typeContact(cf(), ''); f.consent.checked = true;
   const count = sent.length;
   submit(cf()); await tick();
   assert.equal(sent.length, count);
-  for (const k of ['role', 'location', 'extent', 'extent_unit', 'structure', 'phone']) assert.ok($(`#${cf().dataset.fid}-${k}-e`).textContent, k + ' error shown');
-  f.email.value = 'only.email@example.com'; $('input[name="role"][value="landowner"]', cf()).checked = true;
-  f.location.value = 'Sarjapur'; f.extent.value = '0'; f.extent_unit.value = 'Guntas'; f.structure.value = 'Land aggregation';
+  for (const k of ['role', 'contact']) assert.ok($(`#${cf().dataset.fid}-${k}-e`).textContent, k + ' error shown');
+  for (const k of ['location', 'structure']) assert.ok(!$(`#${cf().dataset.fid}-${k}-e`).textContent, k + ' is optional now');
+  typeContact(cf(), 'only.email@example.com'); $('input[name="role"][value="landowner"]', cf()).checked = true;
+  f.location.value = 'Sarjapur'; f.extent.value = '0'; f.extent_unit.value = 'Guntas'; f.structure.value = 'Land aggregation'; f.consent.checked = true;
   submit(cf()); await tick();
   assert.equal(sent.length, count); assert.match($(`#${cf().dataset.fid}-extent-e`).textContent, /number/);
   f.extent.value = '12';
@@ -190,49 +190,47 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   submit(cf()); await tick();
   assert.equal(sent.length, count, 'the failed try sent nothing');
   assert.match($('.done', cf()).textContent, /could not send/i);
-  assert.equal(f.location.value, 'Sarjapur'); assert.equal(f.email.value, 'only.email@example.com'); assert.equal($('button[type=submit]', cf()).disabled, false);
+  assert.equal(f.location.value, 'Sarjapur'); assert.equal(f.contact.value, 'only.email@example.com'); assert.equal($('button[type=submit]', cf()).disabled, false);
   submit(cf()); await tick();
   assert.equal(sent.length, count + 1, 'the retry sent it');
   const em = sent[sent.length - 1];
   assert.equal(em.phone, ''); assert.equal(em.details.email, 'only.email@example.com'); assert.equal(em.details.contact_channel, 'email');
   await route('#/contact?service=land'); await route('#/about'); await route('#/contact?service=land');
-  f = cf().elements; f.name.value = 'Check Person'; f.phone.value = ''; f.email.value = 'only.email@example.com'; $('input[name="role"][value="landowner"]', cf()).checked = true;
+  f = cf().elements; f.name.value = ''; typeContact(cf(), 'only.email@example.com'); $('input[name="role"][value="landowner"]', cf()).checked = true;
   f.location.value = 'Sarjapur'; f.extent.value = '12'; f.extent_unit.value = 'Guntas'; f.structure.value = 'Land aggregation'; f.consent.checked = true;
   submit(cf()); await tick();
   assert.equal(sent.length, count + 1, 'the same request is not sent twice'); assert.match($('#page-view .lok').textContent, /not sent it twice/);
-  ok('missing answers and a missing mobile or email are shown beside the fields; a failure keeps every answer and a retry sends once; a repeat is not sent again');
+  ok('missing role or contact is shown beside the field; optional answers are checked only when given; a failure keeps every answer and a retry sends once; a repeat is not sent again');
 
-  // Signed in: the account's details are used and the visitor only ticks consent
+  // Signed in: the account's contact is shown masked and the visitor only ticks consent
   w.BLDB = { auth: { getSession: async () => ({ data: { session: { access_token: 't', user: { id: 'u1', email: 'acct@example.com' } } } }) },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: 'Account Holder', phone: '+919900011122' } }) }) }) }) };
   d.dispatchEvent(new w.Event('bl-session')); await tick();
+  w.sessionStorage.removeItem('bl-lead');
   await route('#/about'); await route('#/contact?service=retail');
   assert.equal($('#page-view input[data-svc]:checked').value, 'retail');
   let sf = cf();
-  assert.equal(sf.dataset.acct, '1'); assert.equal($('.lme', sf).hidden, true); assert.match($('.lwho-t', sf).textContent, /Account Holder/);
+  assert.equal(sf.dataset.acct, '1'); assert.equal($('.lme', sf).hidden, true); assert.match($('.lwho-t', sf).textContent, /\+91•+1122/);
   const own = $('input[name="role"][value="owner"]', sf); own.checked = true; change(own);
-  sf.elements.location.value = 'HSR Layout'; sf.elements.area_sqft.value = '3000'; sf.elements.lease_type.value = 'Standard lease'; sf.elements.timeline.value = '6 to 12 months';
+  sf.elements.location.value = 'HSR Layout';
   sf.elements.consent.checked = true;
   submit(sf); await tick();
   const sa = sent[sent.length - 1];
-  // As before Section 6: the account fills the name and mobile; an email typed earlier in this visit is kept over the account's.
-  assert.equal(sa.full_name, 'Account Holder'); assert.equal(sa.phone, '+919900011122'); assert.equal(sa.details.email, 'only.email@example.com');
-  assert.equal(sa.details.role, 'owner');
-  // Switching service keeps the signed-in form folded
+  // The server fills the name, mobile and email from the account, so nothing is retyped or sent from the page.
+  assert.equal(sa.phone, ''); assert.equal(sa.details.email, undefined); assert.equal(sa.details.role, 'owner'); assert.equal(sa.details.contact_channel, 'whatsapp');
   await route('#/about'); await route('#/contact?service=retail');
   const lnd = $('#page-view input[data-svc][value="land"]'); lnd.checked = true; change(lnd);
   assert.equal(cf().dataset.acct, '1'); assert.equal($('.lme', cf()).hidden, true);
-  ok('signed in, the account’s name, mobile and email are used and folded away, also after switching service');
+  ok('signed in, the account’s contact is shown masked and used, also after switching service');
 
   // The header's Speak to us opens the contact page with Homes chosen and all three services offered
   await route('#/about'); await route('#/contact');
   assert.deepEqual($$('#page-view input[data-svc]').map(i => i.value), ['homes', 'land', 'retail']);
   assert.equal($('#page-view input[data-svc]:checked').value, 'homes'); assert.equal(cf().dataset.intent, 'callback');
-  ok('Speak to us opens the contact page with a choice of Homes, Land Acquisition or Retail Leasing (Homes first, the existing form)');
+  ok('Speak to us opens the contact page with a choice of Homes, Land Acquisition or Retail Leasing (Homes first)');
 
-  // Homes flow unchanged: the homepage shortlist form still sends as before
   await route('#top');
   const hf = $('#homeLead form.lead');
-  assert.equal(hf.dataset.intent, 'shortlist');
+  assert.equal(hf.dataset.intent, 'shortlist'); assert.equal($('input[name="help"]:checked', hf).value, 'find');
   console.log(`Section 6 UI: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

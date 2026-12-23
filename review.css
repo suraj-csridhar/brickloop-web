@@ -1,0 +1,85 @@
+/* Sections 7 to 10 (23 Dec 2026): review journey, compact enquiry form, saved homes, people and cases, partner rows.
+   Ink on Paper: square corners, no gradients, ink lines; colours from the existing variables. */
+
+/* ---------- 7 · The YES Test ---------- */
+.ytdec{margin:0 0 18px}
+.ytdec legend.ytt{font-size:var(--t-m,22px);margin-bottom:12px}
+.ytout[hidden]{display:none}
+.ytlead{border:1px solid currentColor;padding:18px 20px;margin:8px 0 18px}
+.ytlead .h-l{margin:6px 0 10px}
+.ytlead.serious{border-width:2px;border-color:#B8432F}
+.ytstop{font-weight:600;margin:10px 0 0}
+.ytready2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+.ytready{border:1px solid color-mix(in srgb,currentColor 35%,transparent);padding:14px 16px}
+.ytready p.mute{color:inherit;opacity:.85;font-size:15px}
+.ytready .yrs{font-size:18px;font-weight:600;margin:4px 0}
+.ytready.yr-stop{border-color:#E08B7A}
+.ytready.yr-clear{border-color:currentColor}
+.ytshare{border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);margin-top:20px;padding-top:18px}
+.ytshare dl.kv ul{margin:0;padding-left:18px}
+@media (max-width:640px){.ytready2{grid-template-columns:1fr}}
+
+/* ---------- 7 · The Decision Note ---------- */
+.dn-lead{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 20px;border-top:2px solid currentColor;border-bottom:1px solid var(--line,#d9d4c8);padding:16px 0;margin:12px 0 16px}
+.dn-lead .dn-act{font-family:var(--serif);font-size:20px;line-height:1.35;margin:4px 0 0}
+.dn-lead p{margin:4px 0 0}
+.dn-more{border-bottom:1px solid var(--line,#d9d4c8);padding:10px 0}
+.dn-more summary{cursor:pointer;font-weight:600}
+.dn-stale,.dn-serious{border:2px solid #B8432F;padding:12px 16px;margin:0 0 16px}
+.dn-stale ul{margin:6px 0;padding-left:18px}
+@media (max-width:760px){.dn-lead{grid-template-columns:1fr}}
+@media print{.dn-more{break-inside:avoid}.dn-more>summary{list-style:none}}
+
+/* ---------- 8 · The compact enquiry form ---------- */
+.form.lead.lc{display:flex;flex-direction:column;max-width:560px}
+.form.lead .lhelp{margin:0 0 14px}
+.form.lead .lctx{margin:0 0 12px}
+.form.lead .lso{border-left:2px solid currentColor;padding:4px 0 4px 12px;margin:0 0 14px;font-size:15px}
+.form.lead .lso p{margin:4px 0}
+.form.lead .lsoBox[hidden],.form.lead .lmhomes[hidden],.form.lead .lemail[hidden],.form.lead .reach[hidden]{display:none}
+.form.lead .lshared{border:1px solid var(--line,#d9d4c8);padding:10px 12px;margin:0 0 14px;font-size:15px}
+.form.lead .lmask{font-family:var(--mono,monospace)}
+.form.lead details.lmore{margin:6px 0 16px}
+.form.lead details.lmore>summary{cursor:pointer;font-weight:600;padding:6px 0}
+.form.lead details.lmore .sel,.form.lead details.lmore .inp{display:block;margin-top:10px}
+
+/* ---------- 9 · Saved homes ---------- */
+.svh{font:inherit;font-size:13px;background:none;border:1px solid currentColor;padding:4px 10px;cursor:pointer}
+.svh[aria-pressed="true"]{background:var(--black,#111);color:var(--white,#fff)}
+.hsaved{margin-top:-8px;margin-bottom:12px}
+.hsaved i{font-style:normal;border:1px solid currentColor;padding:0 6px;margin-left:4px}
+.svdl{list-style:none;margin:0 0 16px;padding:0;border-top:1px solid var(--line,#d9d4c8)}
+.svdl li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--line,#d9d4c8)}
+.svdl li>div{flex:1 1 260px}
+.svdl li .mute{display:block;font-size:14px}
+.svdl .svd-gone span{flex:1 1 260px;color:var(--mute,#666)}
+.svd-cmp{display:inline-flex;gap:6px;align-items:center}
+.svd-offer{border:2px solid currentColor;padding:12px 16px;margin:0 0 16px}
+.svd-mode{font-size:15px}
+.svd .btn[aria-disabled="true"]{opacity:.45;cursor:default}
+.svdlive{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--black,#111);color:var(--white,#fff);padding:10px 16px;z-index:60;max-width:calc(100vw - 32px)}
+.svdlive .lk{color:inherit}
+.svdlive[hidden]{display:none}
+
+/* ---------- 9 · People and cases ---------- */
+.tm-card{display:grid;grid-template-columns:1fr;gap:16px;max-width:720px;margin:12px 0 24px}
+.tm-card.has-pic{grid-template-columns:160px 1fr}
+.tm-pic{width:160px;height:200px;object-fit:cover;object-position:50% 25%}
+.tm-pic.mono{filter:grayscale(1) contrast(1.05)}
+/* Ink on Paper frame: a fine ink rule and a paper margin around a photograph, square corners, no effects on the picture itself */
+.ink-frame{border:1px solid currentColor;padding:6px;background:var(--ivory,#f6f2ea);box-sizing:border-box}
+.dc-fig{margin:10px 0 12px}.dc-fig figcaption{margin-top:6px}
+.edimg{border:1px solid var(--line,#d9d4c8);padding:10px 14px;margin:12px 0}
+.xc-team{margin:18px 0 0}
+.so-entry{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
+.so-case[hidden]{display:none}
+.bl-dcase{border-top:2px solid currentColor;padding-top:12px}
+.bl-dcase .dc-pic{display:block;max-width:100%;max-height:460px;width:auto;height:auto}
+.dc-src summary{cursor:pointer;font-weight:600}
+@media (max-width:760px){.tm-card.has-pic,.so-entry{grid-template-columns:1fr}}
+
+/* ---------- 10 · Partner rows on the business pages ---------- */
+.svc-rel{padding-top:8px}
+.svc-row{list-style:none;margin:10px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;font-family:var(--serif);font-size:18px}
+.svc-row img{height:28px;width:auto}
+.svc-row img.mono{filter:grayscale(1)}

@@ -35,7 +35,7 @@ function page(hash,role='admin',storage={}) {
     if(path.startsWith('/rest/')) return Response.json([]);
     return Response.json({});
   };
-  for(const name of ['data','plates','stories-core','stories','lead','app','assess','pages','eoi','v5','discovery-core','discovery','clients','vendor/supabase-2.120.0','account','assess-console']) w.eval(file(name+'.js'));
+  for(const name of ['data','plates','stories-core','stories','review-core','lead','saved','app','assess','pages','eoi','v5','discovery-core','discovery','clients','vendor/supabase-2.120.0','account','assess-console']) w.eval(file(name+'.js'));
   const $=s=>w.document.querySelector(s);
   return {w,$,calls,click:s=>{assert.ok($(s),s);$(s).click()}};
 }
@@ -86,7 +86,7 @@ function page(hash,role='admin',storage={}) {
   const restored=page('#/console/listings','admin',persisted);
   await wait(()=>restored.$('[data-new]'));
   const tabs=Array.from(restored.w.document.querySelectorAll('.ctabs a'),a=>a.hash);
-  assert.equal(tabs.length,11);
+  assert.equal(tabs.length,12); // Sections 7 to 10 add Team and cases
   for(const hash of tabs){
     restored.w.location.hash=hash;
     await wait(()=>restored.$('.ctabs [aria-current]')?.hash===hash && restored.$('#cbody')?.textContent.trim() && !/Loading…/.test(restored.$('#cbody').textContent));

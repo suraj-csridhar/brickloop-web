@@ -15,7 +15,7 @@ w.createImageBitmap = async () => ({ width: 4000, height: 3000, close() {} });
 w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
 w.HTMLCanvasElement.prototype.toBlob = function (cb, type) { cb(new w.Blob(['x'.repeat(this.width)], { type })); };
 w.BL_CONFIG = { previewOnly: true, analytics: false, url: 'https://db.example', key: 'public' };
-for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await tick(10); } assert.fail('Timed out: ' + what); };
