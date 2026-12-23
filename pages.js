@@ -547,12 +547,12 @@
   const paras = t => String(t || '').split(/\n{2,}/).map(p => `<p>${esc(p.trim())}</p>`).join('');
   const dayOf = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   // A profile: text first; a natural monochrome photo or an approved ink portrait only once approved.
-  const profileCard = r => `<article class="tm-card${edImg(r) ? ' has-pic' : ''}" id="team-${esc(r.slug)}">${edImg(r) ? `<img class="tm-pic ${r.image_kind === 'photo' ? 'mono' : 'ink'}" src="${esc(edImg(r))}" alt="${esc(r.title)}" width="160" height="200" loading="lazy">` : ''}
+  const profileCard = r => `<article class="tm-card${edImg(r) ? ' has-pic' : ''}" id="team-${esc(r.slug)}">${edImg(r) ? `<img class="tm-pic ink-frame ${r.image_kind === 'photo' ? 'mono' : 'ink'}" src="${esc(edImg(r))}" alt="${esc(r.title)}" width="160" height="200" loading="lazy">` : ''}
     <div><h3 class="h-s">${esc(r.title)}</h3>${r.subtitle ? `<p class="mute">${esc(r.subtitle)}</p>` : ''}${paras(r.body)}
     ${r.link_url ? `<a class="lk" href="${esc(r.link_url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} on LinkedIn<span class="sr"> (opens in a new tab)</span></a>` : ''}</div></article>`;
   // A case: Brickloop's account, never presented as the buyer's words, with the dated source note and the disclosure apart.
   const caseCard = r => `<article class="bl-dcase" aria-labelledby="dc-${esc(r.slug)}"><p class="label">A customer decision · Brickloop’s account</p>
-    <h3 class="h-s" id="dc-${esc(r.slug)}">${esc(r.title)}</h3>${edImg(r) ? `<img class="dc-pic" src="${esc(edImg(r))}" alt="" loading="lazy">` : ''}${paras(r.body)}
+    <h3 class="h-s" id="dc-${esc(r.slug)}">${esc(r.title)}</h3>${paras(r.body)}${edImg(r) ? `<figure class="dc-fig"><img class="dc-pic ink-frame" src="${esc(edImg(r))}" alt="${esc(r.identify ? 'Photograph from the day the purchase was agreed' : 'Photograph from the day')}" loading="lazy"><figcaption class="fine dk">Photograph from the day, shown as taken, with permission.</figcaption></figure>` : ''}
     ${r.disclosure ? `<p class="fine dk"><b>Disclosure:</b> ${esc(r.disclosure)}</p>` : ''}
     ${r.source_note ? `<details class="dc-src"><summary>Source note${r.source_checked_on ? ', checked ' + esc(dayOf(r.source_checked_on)) : ''}</summary>${paras(r.source_note)}</details>` : ''}</article>`;
   async function fillTeam(el) {

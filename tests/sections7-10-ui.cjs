@@ -306,6 +306,17 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   await route('#/about'); await tick(15);
   assert.equal($('#team').hidden, false); assert.match($('#team').textContent, /Test Person/);
   const li = $('#team a[href^="https://www.linkedin.com/in/"]'); assert.equal(li.target, '_blank'); assert.ok(!$('#team img'), 'text-only until a portrait is approved');
+  // Once an image is approved: the portrait in black and white and the case photograph as taken, both in an ink frame
+  w.BL_CONFIG.url = 'https://example.invalid';
+  w.BLPages.editorial.reset();
+  w.BL_EDITORIAL_FIXTURE = [{ kind: 'team_profile', slug: 'tp', title: 'Test Person', body: 'Approved test profile text.', state: 'published', image_kind: 'photo', image_path: 'editorial/00000000-0000-4000-8000-000000000001.webp' },
+    { kind: 'decision_case', slug: 'tc', title: 'Why we suggested waiting', body: 'Brickloop’s account of a test case.', source_note: 'n', source_checked_on: '2026-12-22', disclosure: 'd', state: 'published', image_kind: 'photo', image_path: 'editorial/00000000-0000-4000-8000-000000000002.webp' }];
+  await w.BLPages.editorial.fillCase(slot);
+  const cp = $('img.dc-pic', slot); assert.ok(cp && cp.classList.contains('ink-frame') && !cp.classList.contains('mono'), 'case photo framed, not altered');
+  assert.match($('figcaption', slot).textContent, /shown as taken, with permission/);
+  await route('#/decision-note'); await route('#/about'); await tick(15);
+  const tp = $('#team img.tm-pic'); assert.ok(tp && tp.classList.contains('mono') && tp.classList.contains('ink-frame'), 'portrait in black and white, framed');
+  delete w.BL_CONFIG.url;
   delete w.BL_EDITORIAL_FIXTURE; slot.remove();
   ok('profiles and cases show only once published: text-only profile with a LinkedIn link, the case as Brickloop’s account with its dated source note and disclosure');
 

@@ -692,6 +692,7 @@
   // reaches the public site or the public code. A Super Admin publishes once the person has approved the wording; a case
   // also needs its dated source note and the channel disclosure, and any photo its own permission (the database checks).
   const ED_KIND = { team_profile: 'Team profile', decision_case: 'Customer case' };
+  const edUrl = p => `${C.url}/storage/v1/object/public/listing-images/${String(p).split('/').map(encodeURIComponent).join('/')}`;
   const ED_STATE = { draft: 'Draft', published: 'Published', archived: 'Archived' };
   async function cEditorial(box, openId) {
     const { data, error } = await sb.from('editorial_entries').select('*').order('kind').order('position');
@@ -720,7 +721,13 @@
           <label class="consent"><input type="checkbox" name="identify"${r.identify ? ' checked' : ''}${dis}><span>The buyer agreed to be named. Leave unticked for anonymous use, and take identifying details out of the wording.</span></label>`}
         ${inp('subject_approved_on', k === 'team_profile' ? 'Date the person approved this wording' : 'Date the buyer approved the wording and how they are identified', r.subject_approved_on, 'date')}
         ${k === 'team_profile' ? inp('review_due', 'Review the experience line by (set a year after approval)', r.review_due, 'date') : ''}
-        <p class="fine dk">Photos and ink portraits are added once the person approves the image and gives permission; until then the entry is text only.</p>
+        <fieldset class="edimg"><legend>${k === 'team_profile' ? 'Portrait' : 'Photograph'} <i>Optional</i></legend>
+          ${r.image_path ? `<p><img class="${k === 'team_profile' ? 'tm-pic mono' : 'dc-pic'} ink-frame" src="${esc(edUrl(r.image_path))}" alt="Current image" width="160"></p>` : '<p class="mute">Text only for now.</p>'}
+          ${pub ? '' : `<label class="inp"><span>${k === 'team_profile' ? 'Upload the approved portrait' : 'Upload the original photograph (kept as taken, only made smaller)'}</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/*"></label>
+          ${k === 'team_profile' ? `<label class="sel"><span>Shown as</span><select name="image_kind"><option value="photo"${r.image_kind !== 'ink' ? ' selected' : ''}>Natural photograph, shown in black and white</option><option value="ink"${r.image_kind === 'ink' ? ' selected' : ''}>Ink portrait the person approved</option></select></label>` : ''}
+          ${r.image_path ? '<label class="consent"><input type="checkbox" name="noimage"><span>Remove the image</span></label>' : ''}`}
+          ${inp('image_approved_on', k === 'team_profile' ? 'Date the person approved this image' : 'Date the buyer gave permission to use this photograph (separate from the wording)', r.image_approved_on, 'date')}
+          <p class="fine dk">${k === 'team_profile' ? 'Use a real photograph of the person, never a stock, AI-made or placeholder face. An ink portrait only if the likeness holds and the person approves it.' : 'The photograph stays documentary: no filters, retouching or redrawing. People in the background need to be fine with it too.'} An image is uploaded only once its approval date is filled in.</p></fieldset>
         <div class="bl-actions">${pub ? '' : '<button class="btn" type="submit">Save draft</button>'}
           ${r.id && boss && !pub ? '<button class="btn ghost" type="button" data-edpub>Publish</button>' : ''}
           ${r.id && boss && pub ? '<button class="btn ghost" type="button" data-edunpub>Unpublish</button>' : ''}
@@ -730,12 +737,32 @@
       const val = n => fm.elements[n] ? (fm.elements[n].type === 'checkbox' ? fm.elements[n].checked : fm.elements[n].value.trim() || null) : undefined;
       fm.addEventListener('submit', async e => {
         e.preventDefault();
-        const row = { slug: val('slug'), title: val('title'), subtitle: val('subtitle'), body: val('body'), subject_approved_on: val('subject_approved_on') };
+        const row = { slug: val('slug'), title: val('title'), subtitle: val('subtitle'), body: val('body'), subject_approved_on: val('subject_approved_on'), image_approved_on: val('image_approved_on') };
+        // The image: only after its approval date, resized but otherwise as taken; a profile photo is shown in black and white by the page.
+        const file = fm.elements.image && fm.elements.image.files[0];
+        let uploaded = null;
+        if (file) {
+          if (!row.image_approved_on) { say('Fill in the date the image was approved before uploading it.'); return; }
+          try {
+            say('Preparing the image…');
+            const { blob } = await encode(await decode(file), k === 'team_profile' ? 900 : 1400);
+            uploaded = `editorial/${newId()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+            const up = await sb.storage.from('listing-images').upload(uploaded, blob, { contentType: blob.type, upsert: false });
+            if (up.error) { say('Could not upload the image: ' + up.error.message); return; }
+          } catch (err) { say('Could not read that image. Try a JPEG or PNG.'); return; }
+          row.image_path = uploaded; row.image_kind = k === 'team_profile' ? (val('image_kind') || 'photo') : 'photo';
+        } else if (fm.elements.noimage && fm.elements.noimage.checked) { row.image_path = null; row.image_kind = 'none'; }
+        else if (k === 'team_profile' && r.image_path && fm.elements.image_kind) row.image_kind = val('image_kind');
+        const old = r.image_path && row.image_path !== undefined && row.image_path !== r.image_path ? r.image_path : null;
         if (k === 'team_profile') Object.assign(row, { link_url: val('link_url'), review_due: val('review_due') });
         else Object.assign(row, { source_note: val('source_note'), source_checked_on: val('source_checked_on'), disclosure: val('disclosure'), identify: val('identify') });
         const q = r.id ? sb.from('editorial_entries').update(row).eq('id', r.id) : sb.from('editorial_entries').insert({ ...row, kind: k });
         const { error } = await q;
-        if (error) { say(/check/.test(error.message) ? 'Check the fields: links go to a LinkedIn profile, and the short name uses letters, numbers and hyphens.' : nice(error)); return; }
+        if (error) {
+          if (uploaded) sb.storage.from('listing-images').remove([uploaded]).catch(() => {});
+          say(/check/.test(error.message) ? 'Check the fields: links go to a LinkedIn profile, and the short name uses letters, numbers and hyphens.' : nice(error)); return;
+        }
+        if (old) sb.storage.from('listing-images').remove([old]).catch(() => {});
         cEditorial(box);
       });
       const act = (sel, patch, msg) => { const b = $(sel, fm); if (b) b.addEventListener('click', async () => {

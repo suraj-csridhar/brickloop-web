@@ -64,13 +64,17 @@
 /* ---------- 9 · People and cases ---------- */
 .tm-card{display:grid;grid-template-columns:1fr;gap:16px;max-width:720px;margin:12px 0 24px}
 .tm-card.has-pic{grid-template-columns:160px 1fr}
-.tm-pic{width:160px;height:200px;object-fit:cover}
-.tm-pic.mono{filter:grayscale(1)}
+.tm-pic{width:160px;height:200px;object-fit:cover;object-position:50% 25%}
+.tm-pic.mono{filter:grayscale(1) contrast(1.05)}
+/* Ink on Paper frame: a fine ink rule and a paper margin around a photograph, square corners, no effects on the picture itself */
+.ink-frame{border:1px solid currentColor;padding:6px;background:var(--ivory,#f6f2ea);box-sizing:border-box}
+.dc-fig{margin:10px 0 12px}.dc-fig figcaption{margin-top:6px}
+.edimg{border:1px solid var(--line,#d9d4c8);padding:10px 14px;margin:12px 0}
 .xc-team{margin:18px 0 0}
 .so-entry{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
 .so-case[hidden]{display:none}
 .bl-dcase{border-top:2px solid currentColor;padding-top:12px}
-.bl-dcase .dc-pic{max-width:100%;height:auto;margin:8px 0}
+.bl-dcase .dc-pic{display:block;max-width:100%;max-height:460px;width:auto;height:auto}
 .dc-src summary{cursor:pointer;font-weight:600}
 @media (max-width:760px){.tm-card.has-pic,.so-entry{grid-template-columns:1fr}}
 
