@@ -1,5 +1,6 @@
 /* Brickloop enquiries: book a site visit, get a call back, the price sheet, a shortlist or a second opinion.
-   A visitor gives a name and a mobile number. There is no account and no email step. Each request is saved in
+   A visitor gives a name and a mobile number or an email address (QA 23 Dec, BL-QA-002: either one is enough).
+   Someone signed in only ticks the consent box: the account's name, mobile and email are used. Each request is saved in
    the Brickloop database through one public function (submit_lead), which checks it and limits repeats.
    This file loads before the rest of the site, so pages can draw its forms while they render. */
 (() => {
@@ -13,7 +14,7 @@
   const consentVersion = () => (window.BL_CONFIG && window.BL_CONFIG.consentVersion) || 'draft-1';
   // One consent line covers both ways of reaching someone. The WhatsApp or call choice only says which comes first.
   // The no-spam reassurance sits under the box as a note, because it is a promise from Brickloop, not something to agree to.
-  const CONSENT = 'I agree that Brickloop may contact me about this request on WhatsApp or by phone.';
+  const CONSENT = 'I agree that Brickloop may contact me about this request by WhatsApp, phone or email.';
   const NO_SPAM = 'No spam. We contact you only about this request.';
   const BUDGETS = ['Under ₹1 Cr', '₹1 to 2 Cr', '₹2 to 4 Cr', 'Above ₹4 Cr', 'Not decided yet'];
   const AREAS = () => [...((window.BL && window.BL.markets) || []), 'Anywhere in Bengaluru'];
@@ -57,6 +58,43 @@
   const me = () => { try { return JSON.parse(sessionStorage.getItem('bl-lead') || '{}'); } catch (e) { return {}; } };
   const keep = o => { try { sessionStorage.setItem('bl-lead', JSON.stringify(o)); } catch (e) { /* fine without it */ } };
 
+  /* ---------- Signed in (BL-QA-002): the account's name, mobile and email, so the visitor is not asked for them again.
+     The database fills the same gaps from the account, so a form sent with these fields left empty still works. ---------- */
+  let acct = null;
+  async function loadAcct() {
+    const db = window.BLDB;
+    if (!db) return;
+    let s = null;
+    try { s = (await db.auth.getSession()).data.session; } catch (e) { s = null; }
+    if (!s) { acct = null; return; }
+    let p = {};
+    try { const r = await db.from('profiles').select('full_name, phone').eq('id', s.user.id).maybeSingle(); p = (r && r.data) || {}; } catch (e) { p = {}; }
+    acct = { name: (p.full_name || '').trim(), phone: (p.phone || '').trim(), email: (s.user.email || '').trim() };
+    $$('form.lead').forEach(signedIn);
+  }
+  // Enough on file to send without typing: a name, and a mobile or an email.
+  const acctReady = () => !!(acct && acct.name.length >= 2 && (acct.phone || acct.email));
+  // Fill the form from the account and fold the three fields away behind "Change", with who the request is sent as.
+  function signedIn(fm) {
+    if (!acctReady() || fm.dataset.acct) return;
+    const f = fm.elements, box = $('.lwho', fm);
+    if (!box || (f.name.value && f.name.value !== acct.name)) return; // the visitor already typed something else
+    f.name.value = acct.name;
+    if (!f.phone.value) f.phone.value = acct.phone;
+    if (!f.email.value) f.email.value = acct.email;
+    fm.dataset.acct = '1';
+    $('.lwho-t', box).textContent = `Sending as ${acct.name}, ${[acct.phone, acct.email].filter(Boolean).join(', ')}.`;
+    box.hidden = false;
+    $('.lme', fm).hidden = true;
+  }
+  document.addEventListener('bl-session', loadAcct);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.lwho button'); if (!b) return;
+    const fm = b.closest('form.lead');
+    $('.lwho', fm).hidden = true; $('.lme', fm).hidden = false;
+    fm.elements.name.focus();
+  });
+
   /* ---------- Where this visit came from (BL-024): the campaign tags on the first page of the visit, and the site that sent it.
      Kept for the visit only, sent with any request, and never the full address of the other site (no query string). ---------- */
   const ATTR = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
@@ -90,7 +128,10 @@
 
   // o: project, unit, units (list), area, home (names), msg, open (Yes Test items), full (contact page), title, page
   function form(intent, o = {}) {
-    const I = INTENT[intent] || INTENT.callback, l = home(o.project), id = 'lf' + (++n), m = me();
+    const I = INTENT[intent] || INTENT.callback, l = home(o.project), id = 'lf' + (++n);
+    // Signed in with enough on file: start from the account and show the fields folded away.
+    const pre = acctReady() ? acct : null, kept = me();
+    const m = pre ? { name: pre.name, phone: kept.phone || pre.phone, email: kept.email || pre.email } : kept;
     const callback = intent === 'callback';
     const units = o.units || (l && l.units ? l.units.map(u => u[0]) : []);
     let extra = '';
@@ -122,19 +163,23 @@
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
     if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="${o.open ? 780 : 1000}"></textarea></label>`;
     const data = { intent, sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
-    return `<form class="form lead" novalidate data-fid="${id}" ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
+    return `<form class="form lead" novalidate data-fid="${id}"${pre ? ' data-acct="1"' : ''} ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
       ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
       ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
       ${o.open ? `<label class="consent"><input name="includeChecks" type="checkbox"><span>Share these open questions with my advisor<br>${esc(o.open)}</span></label>` : ''}
+      <div class="lwho"${pre ? '' : ' hidden'}><p class="lwho-t">${pre ? esc(`Sending as ${m.name}, ${[m.phone, m.email].filter(Boolean).join(', ')}.`) : ''}</p><button type="button" class="lk">Change</button></div>
+      <div class="lme"${pre ? ' hidden' : ''}>
+      <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
+      <p class="hint" id="${id}-reach-h">A mobile number or an email is enough. Give both if you like.</p>
       <div class="two">
-        <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
-        <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
+        <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-reach-h ${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
+        <div class="fld"><label class="inp"><span>Email</span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(m.email || '')}" aria-describedby="${id}-reach-h ${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>
       </div>
-      ${intent === 'shortlist' ? `<div class="fld"><label class="inp"><span>Email <i>Optional</i></span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(m.email || '')}" aria-describedby="${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>` : ''}
+      </div>
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy">Privacy notice</a></p>
-      ${callback ? '' : `<fieldset class="chips reach"><legend>How should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
+      <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
+      ${callback ? '' : `<fieldset class="chips reach"><legend>If you give a mobile, how should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
       <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-n ${id}-consent-e"><span>${CONSENT}</span></label>
       <p class="hint nospam" id="${id}-consent-n">${NO_SPAM}</p>
       <p class="err" id="${id}-consent-e"></p>
@@ -151,6 +196,7 @@
   const phoneOk = p => /^(91|0)?[6-9][0-9]{9}$/.test(digits(p)) || (/^\s*\+/.test(p) && /^[1-9][0-9]{10,14}$/.test(digits(p)));
   const nice = m => {
     m = String(m || '');
+    if (/contact is needed/.test(m)) return 'Please add a mobile number or an email address.';
     if (/phone/.test(m)) return 'Please check the mobile number.';
     if (/too many/.test(m)) return 'We already have your request from this number. To add anything, WhatsApp us.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
@@ -173,8 +219,9 @@
     } finally { clearTimeout(t); }
   }
 
-  // The way to reach someone: a call back is always a call; other forms let the person pick WhatsApp or a call.
-  const reachOf = fm => fm.dataset.intent === 'callback' ? 'phone' : (($('input[name="reach"]:checked', fm) || {}).value === 'phone' ? 'phone' : 'whatsapp');
+  // The way to reach someone: email when no mobile is given; a call back is a call; otherwise WhatsApp or a call, as picked.
+  const reachOf = fm => !fm.elements.phone.value.trim() ? 'email' : fm.dataset.intent === 'callback' ? 'phone'
+    : (($('input[name="reach"]:checked', fm) || {}).value === 'phone' ? 'phone' : 'whatsapp');
 
   function mark(fm, name, text) {
     const el = fm.elements[name], err = $(`#${fm.dataset.fid}-${name}-e`, fm);
@@ -187,12 +234,17 @@
     e.preventDefault(); e.stopImmediatePropagation();
     if (fm.dataset.busy) return;
     const f = fm.elements, st = $('.done', fm), d = fm.dataset;
-    const name = f.name.value.trim().replace(/\s+/g, ' '), phone = f.phone.value.trim();
+    const name = f.name.value.trim().replace(/\s+/g, ' '), phone = f.phone.value.trim(), email = f.email.value.trim();
     const bad = [];
+    // A mobile, an email, or both (BL-QA-002). Each is checked when given.
     mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
-    mark(fm, 'phone', !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : ''); if (!phoneOk(phone)) bad.push(f.phone);
-    const email = f.email ? f.email.value.trim() : '';
-    if (f.email) { mark(fm, 'email', !emailOk(email) ? 'Please check the email address, or leave it empty.' : ''); if (!emailOk(email)) bad.push(f.email); }
+    const noWay = !phone && !email;
+    const phoneMsg = noWay ? 'Please add a mobile number or an email address.' : phone && !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : '';
+    mark(fm, 'phone', phoneMsg); if (phoneMsg) bad.push(f.phone);
+    const emailMsg = email && !emailOk(email) ? 'Please check the email address.' : '';
+    mark(fm, 'email', emailMsg); if (emailMsg) bad.push(f.email);
+    // A folded signed-in form opens again when something in it needs fixing.
+    if (bad.some(x => x.closest('.lme[hidden]'))) { $('.lme', fm).hidden = false; $('.lwho', fm).hidden = true; }
     mark(fm, 'consent', !f.consent.checked ? 'Please tick the box to send this request.' : ''); if (!f.consent.checked) bad.push(f.consent);
     if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
     st.textContent = '';
@@ -207,8 +259,8 @@
     if (homes) details.home = homes;
     const req = d.intent === 'shortlist';
     ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' && !req ? d.area : ''); if (v) details[k] = v; });
+    if (email) details.email = email;
     if (req) {
-      if (email) details.email = email;
       if (picked('purpose')[0]) details.purpose = picked('purpose')[0];
       const locs = [...picked('loc'), ...val('localities').split(',').map(x => x.trim()).filter(Boolean)].map(x => x.slice(0, 60));
       const seen = new Set(), uniq = locs.filter(x => !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
@@ -229,18 +281,18 @@
         : val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
     };
     // The same request again in this visit: show the reference it already has and send nothing
-    const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, '')]);
+    const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, ''), email.toLowerCase()]);
     const attr = source(); if (Object.keys(attr).length) details.attribution = attr;
     keep({ name, phone, email: email || me().email || '' });
-    if (sent()[sig]) { done(fm, name, sent()[sig], phone, true); return; }
-    if (val('website')) { done(fm, name, 'BL-TEST', phone); return; } // a form-filling robot: say thanks, send nothing
+    if (sent()[sig]) { done(fm, name, sent()[sig], phone, true, email); return; }
+    if (val('website')) { done(fm, name, 'BL-TEST', phone, false, email); return; } // a form-filling robot: say thanks, send nothing
     fm.dataset.busy = '1';
     const b = $('button[type=submit]', fm), bt = b.textContent;
     b.disabled = true; b.textContent = 'Sending…';
     try {
       const ref = await send(args);
       remember(sig, ref);
-      done(fm, name, ref, phone);
+      done(fm, name, ref, phone, false, email);
       crmKick();
     } catch (err) {
       const why = nice(err && err.message);
@@ -250,17 +302,18 @@
     delete fm.dataset.busy;
   }, true);
 
-  function done(fm, name, ref, phone, again) {
+  function done(fm, name, ref, phone, again, email) {
+    const how = reachOf(fm), to = how === 'email' ? `We’ll email you at ${email}.` : `We’ll ${how === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${phone}.`;
     const I = INTENT[fm.dataset.intent] || INTENT.callback, l = home(fm.dataset.project);
     const box = document.createElement('div');
     box.className = 'lok';
     box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
-      <p>${esc(again ? 'We already have this request, so we have not sent it twice.' : I.ok)} Your reference is <b>${esc(ref)}</b>. We’ll ${reachOf(fm) === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${esc(phone)}.</p>
+      <p>${esc(again ? 'We already have this request, so we have not sent it twice.' : I.ok)} Your reference is <b>${esc(ref)}</b>. ${esc(to)}</p>
       <p class="lalt"><a class="lk" href="${esc(wa(`Hi Brickloop, my reference is ${ref}.${l ? ' It is about ' + l.name + '.' : ''}`))}" target="_blank" rel="noopener">Message us on WhatsApp</a> <a class="lk" href="tel:${TEL}">Call ${TEL_TXT}</a></p>`;
     fm.replaceWith(box);
     // Other forms on the page start with the name and number filled in; the consent box is ticked each time
     const em = me().email || '';
-    $$('form.lead').forEach(f => { if (!f.elements.name.value) f.elements.name.value = name; if (!f.elements.phone.value) f.elements.phone.value = phone; if (f.elements.email && !f.elements.email.value) f.elements.email.value = em; });
+    $$('form.lead').forEach(f => { if (!f.elements.name.value) f.elements.name.value = name; if (!f.elements.phone.value) f.elements.phone.value = phone; if (!f.elements.email.value) f.elements.email.value = em; });
     $('h3', box).focus();
   }
 
@@ -272,7 +325,6 @@
         <div class="lshead"><h2 id="lsh-h"></h2><button type="button" class="lsx">Close</button></div><div class="lsbody"></div></dialog>`);
       dlg = $('.lsheet');
       $('.lsx', dlg).addEventListener('click', () => dlg.close());
-      dlg.addEventListener('click', e => { if (e.target.closest('a[href="#/privacy"]')) dlg.close(); });
       dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed page
       dlg.addEventListener('close', () => { document.documentElement.classList.remove('lsopen'); from && from.isConnected && from.focus(); });
     }
@@ -282,7 +334,7 @@
     $('.lsbody', dlg).innerHTML = form(intent, { ...o, title: false });
     document.documentElement.classList.add('lsopen');
     dlg.showModal();
-    const first = $('.lsbody input:not([value]), .lsbody input[value=""]', dlg) || $('.lsbody button[type=submit]', dlg);
+    const first = $$('.lsbody input:not([value]), .lsbody input[value=""]', dlg).find(x => !x.closest('[hidden]')) || $('.lsbody button[type=submit]', dlg);
     first && first.focus();
   }
   document.addEventListener('click', e => {

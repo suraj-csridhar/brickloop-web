@@ -19,6 +19,8 @@ const tick = () => new Promise(resolve => setTimeout(resolve,20));
 const sb = {
   auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'fixture'}}}})},
   from(name){
+    // QA 23 Dec: these checks predate the builder master, so the stand-in has no builders table (the old free-text Developer field).
+    if (name === 'builders') { const b = { select() { return b; }, order() { return { data: null, error: { message: 'relation "public.builders" does not exist' } }; } }; return b; }
     const q = {
       select(){return q}, limit() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, 
       eq(k,v){

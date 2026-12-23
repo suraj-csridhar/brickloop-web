@@ -394,7 +394,7 @@
         <form class="form eoiform rv d2" novalidate>
           ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
           <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>
-          <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
+          <p class="fine dk"><a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
           <div class="gatebox" hidden></div>
           <button class="btn" type="submit">Register interest</button>
           <p class="done" role="status" hidden></p>
@@ -540,7 +540,6 @@
     <section class="sec"><div class="wrap">
       ${groups.map(g => `<h2 class="h-m wg rv">${esc(g)}</h2><div class="wgrid">${Object.entries(KINDS).filter(([, k]) => k.g === g).map(([id, k], i) => `<a class="tool rv${i ? ' d' + Math.min(i, 3) : ''}" href="#/brief/${id}"${k.lead ? ` data-lead="${k.lead}"` : ''}><h3>${esc(k.t)}</h3><p>${esc(k.d)}</p><span class="lk">Start</span></a>`).join('')}</div>`).join('')}
       <p class="mute wg">Something else? <a class="lk" href="#/contact">Speak to an advisor</a></p>
-      ${draft('Descriptions for Brickloop to review before launch.')}
     </div></section>`;
     return 'Work with us';
   }
@@ -569,19 +568,23 @@
         ${proj ? `<p class="mute">About <a class="lk" href="#home/${esc(proj.id)}">${esc(proj.name)}</a></p>` : ''}
         ${K.f.map(field).join('')}
         <div class="two"><label class="inp"><span>Your name <i class="req" aria-hidden="true">*</i></span><input name="name" autocomplete="name" required value="${esc(p.full_name || '')}"></label>
-        <label class="inp"><span>Mobile number <i class="req" aria-hidden="true">*</i></span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(p.phone || '')}"></label></div>
-        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, 'whatsapp')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
+        <label class="inp"><span>Mobile number <i class="req" aria-hidden="true">*</i></span><input name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(p.phone || '')}" aria-describedby="bf-mob-h"></label></div>
+        <p class="fine dk" id="bf-mob-h">Needed for a call or WhatsApp. With Email chosen, we reply to ${session && session.user.email ? 'your sign-in email, ' + esc(session.user.email) : 'the email you sign in with'}, and the mobile is optional.</p>
+        <div class="two">${sel('bf-ch', 'How should we reach you?', CHANNELS, p.phone || !session ? 'whatsapp' : 'email')}<label class="inp"><span>Best time</span><input name="time" placeholder="For example weekday evenings"></label></div>
         <label class="consent"><input type="checkbox" name="consent" required><span>I agree that Brickloop may contact me about this request using the method I selected.</span></label>
-        <p class="fine dk"><a class="lk" href="#/privacy">Privacy notice</a></p>
+        <p class="fine dk"><a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
         <p class="fine dk">Your answers stay with Brickloop. Only your name, contact details and the kind of request go to our advisors' call list.</p>
         <div class="gatebox" hidden></div>
         <button class="btn" type="submit">Send</button>
         <p class="done" role="status" hidden></p>
         <p class="fine dk"><i class="req" aria-hidden="true">*</i> Required</p>
       </form>
-      ${draft('Questions for Brickloop to review before launch.')}
     </div></section>`;
     const fm = $('.bform', v);
+    // The star and the required flag follow the chosen way to reach them (BL-QA-002).
+    const mobNeeded = () => $('#bf-ch', fm).value !== 'email';
+    const syncMob = () => { const m = fm.elements.mobile, star = m.parentElement.querySelector('.req'); m.required = mobNeeded(); if (star) star.hidden = !mobNeeded(); };
+    $('#bf-ch', fm).addEventListener('change', syncMob); syncMob();
     fm.addEventListener('submit', async e => {
       e.preventDefault();
       if (fm.dataset.busy) return;
@@ -590,7 +593,7 @@
       if (miss) { say(`Please answer: ${esc(miss.t)}.`); fm.elements[miss.k].focus(); return; }
       const name = fm.elements.name.value.trim(), phone = fm.elements.mobile.value.trim();
       if (!name) { say('Please add your name.'); fm.elements.name.focus(); return; }
-      if (!phoneOk(phone)) { say('Please enter a 10-digit mobile number.'); fm.elements.mobile.focus(); return; }
+      if (phone ? !phoneOk(phone) : mobNeeded()) { say(phone ? 'Please enter a 10-digit mobile number.' : 'Please add a mobile number, or choose Email.'); fm.elements.mobile.focus(); return; }
       if (!fm.elements.consent.checked) { say('Please tick the consent box to continue.'); fm.elements.consent.focus(); return; }
       done.hidden = true;
       await gate($('.gatebox', fm), 'Sign in to send your request.');
@@ -863,13 +866,17 @@
   }
 
   async function cList(box, editId, notice = '') {
-    const [pj, ch, mq, rj] = await Promise.all([
+    const [pj, ch, mq, rj, bq] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
       sb.from('project_changes').select('*').eq('state', 'submitted').order('submitted_at'),
       canMedia() ? sb.from('listing_media').select('project_id').eq('review_state', 'pending') : Promise.resolve({ data: [] }),
       // BL-028: changes a Super Admin did not approve in the last 30 days, with the reason
       sb.from('project_changes').select('*').eq('state', 'rejected').gte('reviewed_at', new Date(Date.now() - 30 * 864e5).toISOString()).limit(20).order('reviewed_at', { ascending: false }),
+      // QA 23 Dec (BL-QA-006): the builder master. An older database without it gives an error: the Developer field stays free text.
+      sb.from('builders').select('id, name, name_key').order('name'),
     ]);
+    const builders = bq && !bq.error ? bq.data || [] : null;
+    const bkey = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
     // Files waiting for approval, per listing. An older database without the approval column gives an error: show none.
     const waiting = {};
     (mq.error ? [] : mq.data || []).forEach(m => { waiting[m.project_id] = (waiting[m.project_id] || 0) + 1; });
@@ -915,7 +922,7 @@
       if (has('admin')) b.push(`<button class="lk" data-hist="${r.id}">History</button>`);
       return b.join(' ');
     };
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}</div>
+    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}${builders ? ' <button class="lk" data-builders>Builders</button>' : ''}</div>
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <span class="mute">· sent ${when(c.submitted_at)}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${rejected.length ? `<div class="cpanel"><h2 class="h-s">Changes not approved in the last 30 days</h2><ul class="chg">${rejected.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.keys(c.proposed || {}).map(k => k.replace(/_/g, ' ')).join(', '))} · ${when(c.reviewed_at)}${c.review_note ? ' · Reason: ' + esc(c.review_note) : ''}</span></li>`).join('')}</ul></div>` : ''}
@@ -941,6 +948,10 @@
         if (ty === 'type') return sel('lf-' + k, t, [['', 'Choose'], ...Object.entries(single)], val);
         if (ty === 'stage') return sel('lf-' + k, t + ' *', [['', 'Choose'], ...STAGES], val);
         if (ty === 'lines') return `<label class="inp ta"><span>${t}</span><textarea id="lf-${k}" rows="3">${esc((val || []).join('\n'))}</textarea></label>`;
+        // BL-QA-006: type to search the builder list; a name not on it is added to the list once, after a check.
+        if (k === 'developer' && builders) return `<label class="inp"><span>${t} *</span><input id="lf-${k}" list="lf-builders" autocomplete="off" aria-describedby="lf-dev-hint" value="${esc(val)}"></label>
+          <datalist id="lf-builders">${builders.map(b => `<option value="${esc(b.name)}"></option>`).join('')}</datalist>
+          <p class="fine dk" id="lf-dev-hint">Pick from the builder list. A new name is added to the list when you save.</p>`;
         return `<label class="inp"><span>${t}${req ? ' *' : ''}</span><input id="lf-${k}" type="${ty === 'date' ? 'date' : 'text'}" value="${esc(val)}"></label>`;
       };
       d.innerHTML = `<form class="cpanel lform" novalidate><h2 class="h-m">${isNew ? 'New listing' : 'Edit ' + esc(r.name)}</h2>
@@ -1015,6 +1026,23 @@
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
+        if (builders) {
+          // The same builder however it was typed; a new one only after a check, so the list has no near-copies.
+          const typed = row.developer.replace(/\s+/g, ' ').trim();
+          let b = builders.find(x => x.name_key === bkey(typed));
+          if (!b) {
+            if (typed.length < 2 || typed.length > 120) { m.textContent = 'Use 2 to 120 characters for the developer.'; return; }
+            if (!confirm(`"${typed}" is not in the builder list. Add it as a new builder?`)) { m.textContent = 'Pick a builder from the list, or confirm the new one.'; return; }
+            const ins = await sb.from('builders').insert({ name: typed }).select('id, name, name_key').single();
+            if (ins.error && ins.error.code === '23505') {
+              const again = await sb.from('builders').select('id, name, name_key').eq('name_key', bkey(typed)).maybeSingle();
+              b = again.data;
+            } else if (ins.error) { m.textContent = nice(ins.error); return; } else b = ins.data;
+            if (!b) { m.textContent = 'The builder could not be added. Refresh and try again.'; return; }
+            builders.push(b);
+          }
+          row.builder_id = b.id; row.developer = b.name;
+        }
         if (row.name.length < 2 || row.name.length > 120) { m.textContent = 'Use 2 to 120 characters for the project name.'; return; }
         const save = $('button[type=submit]', f);
         if (save.disabled) return;
@@ -1071,6 +1099,7 @@
       });
     };
     $('[data-new]', box)?.addEventListener('click', () => editor(null));
+    $('[data-builders]', box)?.addEventListener('click', () => cBuilders($('#cdetail'), rows, builders, () => cList(box)));
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.media); if (r) cMedia($('#cdetail'), r, () => cList(box)); }));
     $$('[data-prop]', box).forEach(b => b.addEventListener('click', () => proposer(rows.find(r => r.id === b.dataset.prop))));
@@ -1147,6 +1176,46 @@
     if (l) { l.media = items; U.withMedia(l); U.redraw(); }
   };
   const isCoverKind = k => k === 'photo' || k === 'render';
+
+  /* QA 23 Dec (BL-QA-006): the builder master. Everyone on listings sees it and adds builders; a Super Admin renames one,
+     and every listing that uses it shows the new name. The same name typed with other capitals or spaces is refused. */
+  function cBuilders(d, rows, builders, onChange) {
+    const used = id => rows.filter(r => r.builder_id === id).length;
+    const admin = has('admin');
+    d.innerHTML = `<div class="cpanel"><h2 class="h-m">Builders</h2>
+      <p class="mute">${builders.length} builders. Listings pick their developer from this list, so the name is the same everywhere on the site.${admin ? ' Renaming a builder renames it on every listing that uses it.' : ' A Super Admin can rename a builder.'}</p>
+      <form class="crow" data-add novalidate><label class="inp"><span>New builder</span><input name="name" maxlength="120" autocomplete="off"></label><button class="btn" type="submit">Add builder</button></form>
+      ${fbar('fb', 'Builder name', [])}
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Builder</th><th>Listings</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>
+      ${builders.map(b => `<tr data-s="${srch(b.name)}"><td>${esc(b.name)}</td>${cell(used(b.id))}${admin ? `<td><button class="lk" data-ren="${esc(b.id)}">Rename</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="3" class="mute">No builders yet.</td></tr>`}
+      </tbody></table></div>
+      <button class="lk" type="button" data-close>Close</button> <p class="done" role="status" hidden></p></div>`;
+    const msg = $('.done', d), say = t => { msg.hidden = false; msg.textContent = t; };
+    wireFilter(d, 'fb', 'builders');
+    $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; });
+    const clash = (name, except) => builders.find(b => b.id !== except && b.name_key === name.toLowerCase());
+    $('[data-add]', d).addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = e.target.elements.name.value.trim().replace(/\s+/g, ' ');
+      if (name.length < 2) return say('Use 2 to 120 characters for the builder name.');
+      if (clash(name)) return say(`"${clash(name).name}" is already in the list.`);
+      const { error } = await sb.from('builders').insert({ name });
+      if (error) return say(error.code === '23505' ? 'That builder is already in the list. Refresh to see it.' : nice(error));
+      onChange();
+    });
+    $$('[data-ren]', d).forEach(btn => btn.addEventListener('click', async () => {
+      const b = builders.find(x => x.id === btn.dataset.ren);
+      const n = used(b.id);
+      const name = (prompt(`New name for ${b.name}. ${n} ${n === 1 ? 'listing uses' : 'listings use'} it and will show the new name.`, b.name) || '').trim().replace(/\s+/g, ' ');
+      if (!name || name === b.name) return;
+      if (name.length < 2 || name.length > 120) return say('Use 2 to 120 characters for the builder name.');
+      if (clash(name, b.id)) return say(`"${clash(name, b.id).name}" is already in the list.`);
+      const { error } = await sb.from('builders').update({ name }).eq('id', b.id);
+      if (error) return say(error.code === '23505' ? 'Another builder already has that name.' : nice(error));
+      onChange();
+    }));
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   async function cMedia(d, r, onChange) {
     const pid = r.id, url = (b, p) => window.BLUI.fileUrl(b, p), boss = has('admin');
@@ -1292,12 +1361,20 @@
   const SYNC_TYPE = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirement', second_opinion: 'Second opinion', eoi: 'EOI' };
   const syncKick = () => { if (window.BLLead && window.BLLead.crmKick) window.BLLead.crmKick(); };
   async function cCrm(box) {
-    const [st, ob] = await Promise.all([
+    const [st, ob, lr] = await Promise.all([
       sb.from('settings').select('value').eq('key', 'crm_delivery').maybeSingle(),
       sb.from('outbox').select('id, state, payload, enquiry_ref, crm_lead_id, attempts, last_error, last_attempt_at, created_at, delivered_at, reconciled_at')
         .order('id', { ascending: false }).limit(300),
+      // QA 23 Dec (BL-QA-003): the note each sync run leaves (when, whether the CRM login is set, what it did)
+      sb.from('settings').select('value').eq('key', 'crm_sync_last_run').maybeSingle(),
     ]);
     const mode = st.data ? st.data.value : 'held', rows = ob.data || [];
+    const run = lr && !lr.error && lr.data ? lr.data.value : undefined;
+    const runLine = run === undefined ? '' : !run || !run.at
+      ? '<p class="mute"><b>The sync has not run yet.</b> It runs every 5 minutes once the schedule is set up, and right after each enquiry.</p>'
+      : `<p class="mute">Last sync run ${whenT(run.at)}${run.configured ? '' : '.'}${run.configured ? `: ${['delivered', 'retry', 'failed', 'uncertain'].map(k => [k, (run.counts || {})[k] || 0]).filter(x => x[1]).map(([k, x]) => x + ' ' + ({ delivered: 'synced', retry: 'to try again', failed: 'failed', uncertain: 'to reconcile' })[k]).join(', ') || 'nothing to send'}.` : ''}
+         ${run.configured ? '' : ' <b>The CRM login is not set, so nothing can be sent.</b> Add the two CRM login secrets in Supabase, under Edge Functions, Secrets.'}
+         ${Date.now() - Date.parse(run.at) > 20 * 60000 ? ' The last run was over 20 minutes ago: the 5-minute schedule may not be running.' : ''}</p>`;
     const n = k => rows.filter(o => o.state === k).length;
     const kind = o => { const c = o.payload.context || {}; const k = c.intent || c.kind || o.payload.property_interest || ''; return SYNC_TYPE[k] || String(k).replace(/_/g, ' '); };
     const act = o => {
@@ -1308,6 +1385,7 @@
     const tile = (k, t) => `<div class="ttile st"><b>${n(k)}</b><span>${t}</span></div>`;
     box.innerHTML = `<div class="cpanel"><h2 class="h-s">Sending to the CRM is ${mode === 'on' ? '<b>on</b>' : '<b>held</b>'}.</h2>
       <p class="mute">${mode === 'on' ? 'New enquiries go to the CRM automatically.' : 'Enquiries wait here. Nothing is sent to the CRM until you turn sending on.'}</p>
+      ${runLine}
       <p class="mute">Each website enquiry is sent once. The CRM handles duplicates, assignment and follow-up. “Reconciliation required” means the CRM did not reply clearly, so the lead may already be there: look for the website reference in the CRM before sending again.</p>
       <button class="btn" data-mode="${mode === 'on' ? 'held' : 'on'}">${mode === 'on' ? 'Hold sending' : 'Turn sending on'}</button>
       <p class="done" role="status" hidden></p></div>
@@ -1529,7 +1607,10 @@
   async function cToday(box) {
     const canEnq = has('advisor'), canList = has('listings_editor') || has('approver'), admin = has('admin'), media = canMedia();
     const none = Promise.resolve({ count: 0, data: [] });
-    const cnt = (t, f) => { let q = sb.from(t).select('*', { count: 'exact', head: true }); return f ? f(q) : q; };
+    // QA 23 Dec (BL-QA-005): count with one column the person may read. select('*') asks for every column, and the
+    // database refuses columns a role cannot see (client_stories keeps who edited, approved and consented private).
+    const KEY = { pending_roles: 'email' };
+    const cnt = (t, f) => { let q = sb.from(t).select(KEY[t] || 'id', { count: 'exact', head: true }); return f ? f(q) : q; };
     const ask = {
       published: canList ? cnt('projects', q => q.eq('listing_state', 'published')) : none,
       draft: canList ? cnt('projects', q => q.eq('listing_state', 'draft')) : none,
@@ -1644,6 +1725,7 @@
     if (!s && onOurPage()) $('#page-view').replaceChildren();
     setTimeout(async () => {
       await loadRoles(); saved = null; navLink();
+      document.dispatchEvent(new CustomEvent('bl-session')); // lead.js: fill enquiry forms from the account (BL-QA-002)
       // A request form keeps its own state through sign-in, so it is not redrawn.
       if (onOurPage() && !location.hash.startsWith('#/brief') && !(s && $('.authgate [data-g-email]'))) window.BLRoute();
       const sv = $('[data-save]'); if (sv) drawSave(sv.dataset.save);
@@ -1659,6 +1741,7 @@
     if (linkErr) history.replaceState(null, '', location.pathname+'#/account');
     const { data } = await sb.auth.getSession();
     session = data.session; await loadRoles(); navLink(); ready = true;
+    document.dispatchEvent(new CustomEvent('bl-session'));
     // The page before this file loaded was drawn from the link's address, so draw the right one now.
     if (linkIn || linkErr || onOurPage()) window.BLRoute();
   })();

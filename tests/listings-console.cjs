@@ -56,6 +56,8 @@ async function consoleTests() {
           let out = { data: [] };
           if (name === 'user_roles') out = { data: [{ role }] };
           if (name === 'projects') out = { data: structuredClone(rows) };
+          // QA 23 Dec: these checks predate the builder master, so the stand-in has no builders table (the old free-text Developer field).
+          if (name === 'builders') out = { data: null, error: { message: 'relation "public.builders" does not exist' } };
           if (name === 'audit_log') {
             auditQuery = { ...f };
             const id = /row_id\.eq\.([a-z0-9-]+)/.exec(f.or || '')?.[1];

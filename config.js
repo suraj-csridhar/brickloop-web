@@ -4,7 +4,7 @@ window.BL_CONFIG = {
   url: 'https://ddgjrgcjdhcnwpkpmsrf.supabase.co',
   key: 'sb_publishable_UddyWrE_C6XGgHKXPYL4jw_XukaX1mk',
   // One place for the consent wording version: the forms, the account consents and the database records all use it.
-  consentVersion: '2026-12-17-v2',
+  consentVersion: '2026-12-23-v3', // QA 23 Dec: the wording now covers email (an enquiry may give only an email)
   // Assessment numbers. Set either to true to hide that number everywhere and keep the colours by check.
   hideScore: false,
   hideGrowth: false,

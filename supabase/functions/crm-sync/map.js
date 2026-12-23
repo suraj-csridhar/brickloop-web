@@ -2,6 +2,7 @@
    Plain JavaScript with no imports, so the Edge Function (Deno) and the Node tests load the same file.
    Contract: POST https://crm.brickloop.co.in/api/public/leads, Basic Auth, JSON.
    lead_name 1-200, phone 5-30, email valid <= 200 (never ""), lead_source and lead_status 1-100,
+   QA 23 Dec (BL-QA-002): a lead needs a phone or an email, not both. The phone is left out when the visitor gave none.
    budget, preferred_location, property_interest <= 200, notes <= 5000. All values are strings. */
 
 export const CRM_URL = 'https://crm.brickloop.co.in/api/public/leads';
@@ -45,16 +46,18 @@ export function buildLead(item) {
   const p = obj(item && item.payload), c = obj(p.context), r = obj(p.requirement), a = obj(p.attribution);
   const consent = obj(c.consent);
   const name = cut(str(p.lead_name), 200), phone = str(p.phone);
+  const email = str(p.email).toLowerCase(), emailOk = !!email && email.length <= 200 && EMAIL.test(email);
   const bad = [];
   if (!name) bad.push('lead_name');
-  if (phone.length < 5 || phone.length > 30) bad.push('phone');
+  if (phone && (phone.length < 5 || phone.length > 30)) bad.push('phone');
+  if (!phone && !emailOk) bad.push(email ? 'email' : 'phone or email');
   // Consent: the website records it with every enquiry. An entry without it is not sent.
   if (p.context && !str(consent.version) && !str(consent.record)) bad.push('consent');
   if (bad.length) return { error: bad };
 
-  const lead = { lead_name: name, phone, lead_source: LEAD_SOURCE, lead_status: LEAD_STATUS };
-  const email = str(p.email).toLowerCase();
-  if (email && email.length <= 200 && EMAIL.test(email)) lead.email = email;
+  const lead = { lead_name: name, lead_source: LEAD_SOURCE, lead_status: LEAD_STATUS };
+  if (phone) lead.phone = phone;
+  if (emailOk) lead.email = email;
   const budget = str(r.budget);
   if (budget) lead.budget = cut(budget, 200);
   const locs = [...(Array.isArray(r.locations) ? r.locations.map(str) : []), str(r.area)].filter(Boolean);
@@ -85,7 +88,7 @@ function notes(p, c, r, a, consent) {
   add('Areas', [...(Array.isArray(r.locations) ? r.locations : []), r.area].map(str).filter(Boolean).join(', '));
   add('Homes mentioned', r.home);
   const ch = CHANNEL[str(p.preferred_contact)] || str(p.preferred_contact);
-  const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? 'no calls, WhatsApp only' : '';
+  const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? (str(p.preferred_contact) === 'email' ? 'no calls' : 'no calls, WhatsApp only') : '';
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));
   add('Preferred time', c.preferred_time);
   add('Visit day', c.visit_day);

@@ -11,10 +11,7 @@ export function serviceKey(env) {
 
 export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3, batch = 10, timeoutMs = TIMEOUT_MS, log = () => {} }) {
   const user = env.LEADS_API_USER || '', pass = env.LEADS_API_PASSWORD || '';
-  // Without the CRM credentials nothing is claimed, so entries stay Pending until the secrets are set.
-  if (!user || !pass) return { configured: false, counts: {} };
   const base = String(env.SUPABASE_URL || '').replace(/\/+$/, ''), key = serviceKey(env);
-  if (!base || !key) throw new Error('database settings missing');
   const rpc = async (name, args) => {
     const r = await http(`${base}/rest/v1/rpc/${name}`, {
       method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
@@ -23,6 +20,15 @@ export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3
     const t = await r.text();
     return t ? JSON.parse(t) : null;
   };
+  /* QA 23 Dec (BL-QA-003): every run leaves a note of when it ran, whether the CRM login is set and what happened, so the
+     console can show that the schedule is running and that sending can work. Best effort: a missing note never stops a run. */
+  const note = async (configured, counts) => {
+    if (!base || !key) return;
+    try { await rpc('note_crm_sync_run', { configured, counts }); } catch { log('crm-sync: run note not saved'); }
+  };
+  // Without the CRM credentials nothing is claimed, so entries stay Pending until the secrets are set.
+  if (!user || !pass) { await note(false, {}); return { configured: false, counts: {} }; }
+  if (!base || !key) throw new Error('database settings missing');
   const auth = basicAuth(user, pass);
   const counts = { delivered: 0, retry: 0, failed: 0, uncertain: 0 };
   for (let i = 0; i < batches; i++) {
@@ -53,5 +59,6 @@ export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3
     }
     if (items.length < batch) break;
   }
+  await note(true, counts);
   return { configured: true, counts };
 }
