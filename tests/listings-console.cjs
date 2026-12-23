@@ -21,7 +21,7 @@ function page(config) {
 
 async function consoleTests() {
   const w = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
   const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
   let role = 'listings_editor';
   const rows = [], saved = [];
@@ -158,7 +158,7 @@ async function consoleTests() {
   // The Featured label on the public cards
   w.close();
   const v = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead']) v.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'stories-core', 'lead']) v.eval(file(x + '.js'));
   v.BL.listings[1].featured = true;
   for (const x of ['app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) v.eval(file(x + '.js'));
   v.location.hash = '#/homes'; await tick();
@@ -194,10 +194,11 @@ async function bootTests() {
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[true,true,false]');
       ok('the public site asks for published homes only, featured first in position order, and marks them');
     } else {
-      // Newest query (with BL-020 detail), then featured without detail, then no featured columns at all
-      assert.equal(asked.length, 3);
-      assert.doesNotMatch(asked[2], /featured/);
-      assert.match(asked[2], /order=created_at\.asc/);
+      // Newest query (Selection notes and BL-020 detail), then without the notes, then featured without detail,
+      // then no featured columns at all
+      assert.equal(asked.length, 4);
+      assert.doesNotMatch(asked[3], /featured/);
+      assert.match(asked[3], /order=created_at\.asc/);
       assert.equal(w.BL.source, 'live');
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[false,false,false]');
       ok('before the database change, the site falls back to its earlier order and still lists homes');

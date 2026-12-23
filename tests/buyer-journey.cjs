@@ -12,7 +12,7 @@ w.HTMLDialogElement.prototype.showModal = function(){ this.open = true };
 w.HTMLDialogElement.prototype.close = function(){ this.open = false };
 w.BL_CONFIG = {previewOnly:true, analytics:false};
 w.BLDemoLead = async a => { sent.push(a); return 'QA123' };
-for (const x of ['data','plates','stories-core','stories','lead','app','assess','pages','eoi','v5','discovery-core','discovery','clients']) w.eval(file(x+'.js'));
+for (const x of ['data','plates','stories-core','lead','app','assess','pages','eoi','v5','discovery-core','discovery','clients']) w.eval(file(x+'.js'));
 const $ = s => w.document.querySelector(s);
 const click = s => { assert.ok($(s), s); $(s).click() };
 const route = hash => new Promise(resolve => {
@@ -20,8 +20,16 @@ const route = hash => new Promise(resolve => {
   w.location.hash = hash;
 });
 (async()=>{
-  click('[data-story=time][data-ls=cta]');
-  click('[data-ls=commute-homes]');
+  // More time in the Life Profile shows "Home before bedtime." and the time calculator in place (homepage, 23 Dec)
+  click('[data-pri=time]');
+  assert.match($('#life-profile .lp-story').textContent,/Home before bedtime\./);
+  click('[data-lp=tool]');
+  assert.equal($('#ls-calc').hidden,false);
+  click('[data-lp=next]');
+  await new Promise(r=>setTimeout(r,20));
+  click('[data-ctx=commute]');
+  await new Promise(r=>setTimeout(r,20));
+  click('[data-lp=skip3]');
   assert.match($("#life-profile").textContent,/Raintree Court/);
   await route('#/yes-test');
   click('[data-start=quick]');

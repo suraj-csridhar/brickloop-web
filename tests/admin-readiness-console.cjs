@@ -108,7 +108,7 @@ function sbFor(state) {
   w.eval(file('data.js'));
   w.BLHooks = {};
   w.eval(file('boot.js').replace(/listings\(\)\.then[\s\S]*$/, '})();'));  // only the shared mapping, no network
-  for (const x of ['plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+  for (const x of ['plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
   const sb = sbFor(state);
   w.supabase = { createClient: () => sb };
   const answers = [];

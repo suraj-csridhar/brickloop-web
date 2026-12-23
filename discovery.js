@@ -15,9 +15,10 @@
 
   /* ---------- State, kept for this tab only ---------- */
   const KEY = 'bl-life-profile';
-  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, commute: null, loan: null, fromStory: '' });
+  const fresh = () => ({ step: 1, priorities: [], context: '', budget: '', firm: false, refine: {}, startedAt: 0, commute: null, loan: null, fromStory: '', tool: '' });
   let S = fresh();
   try { S = { ...S, ...JSON.parse(sessionStorage.getItem(KEY) || '{}') }; } catch (e) { /* start fresh */ }
+  S.fromStory = ''; // stories no longer hand a profile over from a separate section
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* fine without it */ } };
 
   /* ---------- Privacy-conscious analytics ---------- */
@@ -62,6 +63,96 @@
     ${back ? '<button type="button" class="lp-back" data-lp="back"><span aria-hidden="true">←</span> Back</button>' : ''}</div>`;
   const pressed = on => `aria-pressed="${on ? 'true' : 'false'}"`;
 
+  /* ---------- Life after the move: one story for the first priority, with its tool (homepage, 23 Dec) ---------- */
+  // Replaces the separate story carousel. The story follows the buyer's first pick and changes when it does.
+  // The time calculator's numbers stay in this tab and are never sent; analytics carry the story's fixed name only.
+  const SK = () => window.BLStoriesCore;
+  const CALC_KEY = 'bl-calc';
+  let V = null, calcBad = new Set(), calcTouched = false, calcDone = 0, calcSay = 0;
+  const calcValues = () => {
+    if (V) return V;
+    V = SK().defaults();
+    try { const saved = JSON.parse(sessionStorage.getItem(CALC_KEY) || 'null'); if (saved) Object.keys(V).forEach(k => { const r = SK().read(k, saved[k]); if (!r.error) V[k] = r.value; }); } catch (e) { /* defaults */ }
+    return V;
+  };
+  const saveCalc = () => { try { sessionStorage.setItem(CALC_KEY, JSON.stringify(V)); } catch (e) { /* fine */ } };
+  const leadStory = () => { const k = SK(); return k && S.priorities[0] ? k.forPriority(S.priorities[0]) : null; };
+  function calcField(key) {
+    const f = SK().FIELDS[key], v = calcValues()[key], hint = key === 'current' || key === 'potential' ? '<span class="ls-hint">Round trip, door to door and back</span>' : '';
+    return `<div class="ls-f" data-f="${key}">
+        <div class="ls-fl"><label for="ls-${key}-n" id="ls-${key}-l">${esc(f.label)}</label>${hint}</div>
+        <div class="ls-fr">
+          <input type="range" id="ls-${key}-r" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}" aria-labelledby="ls-${key}-l" aria-describedby="ls-${key}-e" data-k="${key}">
+          <span class="ls-in"><input type="number" id="ls-${key}-n" inputmode="numeric" min="${f.min}" max="${f.max}" step="1" value="${v}" aria-describedby="ls-${key}-u ls-${key}-e" data-k="${key}"><span id="ls-${key}-u">${esc(f.unit)}</span></span>
+        </div>
+        <p class="ls-err" id="ls-${key}-e"></p>
+      </div>`;
+  }
+  function calcResult() {
+    const r = SK().describe(calcValues());
+    return `<p class="ls-big ${r.direction}"><span class="ls-bn">${esc(r.big)}</span><span class="ls-bs">${esc(r.small)}</span></p>
+      <p class="ls-line">${esc(r.line)}</p>
+      ${r.weekly ? `<p class="ls-wkly">${esc(r.weekly)}</p>` : ''}
+      ${r.moments.length ? `<p class="ls-mh">What that time could hold, on an ordinary working day</p><ul class="ls-mom">${r.moments.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+      ${r.basis ? `<p class="ls-basis">Worked out as ${esc(r.basis)} ${r.direction === 'saved' ? 'The time comes back a little each commuting day.' : ''}</p>` : ''}`;
+  }
+  const calcBox = open => `<div class="ls-calc" id="ls-calc" role="region" aria-labelledby="ls-calc-h"${open ? '' : ' hidden'}>
+      <div class="ls-ci">
+        <div class="ls-cin">
+          <div class="ls-ctop"><h3 class="ls-ch" id="ls-calc-h" tabindex="-1">What would you do with a little more time?</h3>
+            <button type="button" class="ls-close" data-lp="tool-close" aria-label="Close the time calculator">Close</button></div>
+          <p class="ls-csub">A few minutes saved each day can add up to something surprisingly meaningful.</p>
+          ${calcField('current')}${calcField('potential')}${calcField('days')}
+          <details class="ls-more"><summary>Working weeks per year <span class="ls-wk">${calcValues().weeks}</span></summary>${calcField('weeks')}</details>
+          <p class="ls-note">The starting numbers are illustrative assumptions. Brickloop has not checked any travel times. Change them to match your own.</p>
+          <button type="button" class="ls-reset" data-lp="tool-reset">Reset to the starting numbers</button>
+        </div>
+        <div class="ls-out" id="ls-out">${calcResult()}</div>
+      </div>
+      <p class="lp-vh" role="status" aria-live="polite" id="ls-say"></p>
+    </div>`;
+  function storyBlock() {
+    const st = leadStory();
+    if (!st) return ''; // no story fits: the profile carries on without one
+    const tool = SK().toolFor(st.id), open = tool === 'calculator' && S.tool === st.id;
+    calcBad = new Set();
+    return `<section class="lp-story" data-story="${st.id}" aria-labelledby="lp-story-h">
+      <figure class="ls-art lp-sart"><img src="${esc(st.art)}?v=bl5" width="720" height="600" alt="${esc(st.alt)}" loading="lazy" decoding="async"></figure>
+      <div class="lp-scopy">
+        <p class="eyebrow dk">Life after the move</p>
+        <h3 class="lp-sh" id="lp-story-h">${esc(st.headline)}</h3>
+        <p class="ls-text">${st.copy.map(esc).join(' ')}</p>
+        ${tool === 'calculator' ? `<button type="button" class="ls-cta" data-lp="tool" aria-expanded="${open}" aria-controls="ls-calc">${esc(st.cta)} <span class="ls-ar" aria-hidden="true">→</span></button>` : ''}
+      </div>
+      ${tool === 'calculator' ? calcBox(open) : ''}
+    </section>`;
+  }
+  // Seen once a visit for each story, by its fixed name
+  const storySeen = () => { const st = leadStory(); if (st && $('.lp-story', root)) once('bl-story-seen-' + st.id, () => track('story_viewed', { story: st.id })); };
+  function calcUpdate(adjusted = true) {
+    const out = $('#ls-out', root); if (!out) return;
+    out.innerHTML = calcResult();
+    const wk = $('.ls-wk', root); if (wk) wk.textContent = V.weeks;
+    saveCalc();
+    clearTimeout(calcSay);
+    calcSay = setTimeout(() => { const s = $('#ls-say', root); if (s) s.textContent = SK().describe(V).announce; }, 700);
+    clearTimeout(calcDone);
+    if (!adjusted) return;
+    if (!calcTouched) { calcTouched = true; once('bl-calc-adj', () => track('calculator_adjusted', { story: 'time' })); }
+    calcDone = setTimeout(() => once('bl-calc-done', () => track('calculator_completed', { story: 'time' })), 2000);
+  }
+  // While any number is invalid the result is taken away, so nothing shown is worked out from numbers no longer on screen.
+  function calcHold() {
+    clearTimeout(calcDone); clearTimeout(calcSay);
+    const msg = 'Fix the highlighted number to see your result.', out = $('#ls-out', root);
+    if (out) out.innerHTML = `<p class="ls-wait">${msg}</p>`;
+    calcSay = setTimeout(() => { const s = $('#ls-say', root); if (s) s.textContent = msg; }, 700);
+  }
+  function calcErr(k, msg) {
+    const n = $(`#ls-${k}-n`, root), p = $(`#ls-${k}-e`, root);
+    if (p) p.textContent = msg; if (n) n.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
   /* ---------- Step 1: what would you like more of? ---------- */
   function step1() {
     const [a, b] = S.priorities;
@@ -79,7 +170,8 @@
       ${order}
       <p class="lp-note" role="status" id="lp-max"></p>
       <div class="lp-nav"><button type="button" class="btn" data-lp="next"${a ? '' : ' disabled'}>Next</button>
-        <a class="lp-skip" href="#/homes" data-lp="skip">Skip, show all homes</a></div>`;
+        <a class="lp-skip" href="#/homes" data-lp="skip">Skip, show all homes</a></div>
+      ${storyBlock()}`;
   }
 
   /* ---------- Step 2: one question about the first priority ---------- */
@@ -227,13 +319,14 @@
       <h2 class="lp-head" id="lp-h" tabindex="-1">${esc(heading)}</h2>
       <div class="lp-sum">
         <p class="lp-told">${summary.map(esc).join(' · ')}</p>
-        <p class="lp-ctl">${story ? `<a class="lp-link lp-backstory" href="#life-stories" data-lp="story-back"><span aria-hidden="true">←</span> Back to ${esc(story.headline.replace(/\.$/, ''))}</a>` : ''}<button type="button" class="lp-link" data-lp="edit">Edit answers</button><button type="button" class="lp-link" data-lp="reset">Start again</button></p>
+        <p class="lp-ctl"><button type="button" class="lp-link" data-lp="edit">Edit answers</button><button type="button" class="lp-link" data-lp="reset">Start again</button></p>
       </div>
       ${cat.message ? `<p class="lp-empty">${esc(cat.message)} ${cat.retry}</p>` : ''}
       ${list.length ? `<p class="lp-basis">${list[0].l.sample ? 'Illustrative sample homes. ' : ''}All-in costs apply to the configuration shown.</p>` : ''}
       ${full ? '' : advisor}
       ${list.length ? prompts() : ''}
       ${body}
+      ${storyBlock()}
       <div class="lp-foot">
         <button type="button" class="lp-refbtn" data-lp="refine" aria-expanded="false" aria-controls="lp-refine">Refine my choices${rc ? ` <span class="lp-rc">(${rc})</span>` : ''}</button>
         ${refinePanel()}
@@ -252,6 +345,7 @@
       const prev = root.dataset.step;
       root.innerHTML = VIEWS[step]();
       root.dataset.step = step;
+      storySeen();
       if (step === 'results') {
         UI.observe(root);
         if (prev !== 'results') track('results_viewed', { results_count: lastCount, elapsed_ms: since() });
@@ -349,7 +443,26 @@
       case 'show': return complete(false);
       case 'edit': return show(1);
       case 'reset': try { sessionStorage.removeItem('bl-disc-done'); } catch {} S = fresh(); return show(1);
-      case 'story-back': e.preventDefault(); return window.BLStories && window.BLStories.focusStory(S.fromStory);
+      case 'tool': {
+        const box = $('#ls-calc', root), st = leadStory();
+        if (!box || !st) return;
+        if (!box.hidden) return $('#ls-calc-h', root).focus();
+        box.hidden = false; t.setAttribute('aria-expanded', 'true'); S.tool = st.id; save();
+        $('#ls-calc-h', root).focus({ preventScroll: true });
+        if (box.getBoundingClientRect().top > innerHeight * .7) box.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' });
+        track('calculator_opened', { story: 'time' });
+        return;
+      }
+      case 'tool-close': {
+        const box = $('#ls-calc', root), cta = $('[data-lp="tool"]', root);
+        if (box) box.hidden = true; S.tool = ''; save();
+        if (cta) { cta.setAttribute('aria-expanded', 'false'); cta.focus(); }
+        return;
+      }
+      case 'tool-reset':
+        V = SK().defaults(); calcBad.clear();
+        Object.keys(V).forEach(k => { const r = $(`#ls-${k}-r`, root), n = $(`#ls-${k}-n`, root); if (r) r.value = V[k]; if (n) n.value = V[k]; calcErr(k, ''); });
+        return calcUpdate(false);
       case 'refine': {
         const p = $('#lp-refine', root), open = p.hidden;
         p.hidden = !open; t.setAttribute('aria-expanded', open);
@@ -371,7 +484,25 @@
       case 'enquire': return openEnquiry(t);
     }
   });
+  root.addEventListener('input', e => {
+    const k = e.target.dataset.k; if (!k || !SK()) return;
+    const r = SK().read(k, e.target.value);
+    calcValues();
+    if (r.error) { calcBad.add(k); calcErr(k, r.error); return calcHold(); }
+    calcErr(k, ''); calcBad.delete(k);
+    V[k] = r.value;
+    const other = e.target.type === 'range' ? $(`#ls-${k}-n`, root) : $(`#ls-${k}-r`, root);
+    if (other && String(other.value) !== String(r.value)) other.value = r.value;
+    if (calcBad.size) return calcHold();
+    calcUpdate();
+  });
   root.addEventListener('change', e => {
+    // Leaving a number box with a problem puts back the last good value, so the result always matches the boxes
+    const k = e.target.dataset.k;
+    if (k && e.target.type === 'number' && calcBad.has(k)) {
+      e.target.value = V[k]; calcErr(k, ''); calcBad.delete(k);
+      return calcBad.size ? calcHold() : calcUpdate(false);
+    }
     if (e.target.matches('[data-lp="firm"]')) {
       S.firm = e.target.checked; save();
       const h = $('#lp-firm-h', root);

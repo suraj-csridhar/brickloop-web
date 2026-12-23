@@ -158,7 +158,16 @@
     return { ...S, fromStory: s.id, priorities: pri, context: keepCtx, step: 'results' };
   }
 
-  const api = { STORIES, STORY_IDS, byId, words, FIELDS, defaults, read, calc, describe, duration, MOMENTS, handoff, useStory };
+  /* ---------- One story inside the Life Profile (homepage, 23 Dec) ---------- */
+  // The Life Profile shows the story that fits the buyer's first priority, with its tool where one exists.
+  // More time: "Home before bedtime." and the time calculator. More space: "A room of her own." (no space comparison
+  // tool exists yet, so none is shown). Privacy and greenery share "A little less noise."
+  const FOR_PRIORITY = { time: 'time', space: 'space', convenience: 'family', privacy: 'quiet', greenery: 'quiet', financial: 'freedom' };
+  const TOOL = { time: 'calculator' };
+  const forPriority = id => byId(FOR_PRIORITY[id]);
+  const toolFor = storyId => TOOL[storyId] || null;
+
+  const api = { STORIES, STORY_IDS, byId, words, forPriority, toolFor, FOR_PRIORITY, FIELDS, defaults, read, calc, describe, duration, MOMENTS, handoff, useStory };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BLStoriesCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

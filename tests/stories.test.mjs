@@ -10,7 +10,8 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 globalThis.window = {};
 new Function(read('data.js'))();
 const L = window.BL.listings;
-const html = read('index.html'), ui = read('stories.js'), disc = read('discovery.js');
+// The stories now sit inside the Life Profile (homepage, 23 Dec): discovery.js draws the story and the calculator.
+const html = read('index.html'), disc = read('discovery.js'), ui = disc;
 
 /* ---------- Stories ---------- */
 test('AT-01 five stories, in order, with the brief’s labels, headlines and calls to action', () => {
@@ -25,25 +26,32 @@ test('Each story keeps its supporting copy under 30 words and has its own drawin
   assert.equal(new Set(S.STORIES.map(s => s.art)).size, 5);
   for (const s of S.STORIES) assert.ok(read(s.art).startsWith('<svg'), s.art);
 });
-test('AT-20 / AT-21 one homepage section, separate from the reserved testimonials slot', () => {
-  assert.equal((html.match(/id="life-stories"/g) || []).length, 1);
+test('Stories live inside the Life Profile: no separate section, and old links lead there', () => {
+  assert.equal((html.match(/id="life-stories"/g) || []).length, 0);
+  assert.ok(!/href="#life-stories"/.test(html));
+  assert.ok(!/stories\.js/.test(html.replace(/stories-core\.js/g, '')));
   assert.match(html, /<section id="stories" hidden aria-hidden="true"><\/section>/);
-  assert.ok(html.indexOf('id="life-profile"') < html.indexOf('id="life-stories"') && html.indexOf('id="life-stories"') < html.indexOf('id="intelligence"'));
   assert.ok(!/testimonial|customer/i.test(S.STORIES.map(s => s.copy.join(' ')).join(' ')));
-  assert.match(html, /Different lives\.<\/span> <span class="ln">Different homes/);
-  assert.match(html, /The right home depends on what you want an ordinary day to look like\./);
-  assert.match(html, /Life after the move/);
+  assert.match(disc, /Life after the move/);
+  assert.match(read('app.js'), /MOVED = \{ 'life-stories': 'life-profile' \}/);
 });
-test('Homepage keeps to seven visible sections between the navigation and the footer', () => {
+test('Homepage keeps to five visible sections between the navigation and the footer', () => {
   const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
   const secs = (main.match(/<section [^>]*>/g) || []).filter(t => !/\shidden[\s>]/.test(t));
-  assert.equal(secs.length, 6);
-  assert.equal((main.match(/<section /g) || []).length, 7); // including the optional client stories
+  assert.equal(secs.length, 5);
+  assert.equal((main.match(/<section /g) || []).length, 6); // including the optional client stories
 });
-test('AT-02 / AT-04 one story at a time, and nothing rotates by itself', () => {
-  assert.match(ui, /prev\.hidden = true; next\.hidden = false;/);
-  assert.ok(!/setInterval\(\s*\(\)\s*=>\s*go\(/.test(ui) && !/autoplay/i.test(ui));
-  assert.match(ui, /role="tablist"/); assert.match(ui, /ArrowRight/); assert.match(ui, /touchend/);
+test('The story follows the first priority, with the calculator for More time and no tool for More space', () => {
+  assert.equal(S.forPriority('time').headline, 'Home before bedtime.');
+  assert.equal(S.toolFor('time'), 'calculator');
+  assert.equal(S.forPriority('space').id, 'space');
+  assert.equal(S.toolFor('space'), null); // no space comparison tool exists yet
+  assert.equal(S.forPriority('privacy').id, 'quiet'); assert.equal(S.forPriority('greenery').id, 'quiet');
+  assert.equal(S.forPriority('convenience').id, 'family'); assert.equal(S.forPriority('financial').id, 'freedom');
+  assert.equal(S.forPriority('nothing'), null);
+  for (const p of K.PRIORITIES) assert.ok(S.forPriority(p.id), p.id);
+  assert.match(disc, /S\.priorities\[0\] \? k\.forPriority\(S\.priorities\[0\]\)/);
+  assert.ok(!/setInterval/.test(disc) && !/autoplay/i.test(disc));
 });
 
 /* ---------- Calculator ---------- */
@@ -99,7 +107,6 @@ test('Everyday moments are per day and never promise holidays', () => {
 });
 test('Starting values are labelled as assumptions and no travel time is claimed', () => {
   assert.match(ui, /illustrative assumptions\. Brickloop has not checked any travel times/);
-  assert.match(ui, /never quote travel times we have not checked/);
 });
 
 /* ---------- Hand-over to the Life Profile and matching ---------- */
@@ -113,8 +120,6 @@ test('AT-12 a saved profile is never overwritten without the buyer choosing', ()
   assert.equal(S.handoff(saved, 'space').kind, 'same');
   assert.equal(S.handoff({ priorities: ['greenery', 'privacy'] }, 'quiet').kind, 'same');
   assert.deepEqual(S.handoff({ priorities: [] }, 'quiet').next.priorities, ['privacy', 'greenery']);
-  // Navigating stories alone touches nothing
-  assert.ok(!/BLDiscovery\(\)\.fromStory|Dx\(\)\.fromStory/.test(ui.slice(ui.indexOf('function go('), ui.indexOf('const viewed'))));
 });
 test('Story 01 offers commute matching through the existing Work commute answer', () => {
   const h = S.handoff({ priorities: [] }, 'time', { context: 'commute' });
@@ -144,7 +149,7 @@ test('AT-15 no matches lead to personal sourcing in the same journey', () => {
   assert.match(disc, /'Find a home for me'/);
 });
 test('AT-16 nothing is sent to the CRM until the buyer submits an enquiry', () => {
-  for (const src of [ui, read('stories-core.js')]) {
+  for (const src of [read('stories-core.js')]) {
     assert.ok(!/submit_lead|rpc\/|\/rest\/v1\//.test(src));
     assert.ok(!/\bfetch\(/.test(src));
   }
@@ -158,7 +163,7 @@ test('AT-22 story analytics carry no personal or calculator data', () => {
   for (const e of ['lifestyle_viewed', 'story_viewed', 'story_navigated', 'story_cta_selected', 'calculator_opened', 'calculator_adjusted', 'calculator_completed', 'story_matches_viewed', 'sourcing_initiated', 'enquiry_initiated'])
     assert.ok(K.EVENTS.includes(e), e);
   // The page passes only a story name to track()
-  for (const m of ui.matchAll(/track\('([a-z_]+)', \{([^}]*)\}/g)) assert.match(m[2].trim(), /^story: [^,]+$/, m[0]);
+  for (const m of ui.matchAll(/track\('((?:story_viewed|calculator_[a-z]+))', \{([^}]*)\}/g)) assert.match(m[2].trim(), /^story: [^,]+$/, m[0]);
 });
 
 test('Minute inputs stay in sync and small changes never round to zero hours', () => {

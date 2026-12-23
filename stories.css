@@ -131,3 +131,18 @@
 @media (prefers-reduced-motion: reduce) {
   #life-stories .ls-panel, #life-stories .ls-calc { transition: none !important; }
 }
+
+/* One story inside the Life Profile (homepage, 23 Dec): the drawing beside the words, the tool full width below */
+.lp-story { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: clamp(20px,3.4vw,56px); margin-top: clamp(32px,3.6vw,52px); padding-top: clamp(24px,2.6vw,36px); border-top: 1px solid var(--line); }
+.lp-story .lp-sart { max-width: 520px; }
+.lp-story .eyebrow { margin: 0 0 12px; }
+.lp-sh { margin: 0; font: 400 clamp(30px,2.8vw,44px)/1.08 var(--serif); letter-spacing: -.022em; color: var(--black); }
+.lp-story .ls-text { margin-top: 12px; }
+.lp-story .ls-cta { margin-top: 22px; }
+.lp-story .ls-calc { grid-column: 1 / -1; margin-top: 4px; }
+@media (max-width: 759px) {
+  .lp-story { grid-template-columns: 1fr; gap: 16px; }
+  .lp-story .lp-sart { max-width: none; }
+  .lp-sh { font-size: clamp(28px,7.6vw,36px); }
+  .lp-story .ls-cta { width: 100%; justify-content: space-between; }
+}

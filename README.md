@@ -6,7 +6,7 @@ A static prototype of the Brickloop Advisors website. It is for review only and 
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.
 
 ## Pages
-- Homepage: `index.html`, with the Life Profile at `#life-profile`
+- Homepage: `index.html`, with The Brickloop Selection at `#discover` and the Life Profile at `#life-profile` (see `docs/homepage-2026-12-23.md`)
 - Property pages: `#home/<project-id>`
 - Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
@@ -20,7 +20,7 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - `app-preview/assess/` a preview that shows the QA cases (an under-construction apartment scored 85 on Raintree Court, a B-khata plot capped at 29 on Gulmohar Plots) without the database
 - `discovery-core.js`, `discovery.js`, `discovery.css` the homepage Life Profile (BL-003 revision): three short steps, a results headline, suggestions with the reason each home is there, Refine my choices, and optional commute and indicative EMI prompts. Answers stay in the browser tab (sessionStorage) and are never sent anywhere unless the buyer starts an enquiry
 - `supabase/migrations/20261218182655_discovery_events.sql` the anonymous Life Profile measurement table and the admin summary `discovery_summary(days)`, with `supabase/rollback/` to undo it and `supabase/tests/discovery_events_test.sql` its tests
-- `stories-core.js`, `stories.js`, `stories.css` the homepage section Different lives. Different homes. (BL-005 + BL-006): five fictional lifestyle stories, the time calculator inside Story 01, and the hand-over to the Life Profile. Drawings in `img/stories/` (interim, see its README)
+- `stories-core.js`, `stories.css` the five fictional lifestyle stories and the time calculator (BL-005 + BL-006). Since 23 Dec 2026 the Life Profile shows the one story that fits the first priority, with its tool; the separate section is gone. Drawings in `img/stories/` (interim, see its README)
 - `supabase/migrations/20261219043442_lifestyle_stories.sql` story measurement (new event names, a `story` column and the admin report `lifestyle_summary(days)`), with `supabase/rollback/` and `supabase/tests/lifestyle_stories_test.sql`
 - `tests/stories.test.mjs` tests for the stories, the calculator and the hand-over
 - `tests/discovery.test.mjs` tests for the Life Profile rules (spec wording, headlines, budget, matching, EMI and the analytics whitelist)
@@ -69,6 +69,8 @@ Sample homes have fictional defaults. A saved empty sample profile suppresses th
 **QA** — Run `node --test tests/*.test.mjs` and the matching SQL test in an isolated database. On the sample preview try Time + Space → Work commute → firm ₹1.5–2 Cr (Raintree Court), Greenery → Nearby park → firm ₹1–1.5 Cr (unconfirmed), and Financial freedom → Lower maintenance (advisor search). Verify the optional profile checkbox independently of contact consent. Only the displayed answers and refinements accompany an opted-in request. The existing shortlist pipeline carries them in CRM notes. No workplace, route or loan inputs are attached automatically.
 
 ## BL-005 + BL-006 · Different lives. Different homes.
+
+> Superseded on 23 Dec 2026: the stories now sit inside the Life Profile (`docs/homepage-2026-12-23.md`). The notes below describe the earlier section.
 
 One homepage section after the Life Profile (`#life-stories`). Five fictional scenarios, one at a time, moved by the tabs, the arrows, the keyboard (arrow keys, Home, End) or a swipe. Nothing rotates by itself. The genuine testimonials slot `#stories` stays separate and hidden.
 
