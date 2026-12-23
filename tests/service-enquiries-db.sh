@@ -13,6 +13,7 @@ createdb "$DB"
 trap 'dropdb --if-exists "$DB"; rm -f "$OUT_JSON"' EXIT
 run() { PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$1" >/dev/null; }
 run supabase/tests/leads_baseline.sql
+run supabase/tests/service_enquiries_stub.sql
 run supabase/migrations/20261221025224_requirement_capture.sql
 run supabase/tests/qa_fixes_stub.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant execute on function public.claim_outbox(integer) to service_role;" >/dev/null

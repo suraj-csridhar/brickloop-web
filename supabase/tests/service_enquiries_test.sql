@@ -41,17 +41,18 @@ do $$
 declare b record; o record;
 begin
   select * into b from public.briefs where contact_name = 'Land Owner';
-  if b.kind <> 'landowner' or b.confidential or b.project_id is not null or b.source <> 'website: land_acquisition'
+  if b.kind <> 'general_enquiry' or b.confidential or b.project_id is not null or b.source <> 'website: land_acquisition'
      or b.payload ->> 'service' <> 'land_acquisition' or b.payload ->> 'role' <> 'landowner'
      or b.payload ->> 'location' <> 'Devanahalli, near the airport' or b.payload ->> 'extent' <> '2.50' or b.payload ->> 'extent_unit' <> 'Acres'
      or b.payload ->> 'structure' <> 'Joint development' or b.payload ->> 'message' <> 'Survey 12/3, 40 ft road'
      or b.payload ->> 'page' <> '#/land-acquisition' or b.consent_wording is null or b.consent_version <> '2026-12-23-v3'
      or b.contact_channel <> 'whatsapp' or b.contact_phone <> '+919845030001' then
     raise exception 'landowner enquiry stored wrongly: %', row_to_json(b); end if;
-  if (select kind from public.briefs where contact_name = 'Dev Builder') <> 'developer_mandate'
-     or (select kind from public.briefs where contact_name = 'Brand Occupier') <> 'tenant_requirement'
-     or (select kind from public.briefs where contact_name = 'Shop Owner') <> 'commercial_owner' then
-    raise exception 'a role was saved as the wrong kind of brief'; end if;
+  if (select payload ->> 'role' from public.briefs where contact_name = 'Dev Builder') <> 'developer'
+     or (select payload ->> 'role' from public.briefs where contact_name = 'Brand Occupier') <> 'occupier'
+     or (select payload ->> 'role' from public.briefs where contact_name = 'Shop Owner') <> 'owner'
+     or exists (select 1 from public.briefs where kind <> 'general_enquiry') then
+    raise exception 'a role or kind was saved wrongly'; end if;
   select * into b from public.briefs where contact_name = 'Brand Occupier';
   if b.payload ->> 'area_sqft' <> '2500' or b.payload ->> 'lease_type' <> 'Long lease' or b.payload ->> 'timeline' <> '3 to 6 months'
      or b.payload ? 'extent' or b.payload ->> 'page' <> '#/retail-leasing' then raise exception 'occupier enquiry stored wrongly: %', b.payload; end if;
@@ -63,7 +64,7 @@ begin
   if o.payload -> 'requirement' ->> 'service' <> 'land_acquisition' or o.payload -> 'requirement' ->> 'role' <> 'landowner'
      or o.payload -> 'requirement' ->> 'location' <> 'Devanahalli, near the airport' or o.payload -> 'requirement' ->> 'extent_unit' <> 'Acres'
      or o.payload -> 'requirement' ->> 'structure' <> 'Joint development' or o.payload -> 'context' ->> 'page' <> '#/land-acquisition'
-     or o.payload -> 'context' -> 'consent' ->> 'version' <> '2026-12-23-v3' or o.payload -> 'context' ->> 'kind' <> 'landowner'
+     or o.payload -> 'context' -> 'consent' ->> 'version' <> '2026-12-23-v3' or o.payload -> 'context' ->> 'kind' <> 'general_enquiry'
      or o.payload -> 'context' ->> 'message' <> 'Survey 12/3, 40 ft road' or o.state <> 'held' then
     raise exception 'landowner queue entry wrong: %', o.payload; end if;
   if position('Land Acquisition' in o.payload ->> 'notes') = 0 or position('Extent: 2.50 Acres' in o.payload ->> 'notes') = 0 then
@@ -72,7 +73,7 @@ begin
   if o.payload ->> 'email' <> 'owner@example.com' or o.payload ->> 'phone' <> '' or o.payload -> 'requirement' ->> 'area_sqft' <> '1800'
      or o.payload -> 'requirement' ->> 'lease_type' <> 'Build-to-suit (BTS)' then raise exception 'owner queue entry wrong: %', o.payload; end if;
   if (select count(*) from public.outbox) <> 4 then raise exception 'expected 4 queue entries'; end if;
-  raise notice 'ok each saved with its service, role, answers, source page and consent, as the right kind of brief, and queued for the CRM (held while sending is off)';
+  raise notice 'ok each saved with its service, role, answers, source page and consent, and queued for the CRM (held while sending is off)';
 end $$;
 
 /* ---------- Answers that belong to another service are not kept ---------- */
@@ -156,7 +157,7 @@ begin
   r := public.t_lead('', '', 'retail_leasing', '{"role":"owner","location":"HSR Layout","area_sqft":"3000","lease_type":"Long lease","timeline":"Flexible"}');
   select * into b from public.briefs where ref = r;
   if b.user_id <> '00000000-0000-4000-8000-000000000004' or b.contact_name <> 'Member Owner' or b.contact_phone <> '+919900011122'
-     or b.payload ->> 'email' <> 'member@test.invalid' or b.kind <> 'commercial_owner' then raise exception 'signed-in enquiry wrong: %', row_to_json(b); end if;
+     or b.payload ->> 'email' <> 'member@test.invalid' or b.payload ->> 'role' <> 'owner' then raise exception 'signed-in enquiry wrong: %', row_to_json(b); end if;
   raise notice 'ok a signed-in visitor sends a service enquiry with only the consent box: name, mobile and email come from the account';
 end $$;
 reset role;

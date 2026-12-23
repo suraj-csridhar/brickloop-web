@@ -7,8 +7,9 @@
 --      retail_leasing    details.role occupier | owner, location, area_sqft (whole sq ft), lease_type and timeline
 --    Each is checked, and only that service's answers are kept (a Homes budget sent along is dropped). Property details
 --    are the optional message. Contact rules are unchanged: a name, consent, and a mobile or an email (or the account's).
---    The role picks the kind of brief the console already names: landowner, developer_mandate, tenant_requirement,
---    commercial_owner. These enquiries are not confidential, so their details reach the CRM like other website enquiries.
+--    They are saved as general_enquiry briefs like every website enquiry (the account forms' landowner, developer_mandate,
+--    tenant_requirement and commercial_owner kinds require their own fields, checked by brief_payload_valid); the console
+--    names them by service and role. Not confidential, so their details reach the CRM like other website enquiries.
 -- 2. briefs_enqueue carries the service, role and answers in the CRM queue's requirement, and the page the enquiry was
 --    sent from in its context, so crm-sync can name them in the CRM lead (supabase/functions/crm-sync/map.js).
 -- No new table, column or enum value.
@@ -45,11 +46,9 @@ declare
   ch public.contact_channel;
   calls boolean;
   ver text;
-  -- Section 6: the two business services. Each role is saved as the matching kind of brief, which the console already names.
+  -- Section 6: the two business services and the roles each accepts.
   service boolean := intent in ('land_acquisition', 'retail_leasing');
-  roles constant jsonb := '{"land_acquisition":{"landowner":"landowner","developer":"developer_mandate"},
-                            "retail_leasing":{"occupier":"tenant_requirement","owner":"commercial_owner"}}';
-  bkind public.brief_kind := 'general_enquiry';
+  roles constant jsonb := '{"land_acquisition":["landowner","developer"],"retail_leasing":["occupier","owner"]}';
   units constant text[] := array['Acres', 'Guntas', 'Sq ft', 'Sq m'];
   structures constant text[] := array['Outright sale or purchase', 'Joint development', 'Joint venture', 'Land aggregation', 'Open to options'];
   leases constant text[] := array['Standard lease', 'Long lease', 'Build-to-suit (BTS)', 'Open to options'];
@@ -92,8 +91,7 @@ begin
   ver := case when coalesce(d ->> 'consent_version', '') ~ '^[A-Za-z0-9._-]{1,20}$' then d ->> 'consent_version' else 'draft-1' end;
   if service then
     -- Only this service's answers are kept; anything else sent along (a home's budget, say) is dropped.
-    if roles -> intent -> (d ->> 'role') is null then raise exception 'role is needed'; end if;
-    bkind := (roles -> intent ->> (d ->> 'role'))::public.brief_kind;
+    if d ->> 'role' is null or not (roles -> intent ? (d ->> 'role')) then raise exception 'role is needed'; end if;
     loc := btrim(regexp_replace(coalesce(d ->> 'location', ''), '\s+', ' ', 'g'));
     if char_length(loc) < 2 or char_length(loc) > 160 then raise exception 'location is needed'; end if;
     extra := jsonb_build_object('service', intent, 'role', d ->> 'role', 'location', loc);
@@ -159,7 +157,7 @@ begin
   end if;
   insert into public.briefs (user_id, kind, project_id, payload, contact_channel, contact_time, source,
                              contact_name, contact_phone, consent_wording, consent_version, confidential)
-  values (uid, bkind, case when service then null else nullif(project, '') end, pl,
+  values (uid, 'general_enquiry', case when service then null else nullif(project, '') end, pl,
           ch, left(nullif(btrim(preferred_time), ''), 80), 'website: ' || intent,
           nm, ph, left(consent_wording, 1000), ver, false)
   returning ref into r;

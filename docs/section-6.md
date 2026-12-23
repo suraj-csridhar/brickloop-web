@@ -17,8 +17,8 @@ Built on main at cd6cb89 (after PR #38). Deployment is a separate step: nothing 
   Switching service clears the other service's answers, keeps name, mobile, email and contact choice, and asks for consent again.
   Signed-in visitors' account details are used as before; guests give a mobile or an email. Duplicate taps, failure and retry work as before.
 - **Database** (`supabase/migrations/20261223100000_service_enquiries.sql`, NOT APPLIED; rollback in `supabase/rollback/`):
-  `submit_lead` accepts `land_acquisition` and `retail_leasing`, checks their answers, keeps only that service's answers, and saves the role as
-  the existing brief kinds (landowner, developer_mandate, tenant_requirement, commercial_owner). `briefs_enqueue` carries service, role,
+  `submit_lead` accepts `land_acquisition` and `retail_leasing`, checks their answers, keeps only that service's answers, and saves them as
+  general_enquiry briefs like other website enquiries (the account forms' land and commercial kinds require their own fields). `briefs_enqueue` carries service, role,
   answers and the source page into the CRM queue. No new table, column or enum value.
 - **CRM mapping** (`supabase/functions/crm-sync/map.js`, not deployed): the CRM has no fields for service or role, so `property_interest`
   reads e.g. "Land Acquisition · Landowner offering land · Joint development", `preferred_location` is the location, and the notes list
