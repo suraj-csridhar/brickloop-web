@@ -1370,7 +1370,7 @@
     const runLine = run === undefined ? '' : !run || !run.at
       ? '<p class="mute"><b>The sync has not run yet.</b> It runs every 5 minutes once the schedule is set up, and right after each enquiry.</p>'
       : `<p class="mute">Last sync run ${whenT(run.at)}${run.configured ? '' : '.'}${run.configured ? `: ${['delivered', 'retry', 'failed', 'uncertain'].map(k => [k, (run.counts || {})[k] || 0]).filter(x => x[1]).map(([k, x]) => x + ' ' + ({ delivered: 'synced', retry: 'to try again', failed: 'failed', uncertain: 'to reconcile' })[k]).join(', ') || 'nothing to send'}.` : ''}
-         ${run.configured ? '' : ' <b>The CRM login is not set, so nothing can be sent.</b> Add the two Edge Function secrets in Supabase (LEADS_API_USER and LEADS_API_PASSWORD).'}
+         ${run.configured ? '' : ' <b>The CRM login is not set, so nothing can be sent.</b> Add the two CRM login secrets in Supabase, under Edge Functions, Secrets.'}
          ${Date.now() - Date.parse(run.at) > 20 * 60000 ? ' The last run was over 20 minutes ago: the 5-minute schedule may not be running.' : ''}</p>`;
     const n = k => rows.filter(o => o.state === k).length;
     const kind = o => { const c = o.payload.context || {}; const k = c.intent || c.kind || o.payload.property_interest || ''; return SYNC_TYPE[k] || String(k).replace(/_/g, ' '); };
