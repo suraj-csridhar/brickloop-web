@@ -75,7 +75,10 @@
   }
   function navLink() {
     const a = $('#acctLink'); if (!a) return;
-    a.textContent = session ? 'Account' : 'Sign in';
+    // Section 6: the header shows an account icon; its name is read out from the hidden label inside it.
+    const t = $('.acct-t', a);
+    (t || a).textContent = session ? 'Account' : 'Sign in';
+    a.title = session ? 'Account' : 'Sign in';
   }
 
   /* ================= Words ================= */
@@ -172,20 +175,26 @@
       { k: 'referral_type', t: 'Referral', type: 'select', req: 1, opts: [['A home buyer', 'A home buyer'], ['A seller', 'A seller'], ['Land', 'Land'], ['Commercial space', 'Commercial space']] },
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
-  const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirements', second_opinion: 'Second opinion' };
+  const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirements', second_opinion: 'Second opinion',
+    land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing' };
+  // Section 6: who is asking about a business service
+  const ENQ_ROLE = { landowner: 'Landowner offering land', developer: 'Developer looking for land', occupier: 'Occupier looking for a location', owner: 'Owner offering a property' };
   // BL-024: how the console names what a request holds. Keys not listed here show as they are stored.
   const ENQ_FIELD = { intent: 'Request', message: 'Message', page: 'Sent from page', call_opt_in: 'Calls allowed', email: 'Email', purpose: 'Buying for',
     locations: 'Preferred areas', area: 'Area', property_type: 'Property type', configuration: 'Configuration', home: 'Home', budget: 'Budget',
-    timeline: 'Plans to buy', unit: 'Unit', visit_day: 'Visit day', open_items: 'Open questions', localities: 'Areas', possession_by: 'Move in by', notes: 'Notes' };
+    timeline: 'Plans to buy', unit: 'Unit', visit_day: 'Visit day', open_items: 'Open questions', localities: 'Areas', possession_by: 'Move in by', notes: 'Notes',
+    service: 'Service', role: 'Role', location: 'Location', extent: 'Extent', extent_unit: 'Extent unit', structure: 'Preferred structure',
+    area_sqft: 'Area (sq ft)', lease_type: 'Lease type' };
   const SOURCE_NAME = { utm_source: 'Campaign source', utm_medium: 'Medium', utm_campaign: 'Campaign', utm_term: 'Term', utm_content: 'Ad', gclid: 'Google ad click',
     fbclid: 'Meta ad click', referrer: 'Came from', landing_page: 'First page' };
   const fieldValue = (k, x) => k === 'purpose' ? ({ self_use: 'To live in', investment: 'As an investment' }[x] || x)
-    : k === 'intent' ? (INTENT_NAME[x] || x) : typeof x === 'boolean' ? (x ? 'Yes' : 'No') : Array.isArray(x) ? x.join(', ') : x;
+    : k === 'intent' || k === 'service' ? (INTENT_NAME[x] || x) : k === 'role' ? (ENQ_ROLE[x] || x) : typeof x === 'boolean' ? (x ? 'Yes' : 'No') : Array.isArray(x) ? x.join(', ') : x;
   const payloadRows = pl => Object.entries(pl || {}).filter(([k, x]) => k !== 'attribution' && x !== '' && x != null)
     .map(([k, x]) => [ENQ_FIELD[k] || k.replace(/_/g, ' '), typeof x === 'object' && !Array.isArray(x) ? JSON.stringify(x) : fieldValue(k, x)]);
   const sourceRows = pl => Object.entries((pl && typeof pl.attribution === 'object' && pl.attribution) || {}).map(([k, x]) => [SOURCE_NAME[k] || k.replace(/_/g, ' '), String(x)]);
   const campaignOf = pl => { const a = (pl && pl.attribution) || {}; return [a.utm_source, a.utm_medium, a.utm_campaign].filter(Boolean).join(' / ') || (a.referrer || ''); };
-  const KIND_NAME = (k, pl) => (pl && INTENT_NAME[pl.intent]) || (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
+  const KIND_NAME = (k, pl) => (pl && INTENT_NAME[pl.intent] && (pl.role && ENQ_ROLE[pl.role] ? `${INTENT_NAME[pl.intent]}: ${ENQ_ROLE[pl.role]}` : INTENT_NAME[pl.intent]))
+    || (KINDS[k] || {}).t || (k === 'general_enquiry' ? 'Question or call back' : k);
 
   /* ================= Persona groups: one screen each, with only what that group needs ================= */
   // n: the persona numbers from the Brickloop app plan. Persona 12 (research readers) needs no account: the Journal serves them.

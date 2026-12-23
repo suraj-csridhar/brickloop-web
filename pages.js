@@ -386,7 +386,9 @@
   }
 
   /* ================= About ================= */
-  function about(v) {
+  function about(v, arg) {
+    // Section 6: About ▸ Credentials opens #/about/credentials, the registration details further down this page.
+    if (arg === 'credentials') requestAnimationFrame(() => { const c = $('#credentials'); if (c) { c.scrollIntoView(); c.focus({ preventScroll: true }); } });
     v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
     <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
     <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
@@ -397,15 +399,18 @@
         <div><dt>Who pays us?</dt><dd>For a channel partnership, the developer may pay Brickloop if a purchase goes ahead. This gives us a financial interest in the sale. Ask which homes carry a commission, how much it is and whether you owe a separate advisory fee. Confirm any terms in writing before committing.</dd></div>
         <div><dt>Your information</dt><dd>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</dd></div>
       </dl></article><div class="bl-actions"><a class="lk" href="#/how-we-assess">How we assess</a><a class="lk" href="#/decision-note">Example Decision Note</a><button class="lk" data-lead="callback" data-title="Ask about fees and affiliations">Ask about fees</button></div></div></section>
-    <section class="sec"><div class="wrap"><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
+    <section class="sec" id="credentials" aria-labelledby="cred-h" tabindex="-1"><div class="wrap"><h2 class="h-l" id="cred-h">Credentials</h2><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     return 'About Brickloop';
   }
 
   /* ================= Contact ================= */
-  function contact(v) {
-    v.innerHTML = hero('Speak to an advisor', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will call you back. No pressure, no spam.', 'tight', 'advisors') + `
+  // Section 6: the contact page asks first what the visit is about: Homes (the call back form as before), Land Acquisition
+  // or Retail Leasing. #/contact?service=land or ?service=retail picks one, as the header's Speak to us does on those pages.
+  function contact(v, arg, rest, query) {
+    const service = new URLSearchParams(query || '').get('service');
+    v.innerHTML = hero('Speak to us', 'Tell us what <em>matters.</em>', 'A Brickloop advisor will get back to you. No pressure, no spam.', 'tight', 'advisors') + `
     <section class="sec ctsec"><div class="wrap"><div class="ctgrid">
-      <div class="cform rv">${window.BLLead ? window.BLLead.form('callback', { full: true, title: false, lede: false, alt: false, page: 'contact' }) : ''}</div>
+      <div class="cform rv">${window.BLLead ? window.BLLead.services({ service, page: 'contact' }) : ''}</div>
       <aside class="ctside rv d1"><h2 class="sr">Other ways to reach us</h2>
         <div class="cblock"><span class="eyebrow dk">Call</span><a href="tel:+916362880197">+91 63628 80197</a></div>
         <div class="cblock"><span class="eyebrow dk">WhatsApp</span><a href="https://wa.me/916362880197" target="_blank" rel="noopener">Message us on WhatsApp</a></div>
@@ -413,8 +418,103 @@
         <div class="cblock"><span class="eyebrow dk">Registered address</span><span>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</span></div>
       </aside>
     </div></div></section>`;
-    return 'Speak to an advisor';
+    return 'Speak to us';
   }
+
+  /* ================= Section 6: Land Acquisition and Retail Leasing ================= */
+  // Short public pages: what Brickloop does, and two ways to start. Each button opens the enquiry form with the service
+  // and the visitor's role already chosen (both can be changed there). No mandates, terms or listings are shown here.
+  const SERVICE_PAGE = {
+    'land-acquisition': {
+      eyebrow: 'Land Acquisition', title: 'Land, matched <em>with care.</em>',
+      lede: 'We help landowners and developers in and around Bengaluru find each other and agree clear terms.',
+      list: [
+        ['Land sourcing', 'Finding parcels that fit a developer’s brief.'],
+        ['Outright purchases', 'Buying or selling land for one agreed price.'],
+        ['Aggregation', 'Bringing neighbouring parcels together into one workable site.'],
+        ['Joint development', 'Structuring a partnership between a landowner and a developer.'],
+        ['Feasibility review', 'An early look at access, zoning and likely use, before anyone commits.'],
+        ['Negotiation', 'Helping both sides reach terms they understand.'],
+        ['Transaction coordination', 'Keeping documents, lawyers and timelines moving towards signing.'],
+      ],
+      acts: [
+        ['landowner', 'For landowners', 'Own land, or act for the owner?', 'Tell us where it is and what you have in mind.', 'Offer land'],
+        ['developer', 'For developers', 'Looking for land to build on?', 'Tell us the location, the size and the structure you prefer.', 'Share a land requirement'],
+      ],
+      note: 'We share land details with the other side only after you agree.',
+    },
+    'retail-leasing': {
+      eyebrow: 'Retail Leasing', title: 'The right space, <em>the right frontage.</em>',
+      lede: 'We help businesses find locations and help owners find occupiers in Bengaluru.',
+      list: [
+        ['Site selection', 'Shortlisting locations by catchment, frontage, access and parking.'],
+        ['Tenant sourcing', 'Finding suitable occupiers for shops, showrooms and standalone sites.'],
+        ['Build-to-suit (BTS)', 'A building planned around one occupier’s needs, on a long lease.'],
+        ['Long leases', 'Multi-year leases with clear terms on rent, increases and handover.'],
+      ],
+      acts: [
+        ['occupier', 'For occupiers', 'Need a location for your business?', 'Tell us the area, the size and when you need it.', 'Find a location'],
+        ['owner', 'For property owners', 'Have a property to lease?', 'Tell us where it is, its size and the lease you prefer.', 'Offer a property'],
+      ],
+    },
+  };
+  const servicePage = key => v => {
+    const P = SERVICE_PAGE[key], intent = key === 'land-acquisition' ? 'land_acquisition' : 'retail_leasing';
+    v.innerHTML = hero(P.eyebrow, P.title, P.lede, 'tight') + `
+    <section class="sec"><div class="wrap"><h2 class="h-l rv">What we do</h2>
+      <ul class="svc-list">${P.list.map(([h, d]) => `<li class="rv"><h3>${h}</h3><p>${d}</p></li>`).join('')}</ul></div></section>
+    <section class="sec ivory"><div class="wrap"><h2 class="h-l rv" id="${key}-start">How would you like to start?</h2>
+      <div class="svc-acts">${P.acts.map(([role, who, h, d, b]) => `<div class="svc-act rv"><p class="eyebrow dk">${who}</p><h3>${h}</h3><p>${d}</p>
+        <button class="btn" type="button" data-lead="${intent}" data-role="${role}" data-title="${esc(b)}">${b}</button></div>`).join('')}</div>
+      ${P.note ? `<p class="svc-note">${P.note}</p>` : ''}</div></section>`;
+    return P.eyebrow;
+  };
+
+  /* ================= Section 6: Our Partners ================= */
+  // One record per company, with the groups it belongs to and its place in each group's list. A logo shows only once
+  // Brickloop has approved a monochrome file for it (logo: 'img/partners/<file>'); until then the name is shown as text.
+  const PARTNER_GROUPS = [
+    ['residential', 'Residential channel partners'],
+    ['land', 'Land acquisition relationships'],
+    ['retail', 'Retail leasing, build-to-suit (BTS) and long lease'],
+  ];
+  const PARTNER_LISTS = {
+    residential: ['Prestige', 'Brigade', 'SOBHA', 'Puravankara', 'Assetz', 'Birla Estates', 'Lodha', 'Bulwark', 'Godrej Properties', 'Sattva Group',
+      'Embassy Developments', 'Century Real Estate', 'Mahindra Lifespaces', 'Total Environment', 'Vaishnavi Group', 'Sumadhura Group',
+      'Arvind SmartSpaces', 'TVS Emerald', 'Shriram Properties', 'Capstone'],
+    land: ['Brigade', 'Puravankara', 'Assetz', 'Birla Estates', 'Saiven Group', 'Fortius Infra', 'Arvind SmartSpaces', 'Nxtra by Airtel',
+      'Bhartiya Urban', 'Ramky Estates', 'Sumadhura Group', 'TVS Emerald', 'Casagrand', 'Abhee Ventures', 'NCC Urban', 'Beyond Earth',
+      'CapitaLand', 'SNP Foundation', 'Capstone', 'Shriram Properties'],
+    retail: ['Jio-BP', 'RoyalOak', 'Bloom'],
+  };
+  const LOGOS = {}; // name → approved logo path. None approved yet.
+  const PARTNERS = (() => {
+    const by = new Map();
+    Object.entries(PARTNER_LISTS).forEach(([g, names]) => names.forEach((name, i) => {
+      if (!by.has(name)) by.set(name, { name, logo: LOGOS[name] || null, groups: {} });
+      if (!(g in by.get(name).groups)) by.get(name).groups[g] = i; // a name listed twice in one group shows once
+    }));
+    return [...by.values()];
+  })();
+  const inGroup = g => PARTNERS.filter(p => g in p.groups).sort((a, b) => a.groups[g] - b.groups[g]);
+  const mark = p => p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : esc(p.name);
+  function partners(v) {
+    v.innerHTML = hero('Our Partners', 'Who we <em>work with.</em>', '') + `
+    <section class="sec"><div class="wrap">
+      <p class="pt-intro rv">Developers, landowners and brands Brickloop has working relationships with, grouped by the kind of work. A name here does not mean the company endorses Brickloop, works with us exclusively, or has completed a transaction through us.</p>
+      ${PARTNER_GROUPS.map(([g, t]) => `<section class="pt-group" aria-labelledby="pt-${g}"><h2 id="pt-${g}">${t}</h2>
+        <ul class="pt-grid">${inGroup(g).map(p => `<li>${mark(p)}</li>`).join('')}</ul></section>`).join('')}
+    </div></section>` + cta('Want to work with Brickloop?', { title: 'Work with Brickloop' });
+    return 'Our Partners';
+  }
+  // The row above the homepage footer: up to six approved logos, then View all partners. With none approved, the link alone.
+  function partnersRow() {
+    const ul = $('#ptLogos'); if (!ul) return;
+    const shown = PARTNERS.filter(p => p.logo).slice(0, 6);
+    ul.innerHTML = shown.map(p => `<li>${mark(p)}</li>`).join('');
+    ul.hidden = !shown.length;
+  }
+  partnersRow();
 
   function privacy(v) {
     v.innerHTML = hero('Privacy notice', 'How Brickloop uses your information.', '') + `
@@ -445,15 +545,17 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences };
+  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
+    'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },
     parts: { hero, draft, sel, cta },
+    partners: { list: PARTNERS, inGroup, groups: PARTNER_GROUPS },
     render(path, v) {
       const [pathname, query] = path.split('?');
       const [k, arg, ...rest] = pathname.split('/');
-      const t = k === 'homes' ? homes(v, query) : (routes[k] || nf)(v, arg, rest);
+      const t = k === 'homes' ? homes(v, query) : (routes[k] || nf)(v, arg, rest, query);
       observe(v); grow(); tray();
       // Pages that load data return a promise; the title follows once it settles.
       if (t && t.then) { t.then(x => { document.title = x + ' · Brickloop'; observe(v); }); return 'Loading'; }

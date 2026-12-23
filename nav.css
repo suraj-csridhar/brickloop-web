@@ -1,0 +1,80 @@
+/* Section 6: simplified navigation, the Land Acquisition and Retail Leasing pages, the service choice in enquiry forms,
+   Our Partners and the partners row above the footer. Loaded after the other stylesheets; Ink on Paper colours only. */
+
+/* ---------- Header: group buttons look like the menu's links ---------- */
+.gnav .ng { position: relative; display: flex; align-items: center; }
+.gnav .ngb {
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: #2b2b2b;
+  font: 500 12px/1.4 var(--sans); letter-spacing: .055em; text-transform: uppercase; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.gnav .ngb::after { content: ""; width: 6px; height: 6px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.gnav .ngb[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
+.gnav .ngb:hover,.gnav .ngb.on,.gnav .ngb[aria-expanded="true"] { color: #bf3019; }
+.gnav .ngm { list-style: none; margin: 0; padding: 8px 0; }
+.gnav .ngm[hidden] { display: none; }
+.gnav .ngm a { display: block; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 400; color: var(--black); white-space: nowrap; }
+.gnav .ngm a::after { display: none; }
+.gnav .ngm a:hover,.gnav .ngm a.on { color: #bf3019; }
+.gnav nav .mcta { display: none; }
+.gnav .acct-i { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: -12px; color: var(--black); flex: 0 0 auto; }
+.gnav .acct-i:hover { color: #bf3019; }
+.gnav .acct-i svg { display: block; }
+
+@media (min-width: 901px) {
+  .gnav .ngm { position: absolute; top: calc(100% + 18px); left: -18px; min-width: 232px; background: var(--white); border: 1px solid var(--line); z-index: 60; }
+  .gnav .ngm a { padding: 9px 18px; }
+  .gnav .ngm a:focus-visible { outline-offset: -3px; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  /* journey.css hides the header button at this width; the menu keeps a Speak to us link instead */
+  .gnav nav .mcta { display: inline-flex; }
+  .gnav .ngb { font-size: 11px; letter-spacing: .02em; }
+}
+
+/* ---------- Phones: the groups fold open inside the Menu panel ---------- */
+@media (max-width: 900px) {
+  .gnav .acct-i { margin-left: 4px; }
+  .gnav .ng { display: block; border-bottom: 1px solid var(--line); }
+  .gnav .ngb { width: 100%; justify-content: space-between; padding: 12px 0; font-size: 16px; letter-spacing: .14em; color: var(--black); }
+  .gnav .ngb::after { width: 8px; height: 8px; margin-right: 4px; }
+  .gnav .ngm { padding: 0 0 10px 14px; }
+  .gnav .ngm a { font-size: 16px; padding: 10px 0; border-bottom: 0; }
+  .gnav nav .mcta { display: flex; }
+}
+
+/* ---------- Service pages ---------- */
+.svc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 64px); margin: 0; padding: 0; list-style: none; }
+.svc-list li { border-top: 1px solid var(--line); padding: 20px 0 22px; }
+.svc-list h3 { font-size: clamp(1.35rem, 2vw, 1.6rem); margin: 0 0 6px; }
+.svc-list p { margin: 0; color: var(--mute); }
+.svc-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); }
+.svc-act { border: 1px solid var(--line); padding: clamp(22px, 3vw, 36px); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.svc-act h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); margin: 0; }
+.svc-act p { margin: 0 0 8px; color: var(--mute); }
+.svc-act .btn { margin-top: auto; }
+.svc-note { margin-top: 24px; color: var(--mute); font-size: 15px; max-width: 65ch; }
+@media (max-width: 760px) { .svc-list,.svc-acts { grid-template-columns: 1fr; } }
+
+/* ---------- The service choice in the contact form ---------- */
+.svcpick > .chips.svc { margin-bottom: 22px; }
+.svcpick > .chips.svc legend { font: 500 11px/1.55 var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--mute); }
+.lead .unit-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 12px; align-items: start; }
+.lead fieldset.chips[aria-invalid="true"] legend { color: #bf3019; }
+
+/* ---------- Our Partners ---------- */
+.pt-intro { max-width: 65ch; color: var(--mute); }
+.pt-group { margin-top: clamp(36px, 5vw, 64px); }
+.pt-group h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); margin: 0 0 18px; }
+.pt-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.pt-grid li { border-bottom: 1px solid var(--line); padding: 16px 12px 16px 0; min-height: 56px; display: flex; align-items: center; }
+.pt-grid img,.pt-logos img { max-height: 32px; max-width: 140px; width: auto; filter: grayscale(1); }
+@media (max-width: 900px) { .pt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- The partners row above the homepage footer ---------- */
+.pt-row { border-top: 1px solid var(--line); padding: 22px 0; }
+.pt-row .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.pt-logos { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(20px, 3vw, 44px); align-items: center; flex-wrap: wrap; }
+.pt-logos[hidden] { display: none; }
+.pt-logos[hidden] + .lk { margin-left: auto; }
+#home-view[hidden] ~ .pt-row,html.deep .pt-row { display: none; }

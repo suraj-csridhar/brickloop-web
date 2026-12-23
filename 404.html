@@ -14,7 +14,7 @@
   var parts = location.pathname.split('/').filter(Boolean);
   // On the preview (suraj-csridhar.github.io/brickloop-web/) the site sits one folder down; on its own domain it is at the root.
   var base = /\.github\.io$/.test(location.hostname) && parts.length ? '/' + parts.shift() + '/' : '/';
-  var known = { homes: 1, compare: 1, zones: 1, 'how-we-assess': 1, 'yes-test': 1, 'decision-note': 1, 'true-cost': 1, journal: 1, about: 1, contact: 1, privacy: 1, experiences: 1, account: 1 };
+  var known = { homes: 1, compare: 1, zones: 1, 'how-we-assess': 1, 'yes-test': 1, 'decision-note': 1, 'true-cost': 1, journal: 1, about: 1, contact: 1, privacy: 1, experiences: 1, account: 1, 'land-acquisition': 1, 'retail-leasing': 1, partners: 1 };
   var first = (parts[0] || '').toLowerCase().replace(/\.html?$/, '');
   if (first === 'index' || first === '') location.replace(base + location.search + location.hash);
   else if (known[first]) location.replace(base + location.search + '#/' + first);
