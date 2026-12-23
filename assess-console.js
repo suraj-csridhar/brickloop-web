@@ -688,8 +688,33 @@
       return `<div class="atags">${AS.chipFd(c.finding)}<span class="chip ${c.basis === 'observed' ? 'obs' : c.basis === 'estimated' ? 'est' : c.basis === 'awaiting' ? 'pen' : 'own'}">${esc(BASIS[c.basis] || 'Awaiting')}</span></div>${c.output ? `<p>${esc(c.output)}</p>` : ''}${c.implication ? `<p><b>${esc(c.implication)}</b></p>` : ''}${c.next_action ? `<p class="mute">Next: ${esc(c.next_action)}</p>` : ''}`; };
     const grid = (k, f, cls = '') => `<div class="k ${cls}">${k}</div>${homes.map(h => `<div class="${cls}">${f(h)}</div>`).join('')}`;
     const inp = o.inputs || {}, told = INPUTS.filter(([k]) => inp[k]);
-    v.innerHTML = a.hero('Your Decision Note', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Private buyer review.`, 'tight') + `
+    // Sections 7 to 10: open with the action, the trade-off and what would reverse it; the rest opens on demand.
+    const first = homes.find(h => h.recs.length) || homes[0] || { recs: [] }, rec = first.recs[0] || {};
+    const action = rec.action || o.summary || 'Your advisor has not written a recommendation for this note yet.';
+    const tradeoff = o.decisive_tradeoffs || first.decisive_tradeoff || 'Your advisor will set out the trade-off with you.';
+    const reversal = rec.changes_if || rec.conditions || first.next_verification || 'Ask your advisor what would change this recommendation.';
+    // A Red on a gate check is shown before anything else, however well the home fits what the buyer wants.
+    const serious = homes.map(h => {
+      if (!h.a) return null;
+      const s = sc(h), reds = CHECKS.filter(c => c.gate && AS.rating(h.a, c.n, s, null) === 'red');
+      return reds.length ? `${esc(name(h))}: ${reds.map(c => esc(c.s)).join(', ')}` : null;
+    }).filter(Boolean);
+    // Reopened when an attached assessment has been replaced by a newer approved one (a revised quote or finding); stale when old.
+    const latest = await Promise.all(homes.map(async h => {
+      if (!h.assessment_id) return null;
+      const xs = await AS.load(h.project_id).catch(() => []);
+      const cur = xs.find(x => x.id === h.assessment_id);
+      return cur ? cur.versionId : null;
+    }));
+    const RV = window.BLReviewCore;
+    const st = RV ? RV.noteStatus({ sharedAt: o.shared_at, homes: homes.map((h, i) => ({ attached: h.assessment_version_id, latest: latest[i] })) }) : { stale: false, reasons: [] };
+    const scope = homes.map(h => `${esc(name(h))}${h.unit_ref ? ', unit ' + esc(h.unit_ref) : ''}${h.a ? ` (${esc(h.a.phase)}${h.scope_kind !== 'phase' ? ', ' + esc(h.scope_ref || '') : ''})` : ''}`).join('; ');
+    v.innerHTML = a.hero('Your Decision Note', 'Side by side, <em>for you.</em>', `Shared ${esc(AS.day(o.shared_at))}. Private buyer review: only you, your advisor and Brickloop’s Super Admins can read it.`, 'tight') + `
     <section class="sec"><div class="wrap so">
+      ${st.stale ? `<div class="dn-stale" role="status"><b>${st.reopened ? 'Reopened: this note needs a fresh review' : 'This note may be out of date'}</b><ul>${st.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul><p>Ask your advisor to review it again before you rely on it.</p></div>` : ''}
+      ${serious.length ? `<div class="dn-serious"><b>A gate check is Red</b><p>${serious.join('; ')}. Pay nothing until it is fixed, however well the home suits you.</p></div>` : ''}
+      ${AS.noteLeadHtml ? AS.noteLeadHtml(action, tradeoff, reversal) : ''}
+      <details class="dn-more"><summary>Evidence</summary>
       ${o.summary ? `<p class="alede">${esc(o.summary)}</p>` : ''}
       ${o.decisive_tradeoffs ? `<div class="aed-note"><b>What decides it</b><p>${esc(o.decisive_tradeoffs)}</p></div>` : ''}
       <div class="so-grid" style="--n:${n}">
@@ -703,7 +728,12 @@
         ${grid('Verify next', h => `<p>${esc(h.next_verification || '')}</p>`)}
       </div>
       ${told.length ? `<details class="cpanel"><summary><b>What you told us</b></summary><dl class="kv">${told.map(([k, t]) => `<div><dt>${esc(t)}</dt><dd>${esc(inp[k])}</dd></div>`).join('')}</dl></details>` : ''}
-      <button class="lk" data-print-note>Print Decision Note</button><p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
+      </details>
+      <details class="dn-more"><summary>Reviewer</summary><p>Prepared by your Brickloop advisor and reviewed by a Super Admin, who shared it with your account on ${esc(AS.day(o.shared_at))}. People write and approve every recommendation; none is published automatically.</p></details>
+      <details class="dn-more"><summary>Fees</summary><p>${esc(AS.ABOUT_FEES || '')} <a class="lk" href="#/about">About and fees</a></p></details>
+      <details class="dn-more"><summary>Scope</summary><p>${scope || 'No homes attached.'} Not a legal opinion or a valuation.</p></details>
+      <details class="dn-more"><summary>Review date</summary><p>Shared ${esc(AS.day(o.shared_at))}.${homes.filter(h => h.a).map(h => ` ${esc(name(h))}: assessment reviewed ${esc(AS.day(h.a.approved))}.`).join('')} Marked out of date after ${RV ? RV.STALE_DAYS : 90} days or when Brickloop publishes a revised assessment.</p></details>
+      <button class="lk" data-print-note>Print or save PDF</button><p class="fine dk">The decision is yours. Ask your advisor about anything here. <a class="lk" href="#/how-we-assess">How we assess</a></p>
     </div></section>`;
     return 'Your second opinion';
   }

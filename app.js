@@ -245,7 +245,7 @@
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
       <nav aria-label="On this page"><button data-to="p-over">Overview</button><button data-to="p-homes">Homes</button>${feat ? '<button data-to="p-feat">Amenities</button>' : ''}<button data-to="p-assess">Assessment</button><button data-to="p-loc">Location</button></nav>
-      ${open && wa ? `<a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${visit('btn go', 'Book a visit')}</div></div>
+      ${window.BLSaved ? window.BLSaved.button(l) : ''}${open && wa ? `<a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${visit('btn go', 'Book a visit')}</div></div>
 
     <div class="wrap xp">
       <div class="xp-main">

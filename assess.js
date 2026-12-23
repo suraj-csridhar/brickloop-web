@@ -125,7 +125,7 @@
     const pos = (x, y) => (x.position || 0) - (y.position || 0);
     return {
       id: a.id, project: a.project_id, phase: a.phase, kind: KIND[a.property_kind] || 'apartment', qa: !!a.is_qa,
-      version: v.version_no, approved: v.approved_at, summary: v.summary || '',
+      version: v.version_no, versionId: v.id || null, approved: v.approved_at, summary: v.summary || '',
       stored: v.score !== undefined ? Object.fromEntries(STORED.map(k => [k, v[k] ?? null])) : null,
       findings: (v.assessment_findings || []).slice().sort((x, y) => x.check_no - y.check_no || pos(x, y)),
       costs: (v.assessment_costs || []).slice().sort(pos),
@@ -605,6 +605,11 @@
   }
 
   /* ================= The Yes Test: the buyer's own check, on the same 32 ================= */
+  // Sections 7 to 10: one review journey. The YES Test starts with "What are you deciding today?", offers the three quick
+  // checks with all 32 on demand, works for a home outside the selection and without an account, and puts the most important
+  // open question first, with visit readiness and payment readiness apart. Answers are the buyer's own and stay in this tab
+  // (sessionStorage) unless they choose to share them, after seeing exactly what would be shared.
+  const RV = window.BLReviewCore;
   const MOMENTS = [['visit', 'Before you visit'], ['negotiate', 'Before you negotiate'], ['pay', 'Before you pay an EOI or booking amount']];
   const fits = (c, kind) => !kind || c[KCOL[kind]] !== 'no';
   const ALL = MOMENTS.flatMap(([m]) => CHECKS.filter(c => c.when === m));
@@ -612,13 +617,14 @@
   const kindOf = home => { const l = home && byId(home); return l ? KIND[l.type] || '' : ''; };
   const orderOf = state => ALL.filter(c => fits(c, kindOf(state.home)));
   const KEY = 'brickloop-yes-32';
-  const fresh = (home = '') => ({ home, answers: {}, index: -1, quick: true, found: null });
+  const fresh = (home = '', decision = '') => ({ home, outside: '', decision, answers: {}, index: -1, quick: true, found: null, sharing: false });
   let yt = fresh();
   function restore() {
     try {
       const x = JSON.parse(sessionStorage.getItem(KEY));
       if (!x || typeof x.home !== 'string' || (x.home && !byId(x.home))) return fresh();
-      const a = fresh(x.home);
+      const a = fresh(x.home, RV && RV.decisionOf(x.decision) ? x.decision : '');
+      if (!x.home && typeof x.outside === 'string') a.outside = x.outside.slice(0, 120);
       for (const c of orderOf(a)) if (['yes','no','ns'].includes(x.answers?.[c.n])) a.answers[c.n] = x.answers[c.n];
       a.quick = !!x.quick;
       if (Number.isInteger(x.index) && x.index >= 0 && x.index <= orderOf(a).length) a.index = x.index;
@@ -626,19 +632,33 @@
     } catch { return fresh(); }
   }
   function saveYes() {
-    const {home, answers, index, quick} = yt;
-    try { sessionStorage.setItem(KEY, JSON.stringify({home,answers,index,quick})); } catch {}
+    const {home, outside, decision, answers, index, quick} = yt;
+    try { sessionStorage.setItem(KEY, JSON.stringify({home,outside,decision,answers,index,quick})); } catch {}
   }
   // The three quick checks: K-RERA registration, the full price and the commute
   const shortOf = state => orderOf(state).filter(c => [6,19,23].includes(c.n));
-  const homeName = state => byId(state.home)?.name || 'A home outside the selection';
+  const homeName = state => byId(state.home)?.name || (state.outside ? state.outside + ' (outside our selection)' : 'A home outside the selection');
   const openItems = state => orderOf(state).filter(c => ['no','ns'].includes(state.answers[c.n]));
   const nextItems = state => orderOf(state).filter(c => !state.answers[c.n]);
   const status = a => ({yes:'Yes', ns:'Not sure', no:'No'})[a] || 'Unchecked';
   const tipOf = c => `Good looks like: ${c.g}. Stop if: ${c.r}.`;
-  const share = state => {
-    const codes = openItems(state).map(c => c.s).join(', ').slice(0, 200);
-    return `<button class="btn" data-lead="second_opinion" data-title="Request a Decision Note" data-project="${esc(state.home)}" data-open="${codes ? esc('YES Test · ' + codes) : ''}">Ask for a Decision Note</button>`;
+  const decisionName = state => (RV && RV.decisionOf(state.decision) || [])[1] || '';
+  // What would go with a second-opinion request, and the box that agrees to share it. Nothing is sent from here.
+  const sharePanel = state => {
+    const s = RV.shareSummary(orderOf(state), { ...state, homeName: homeName(state) });
+    return `<div class="ytshare" id="ytShare" role="group" aria-labelledby="ytShare-h">
+      <h3 id="ytShare-h">What we would share</h3>
+      <dl class="kv"><div><dt>Home</dt><dd>${esc(s.home)}</dd></div>${s.decision ? `<div><dt>Deciding</dt><dd>${esc(s.decision)}</dd></div>` : ''}
+        <div><dt>Your answers</dt><dd>${s.lines.length ? `<ul>${s.lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : 'None yet'}</dd></div></dl>
+      <p class="fine dk">These are your own answers. Brickloop has not checked them. Nothing is sent until you press Send request on the next step.</p>
+      <label class="consent"><input type="checkbox" id="ytShareOk"><span>Share these answers with Brickloop for my second-opinion request.</span></label>
+      <div class="bl-actions"><button class="btn" type="button" data-ytsend>Continue to the request</button><button class="lk" type="button" data-ytshare-x>Not now</button></div>
+      <p class="hint">Leave the box empty to ask without them. Your answers then stay in this tab.</p></div>`;
+  };
+  const readyCard = (k, r) => {
+    const counts = [r.no && `${r.no} No`, r.notSure && `${r.notSure} not sure`, r.unanswered && `${r.unanswered} not answered`].filter(Boolean).join(', ');
+    return `<div class="ytready yr-${r.state}"><p class="eyebrow">${k === 'visit' ? 'Visit readiness' : 'Payment readiness'}</p><p class="yrs">${esc(RV.READY_SAYS[k][r.state])}</p>
+      <p class="mute">${esc(counts || `All ${r.total} answered Yes`)}. From your answers, not checked by Brickloop.</p></div>`;
   };
   function drawYes(focus = true) {
     const box = $('#yt'); if (!box) return;
@@ -646,22 +666,30 @@
     const answered = order.filter(c => yt.answers[c.n]).length;
     if (yt.index < 0) {
       box.innerHTML = `<div class="ytq ytstart">
-        <h2 class="ytt" tabindex="-1">Which home are you considering?</h2>
-        <label class="sel ytsel"><span>Home · optional</span><select id="ytHome"><option value="">A home outside the selection</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+        <fieldset class="chips ytdec"><legend class="ytt" tabindex="-1">What are you deciding today?</legend>${RV.DECISIONS.map(([k, t], i) =>
+          `<label><input type="radio" name="ytDecision" value="${k}" id="ytd-${i}"${yt.decision === k ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</fieldset>
+        <label class="sel ytsel"><span>Which home? · optional</span><select id="ytHome"><option value="">A home outside our selection</option>${L.map(l => `<option value="${esc(l.id)}"${yt.home === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+        <label class="inp ytout"${yt.home ? ' hidden' : ''}><span>Project name · optional</span><input id="ytOutside" maxlength="120" autocomplete="off" value="${esc(yt.outside)}"></label>
         <div class="bl-actions"><button class="btn" data-start="quick">Three quick checks</button><button class="lk" data-start="all">All ${order.length} checks</button></div>
-        <p class="yttip">Start with registration, the full price and your commute. You can finish the rest later in this tab.</p></div>`;
+        <p class="yttip">Start with registration, the full price and your commute. No account needed. Your answers stay in this tab unless you choose to share them.</p></div>`;
     } else if (yt.index >= seq.length) {
-      const open = openItems(yt), rest = nextItems(yt);
-      box.innerHTML = `<div class="ytres"><p class="eyebrow">${esc(homeName(yt))} · ${answered} of ${order.length} answered</p>
-        <h2 class="h-l" tabindex="-1">${open.length ? open.length + (open.length === 1 ? ' question to resolve.' : ' questions to resolve.') : rest.length ? 'You’ve made a start.' : 'Your checklist is complete.'}</h2>
+      const open = openItems(yt), rest = nextItems(yt), lead = RV.leadItem(order, yt.answers, yt.decision || 'pay'), rd = RV.readiness(order, yt.answers);
+      box.innerHTML = `<div class="ytres"><p class="eyebrow">${esc(homeName(yt))} · ${answered} of ${order.length} answered${decisionName(yt) ? ' · ' + esc(decisionName(yt)) : ''}</p>
+        ${lead ? `<div class="ytlead${lead.serious ? ' serious' : ''}"><p class="eyebrow">${lead.answer ? 'Settle this first' : 'Next question'}</p>
+          <h2 class="h-l" tabindex="-1">${esc(lead.check.ask)}</h2>
+          <p><span class="chip ${lead.answer === 'no' ? 'no' : lead.answer === 'ns' ? 'ns' : ''}">${esc(status(lead.answer))}</span> ${esc(lead.next)}</p>
+          ${lead.serious ? '<p class="ytstop">A gate check answered No stops a payment on its own, however well the rest of the home fits you.</p>' : ''}</div>`
+          : `<h2 class="h-l" tabindex="-1">Your checklist is complete.</h2>`}
+        <div class="ytready2">${readyCard('visit', rd.visit)}${readyCard('payment', rd.payment)}</div>
         <p class="lede">These are your answers, not a score for any home. Only a reviewed Decision Note contains an advisor’s recommendation.</p>
         ${MOMENTS.map(([m,t]) => {
-          const group = open.filter(c => c.when === m);
+          const group = open.filter(c => c.when === m && c !== (lead && lead.check));
           return group.length ? `<div class="ytg"><h3>${t}</h3><ul>${group.map(c => `<li><span class="chip ${yt.answers[c.n] === 'no' ? 'no' : 'ns'}">${status(yt.answers[c.n])}</span><div><b>${esc(c.ask)}</b><p>${esc(tipOf(c))}</p></div></li>`).join('')}</ul></div>` : '';
         }).join('')}
         <div class="bl-actions">${rest.length ? `<button class="btn" data-continue>Continue · ${rest.length} left</button>` : ''}
-          <a class="lk" href="#/decision-note/mine">Review my answers</a>${share(yt)}
-          <button class="lk" data-clear>Start again</button></div></div>`;
+          <a class="lk" href="#/decision-note/mine">Review my answers</a><button class="lk" data-ytshare aria-expanded="${yt.sharing}" aria-controls="ytShare">Ask for a second opinion</button>
+          <button class="lk" data-clear>Start again</button></div>
+        ${yt.sharing ? sharePanel(yt) : ''}</div>`;
     } else {
       const c = seq[yt.index], m = MOMENTS.find(x => x[0] === c.when)[1];
       let proof = '';
@@ -678,7 +706,7 @@
         <div class="bl-actions"><button class="lk" data-ytback>Back</button>${answered ? '<a class="lk" href="#/decision-note/mine">Review my answers</a>' : ''}<button class="lk" data-clear>Start again</button></div></div>`;
     }
     if (focus) {
-      $('h2', box)?.focus({preventScroll:true});
+      ($('h2', box) || $('.ytt', box))?.focus({preventScroll:true});
       box.scrollIntoView({block:'start',behavior:U.reduce?'auto':'smooth'});
     }
   }
@@ -694,20 +722,27 @@
   }
   function yes(v, id) {
     yt = restore();
-    if (id && byId(id) && id !== yt.home) yt = fresh(id);
+    if (id && byId(id) && id !== yt.home) yt = fresh(id, yt.decision);
     if (id && !byId(id)) yt = fresh();
     v.innerHTML = `<section class="yt dark"><div class="wrap">
-      <div class="ythead"><p class="eyebrow">The YES Test</p><h1 class="h-hero">What’s still <em>open?</em></h1><p class="lede">Check a home before a visit, negotiation or payment, on the same checks Brickloop uses. Your answers stay in this tab unless you choose to share them. <a class="lk" href="#/how-we-assess">How we assess</a></p></div>
+      <div class="ythead"><p class="eyebrow">The YES Test</p><h1 class="h-hero">What’s still <em>open?</em></h1><p class="lede">Check a home before a visit, negotiation or payment, on the same checks Brickloop uses. It shows what remains open; a reviewed Decision Note gives a recommendation. <a class="lk" href="#/how-we-assess">How we assess</a></p></div>
       <div id="yt" aria-live="polite"></div></div></section>`;
     refreshYes(false);
     return 'The YES Test';
   }
+  document.addEventListener('change', e => {
+    if (e.target.id === 'ytHome') { const o = $('.ytout'); if (o) o.hidden = !!e.target.value; }
+    if (e.target.name === 'ytDecision') { yt.decision = e.target.value; saveYes(); }
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'ytOutside') { yt.outside = e.target.value.slice(0, 120); saveYes(); } });
   document.addEventListener('click', e => {
     const t = e.target.closest('#yt button'); if (!t) return;
     const seq = yt.quick ? shortOf(yt) : orderOf(yt);
     if (t.dataset.start) {
-      const home = $('#ytHome').value;
-      if (home !== yt.home) yt = fresh(home);
+      const home = $('#ytHome').value, outside = home ? '' : ($('#ytOutside')?.value || '').trim().slice(0, 120);
+      const dec = ($('input[name="ytDecision"]:checked') || {}).value || yt.decision || 'visit';
+      if (home !== yt.home) yt = fresh(home, dec);
+      yt.decision = dec; yt.outside = outside;
       yt.index = 0; yt.quick = t.dataset.start === 'quick';
     } else if (t.dataset.yt && seq[yt.index]) {
       yt.answers[seq[yt.index].n] = t.dataset.yt;
@@ -716,47 +751,69 @@
       yt.quick = false; yt.index = orderOf(yt).findIndex(c => !yt.answers[c.n]);
     } else if (t.hasAttribute('data-ytback')) yt.index--;
     else if (t.hasAttribute('data-clear')) yt = fresh();
+    else if (t.hasAttribute('data-ytshare')) { yt.sharing = !yt.sharing; drawYes(false); if (yt.sharing) $('#ytShare-h')?.focus?.(); return; }
+    else if (t.hasAttribute('data-ytshare-x')) { yt.sharing = false; drawYes(false); $('[data-ytshare]')?.focus(); return; }
+    else if (t.hasAttribute('data-ytsend')) {
+      // Answers go into the request only when the box is ticked. The request form still asks for its own consent to be contacted.
+      const agreed = $('#ytShareOk')?.checked, s = RV.shareSummary(orderOf(yt), { ...yt, homeName: homeName(yt) });
+      if (window.BLLead) window.BLLead.open('second_opinion', { project: yt.home || '', home: yt.home ? '' : (yt.outside || ''), help: 'review',
+        open: agreed && s.lines.length ? 'YES Test (self-reported) · ' + (s.decision ? s.decision + ' · ' : '') + s.text : '', openAgreed: !!agreed }, t);
+      return;
+    }
     else return;
     saveYes();
     if (t.dataset.start) refreshYes(true); else drawYes();
   });
 
+  // The Decision Note opens with the action, the trade-off and what would reverse it; evidence, reviewer, fees, scope
+  // and review date open on demand. The page here is a clearly labelled example, kept apart from client notes, which live
+  // only in the buyer's account (#/opinion/…, owner-only).
+  const noteLeadHtml = (action, tradeoff, reversal) => `<div class="dn-lead">
+    <div><p class="eyebrow dk">What we recommend</p><p class="dn-act">${esc(action)}</p></div>
+    <div><p class="eyebrow dk">The trade-off</p><p>${esc(tradeoff)}</p></div>
+    <div><p class="eyebrow dk">What would change this</p><p>${esc(reversal)}</p></div></div>`;
+  const ABOUT_FEES = 'For a channel partnership, the developer may pay Brickloop if a purchase goes ahead, which gives us a financial interest in the sale. Ask which homes carry a commission and whether you owe a separate advisory fee, and confirm any terms in writing before committing.';
   function note(v, mode) {
     const state = restore(), mine = mode === 'mine' && Object.keys(state.answers).length;
-    const example = `<article class="bl-note">
-      <p class="eyebrow dk">Fictional example · Two 3 BHK homes</p>
-      <h2 class="h-l">Visit the smaller home first.</h2>
-      <p>A family wants a study and a school run under 30 minutes. Their firm all-in ceiling is ₹1.80 crore.</p>
-      <dl>
-        <div><dt>Home A · ₹1.74 Cr</dt><dd>The smaller bedroom fits a desk. A weekday school run took 22 minutes. The written quote includes parking.</dd></div>
-        <div><dt>Home B · ₹1.79 Cr quoted</dt><dd>A separate study gives both parents room to work. Parking is unpriced. The school run took 39 minutes.</dd></div>
-        <div><dt>The trade-off</dt><dd>Home A gives up a dedicated study. Home B misses the travel limit and may exceed the budget.</dd></div>
-        <div><dt>Before paying</dt><dd>Repeat the school run during term. Get a complete unit quote and a written legal review. Keep the decision open until both are in hand.</dd></div>
-        <div><dt>What could change this</dt><dd>Reconsider Home B if a school bus solves the morning journey and its final price stays within ₹1.80 crore.</dd></div>
-      </dl></article>`;
+    const example = `<article class="bl-note dn">
+      <p class="label">Fictional example · not a client record</p>
+      <h2 class="h-l">Two 3 BHK homes</h2>
+      ${noteLeadHtml('Visit the smaller home first, and pay nothing until the complete quote and a written legal review are in hand.',
+        'Home A gives up a dedicated study. Home B misses the 30-minute school run and may go over the ₹1.80 crore ceiling.',
+        'Reconsider Home B if a school bus solves the morning journey and its final price stays within ₹1.80 crore.')}
+      <details class="dn-more"><summary>Evidence</summary><dl>
+        <div><dt>Home A · ₹1.74 Cr</dt><dd>The smaller bedroom fits a desk. A weekday school run took 22 minutes (observed). The written quote includes parking (document).</dd></div>
+        <div><dt>Home B · ₹1.79 Cr quoted</dt><dd>A separate study gives both parents room to work. Parking is unpriced. The school run took 39 minutes (observed).</dd></div>
+        <div><dt>What the family told us</dt><dd>They want a study and a school run under 30 minutes. Their firm all-in ceiling is ₹1.80 crore.</dd></div></dl></details>
+      <details class="dn-more"><summary>Reviewer</summary><p>In a real note: prepared by your Brickloop advisor and reviewed by a Super Admin before it is shared with your account.</p></details>
+      <details class="dn-more"><summary>Fees</summary><p>${esc(ABOUT_FEES)} <a class="lk" href="#/about">About and fees</a></p></details>
+      <details class="dn-more"><summary>Scope</summary><p>Two named units, their quotes and the buyer’s commute. Not a legal opinion or a valuation.</p></details>
+      <details class="dn-more"><summary>Review date</summary><p>A real note shows the date it was shared and is marked out of date after ${RV ? RV.STALE_DAYS : 90} days, when a quote expires, or when Brickloop publishes a revised assessment.</p></details>
+      </article>`;
     const order = orderOf(state);
     const list = mine ? `<article class="bl-note"><p class="eyebrow dk">Personal checklist · Self-reported</p><h2 class="h-l">${esc(homeName(state))}</h2>
       <p>${openItems(state).length} open · ${nextItems(state).length} unchecked. An advisor has not reviewed these answers.</p>
       <dl>${order.map((c,i) => `<div><dt>${esc(c.t)}<br><button class="lk" data-revisit="${i}">${status(state.answers[c.n])} · Edit</button></dt><dd>${esc(c.ask)}${state.answers[c.n] !== 'yes' ? '<p>'+esc(tipOf(c))+'</p>' : ''}</dd></div>`).join('')}</dl></article>` : example;
     v.innerHTML = `<section class="sec"><div class="wrap bl-paper">
       <p class="eyebrow dk">Brickloop Advisors</p><h1 class="h-xl">${mine?'Your YES Test':'The Decision Note'}</h1>
-      <p class="bl-intro">${mine?'Your working list, saved in this tab.':'A second opinion on the homes you’ve shortlisted. See the trade-offs, our recommendation and what could change it.'}</p>
+      <p class="bl-intro">${mine?'Your working list, saved in this tab.':'A reviewed recommendation on the homes you’ve shortlisted: the action, the trade-off and what could change it.'}</p>
       ${list}
-      <div class="bl-actions">${share(mine ? state : fresh())}<button class="lk" data-print-note>Print or save PDF</button>
+      <div class="bl-actions">${mine ? '<a class="btn" href="#/yes-test">Back to the YES Test</a>' : '<button class="btn" data-lead="second_opinion" data-title="Request a Decision Note">Ask for a Decision Note</button>'}<button class="lk" data-print-note>Print or save PDF</button>
         <a class="lk" href="${mine?'#/decision-note':'#/yes-test'}">${mine?'Read an example Decision Note':'Take the YES Test'}</a>
         ${!mine && Object.keys(state.answers).length ? '<a class="lk" href="#/decision-note/mine">My checklist</a>' : ''}
       </div>
-      <p class="bl-after">A shared Decision Note is available through <a class="lk" href="#/account">your account</a>. <a class="lk" href="#/about">Who reviews it and who pays</a></p>
+      <p class="bl-after">A Decision Note written for you is in <a class="lk" href="#/account">your account</a>, where only you can read it. <a class="lk" href="#/about">Who reviews it and who pays</a></p>
     </div></section>`;
     v.querySelectorAll('[data-revisit]').forEach(b => b.onclick = () => {
       yt = state; yt.quick = false; yt.index = +b.dataset.revisit; saveYes(); location.hash = '#/yes-test';
     });
     return mine ? 'My checklist' : 'Decision Note';
   }
-  document.addEventListener('click', e => { if (e.target.closest('[data-print-note]')) window.print(); });
+  // Print or save PDF: everything opens first, so the PDF carries the evidence, reviewer, fees, scope and review date.
+  document.addEventListener('click', e => { if (e.target.closest('[data-print-note]')) { document.querySelectorAll('details.dn-more, details.cpanel').forEach(d => { d.open = true; }); window.print(); } });
 
   window.BLAssess = { CHECKS, AREAS, RATE, EV, EV_SAYS, FD, RC, SCOPE, KIND, BAND, GBAND, INFRA, INFRA_KIND, NEGOTIATE, PAST, isGrowth, what, day, inr, stale, load, corridor, shape,
-    resolve, rating, compute, result, scopesOf, costsFor, full, summary, scoreCard, recList, checkRow, chipRate, chipEv, chipFd, pending, corridorPanel, prop, compare, how, yes, note,
+    resolve, rating, compute, result, scopesOf, costsFor, full, summary, scoreCard, recList, checkRow, chipRate, chipEv, chipFd, pending, corridorPanel, prop, compare, how, yes, note, noteLeadHtml, ABOUT_FEES,
     clear: () => { cache.clear(); ccache.clear(); } };
   // A property page drawn before this file loaded still shows its placeholder: fill it now
   const pb = document.getElementById('p-assess-body'), pm = /^#home\/([a-z0-9-]+)$/.exec(location.hash), pl = pb && pm && U.byId(pm[1]);

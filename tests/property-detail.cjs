@@ -38,7 +38,7 @@ w.BL.listings = [
     priceKnown: true, status: 'Ready to move', statusKnown: true, poss: 'Occupancy certificate received', enquiries: false, media: [], amenities: [], specs: [], pin: null },
   { ...w.BL.listings[0], amenities: [], specs: [], pin: null },
 ];
-for (const x of ['plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 const go = async h => { w.location.hash = '#top'; await tick(); w.location.hash = h; await tick(); await tick(); };
 const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[property="${k}"]`) || {}).content;

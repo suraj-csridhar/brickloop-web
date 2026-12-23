@@ -21,7 +21,7 @@ function page(config) {
 
 async function consoleTests() {
   const w = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'stories-core', 'stories', 'review-core', 'lead', 'saved', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
   const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
   let role = 'listings_editor';
   const rows = [], saved = [];
