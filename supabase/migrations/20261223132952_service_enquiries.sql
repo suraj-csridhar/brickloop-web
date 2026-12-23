@@ -1,5 +1,5 @@
 -- Section 6 (23 Dec 2026): website enquiries for Land Acquisition and Retail Leasing, beside the existing Homes requests.
--- NOT APPLIED. Apply only on Suraj's yes; rollback in supabase/rollback/20261223100000_service_enquiries.sql.
+-- Applied to the Brickloop project on 23 Dec 2026 on Suraj's yes. Rollback: supabase/rollback/20261223132952_service_enquiries.sql.
 --
 -- 1. submit_lead (same arguments, so pages already open keep working) takes two more requests:
 --      land_acquisition  details.role landowner | developer, location, extent (a number) with extent_unit

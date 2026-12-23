@@ -1,6 +1,6 @@
 # Section 6 · Navigation, service pages, enquiry routing and Our Partners (23 Dec 2026)
 
-Built on main at cd6cb89 (after PR #38). Deployment is a separate step: nothing here is merged, applied or deployed.
+Built on main at cd6cb89 (after PR #38). On Suraj's yes (23 Dec 2026) the migration was applied (version 20261223132952), crm-sync redeployed and the PR merged. CRM sending stays off.
 
 ## What changed
 - **Header** (`index.html`, `nav.js`, `nav.css`): Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon.
@@ -16,11 +16,11 @@ Built on main at cd6cb89 (after PR #38). Deployment is a separate step: nothing 
   preferred structure; Retail asks role, location, area in sq ft, lease type and timeline; property details are optional; no uploads.
   Switching service clears the other service's answers, keeps name, mobile, email and contact choice, and asks for consent again.
   Signed-in visitors' account details are used as before; guests give a mobile or an email. Duplicate taps, failure and retry work as before.
-- **Database** (`supabase/migrations/20261223100000_service_enquiries.sql`, NOT APPLIED; rollback in `supabase/rollback/`):
+- **Database** (`supabase/migrations/20261223132952_service_enquiries.sql`, applied 23 Dec 2026; rollback in `supabase/rollback/`):
   `submit_lead` accepts `land_acquisition` and `retail_leasing`, checks their answers, keeps only that service's answers, and saves them as
   general_enquiry briefs like other website enquiries (the account forms' land and commercial kinds require their own fields). `briefs_enqueue` carries service, role,
   answers and the source page into the CRM queue. No new table, column or enum value.
-- **CRM mapping** (`supabase/functions/crm-sync/map.js`, not deployed): the CRM has no fields for service or role, so `property_interest`
+- **CRM mapping** (`supabase/functions/crm-sync/map.js`, deployed 23 Dec 2026): the CRM has no fields for service or role, so `property_interest`
   reads e.g. "Land Acquisition · Landowner offering land · Joint development", `preferred_location` is the location, and the notes list
   service, role, location, extent, structure, area, lease type, timeline and the page the enquiry came from. Homes mappings are unchanged.
 - **Our Partners** (`#/partners`): one record per company (34) with its groups; 20 residential, 20 land, 3 retail, Capstone in two groups.

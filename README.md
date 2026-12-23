@@ -144,4 +144,4 @@ addresses into the site. Before going live, remove the `noindex` line in `index.
 ## Section 6 Navigation, service pages, enquiry routing and Our Partners
 Simplified header (Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon), `#/land-acquisition`,
 `#/retail-leasing`, `#/partners`, `#/about/credentials`, and one contact form for Homes, Land Acquisition and Retail Leasing.
-Database change `supabase/migrations/20261223100000_service_enquiries.sql` (not applied yet). Details, release order and tests: `docs/section-6.md`.
+Database change `supabase/migrations/20261223132952_service_enquiries.sql` (applied 23 Dec 2026). Details, release order and tests: `docs/section-6.md`.

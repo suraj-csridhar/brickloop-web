@@ -1,4 +1,4 @@
--- Rollback for 20261223100000_service_enquiries.sql: puts back submit_lead as the QA fixes left it (20261223043436) and
+-- Rollback for 20261223132952_service_enquiries.sql: puts back submit_lead as the QA fixes left it (20261223043436) and
 -- briefs_enqueue as BL-025 left it (20261221035921). Enquiries already saved for Land Acquisition or Retail Leasing stay
 -- saved and stay in the CRM queue; only new ones are refused ("unknown request") until the migration is applied again.
 

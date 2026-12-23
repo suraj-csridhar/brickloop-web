@@ -19,15 +19,15 @@ run supabase/tests/qa_fixes_stub.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant execute on function public.claim_outbox(integer) to service_role;" >/dev/null
 run supabase/migrations/20261221035921_crm_sync.sql
 run supabase/migrations/20261223043436_qa_fixes.sql
-run supabase/migrations/20261223100000_service_enquiries.sql
+run supabase/migrations/20261223132952_service_enquiries.sql
 echo "  ok the Section 6 migration applies on top of the live definitions"
 OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/service_enquiries_test.sql 2>&1) || { echo "$OUT" | grep -v '^$'; echo "FAILED"; exit 1; }
 echo "$OUT" | sed -n 's/.*NOTICE:  \(ok .*\)/  \1/p'
 psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$DB" -c "select coalesce(json_agg(payload order by id), '[]') from public.outbox" > "$OUT_JSON"
 node tests/service-crm-map.mjs "$OUT_JSON"
-run supabase/migrations/20261223100000_service_enquiries.sql
+run supabase/migrations/20261223132952_service_enquiries.sql
 echo "  ok the Section 6 migration can be applied twice"
-run supabase/rollback/20261223100000_service_enquiries.sql
+run supabase/rollback/20261223132952_service_enquiries.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "do \$\$ begin
   begin
     perform public.submit_lead('Roll Back', '98450 00001', 'land_acquisition', true, 'I agree that Brickloop may contact me about this request.',
