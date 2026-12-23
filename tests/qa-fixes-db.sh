@@ -14,13 +14,13 @@ run supabase/migrations/20261221025224_requirement_capture.sql
 run supabase/tests/qa_fixes_stub.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant execute on function public.claim_outbox(integer) to service_role;" >/dev/null
 run supabase/migrations/20261221035921_crm_sync.sql
-run supabase/migrations/20261223100000_qa_fixes.sql
+run supabase/migrations/20261223043436_qa_fixes.sql
 echo "  ok the QA migration applies on top of the live definitions"
 OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/qa_fixes_test.sql 2>&1) || { echo "$OUT" | grep -v '^$'; echo "FAILED"; exit 1; }
 echo "$OUT" | sed -n 's/.*NOTICE:  \(ok .*\)/  \1/p'
-run supabase/migrations/20261223100000_qa_fixes.sql
+run supabase/migrations/20261223043436_qa_fixes.sql
 echo "  ok the QA migration can be applied twice"
-run supabase/rollback/20261223100000_qa_fixes.sql
+run supabase/rollback/20261223043436_qa_fixes.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "do \$\$ begin
   if exists (select 1 from information_schema.tables where table_name = 'builders') then raise exception 'builders left after rollback'; end if;
   perform public.submit_lead('Roll Back', '98450 00000', 'callback', true, 'I agree that Brickloop may contact me about this request.');

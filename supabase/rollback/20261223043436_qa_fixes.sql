@@ -1,4 +1,4 @@
--- Rollback for 20261223100000_qa_fixes (QA register, 23 Dec 2026).
+-- Rollback for 20261223043436_qa_fixes (QA register, 23 Dec 2026).
 -- Puts back the BL-024 submit_lead (mobile required) and the old briefs check, removes the builder master and the sync run note.
 -- Email-only enquiries saved after the fix would break the old check: they are kept, and the old check is added NOT VALID,
 -- so existing rows stay and new rows must have a mobile again. Listings keep their developer text.

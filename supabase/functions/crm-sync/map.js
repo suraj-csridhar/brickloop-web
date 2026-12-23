@@ -88,7 +88,7 @@ function notes(p, c, r, a, consent) {
   add('Areas', [...(Array.isArray(r.locations) ? r.locations : []), r.area].map(str).filter(Boolean).join(', '));
   add('Homes mentioned', r.home);
   const ch = CHANNEL[str(p.preferred_contact)] || str(p.preferred_contact);
-  const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? 'no calls, WhatsApp only' : '';
+  const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? (str(p.preferred_contact) === 'email' ? 'no calls' : 'no calls, WhatsApp only') : '';
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));
   add('Preferred time', c.preferred_time);
   add('Visit day', c.visit_day);

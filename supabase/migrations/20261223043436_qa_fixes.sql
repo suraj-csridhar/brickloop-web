@@ -1,8 +1,8 @@
--- QA fixes, 23 Dec 2026 (defect register BL-QA-001 to BL-QA-006). Placeholder version: rename the file to the version
--- Supabase gives it when it is applied. Rollback: supabase/rollback/20261223100000_qa_fixes.sql.
+-- QA fixes, 23 Dec 2026 (defect register BL-QA-001 to BL-QA-006). Applied to the Brickloop project on 23 Dec 2026 as this version
+-- (the applied copy has shorter comments; same statements). Rollback: supabase/rollback/20261223043436_qa_fixes.sql.
 --
 -- BL-QA-001 / 003  CRM sync run note (when the sync last ran, whether the CRM login is set, what happened), read in the console.
---                  The 5-minute schedule is a separate migration (20261223100100_crm_sync_schedule.sql) because it turns on
+--                  The 5-minute schedule is a separate migration (20261223043448_crm_sync_schedule.sql) because it turns on
 --                  two extensions.
 -- BL-QA-002        A website enquiry needs a mobile number or an email address, not both. A signed-in visitor's account
 --                  details fill whatever the form leaves out, so they are not asked again.
