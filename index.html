@@ -57,6 +57,7 @@
 
 <link rel="stylesheet" href="journey.css?v=20261221bl29">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Brickloop","alternateName":"Brickloop Advisors","url":"https://www.brickloop.co.in/","logo":"https://www.brickloop.co.in/horizontal_two_color.svg","image":"https://www.brickloop.co.in/og-image.jpg","telephone":"+91 63628 80197","email":"info@brickloop.co.in","address":{"@type":"PostalAddress","streetAddress":"Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura","addressLocality":"Bengaluru","postalCode":"560016","addressRegion":"Karnataka","addressCountry":"IN"},"areaServed":"Bengaluru"}</script>
+<link rel="stylesheet" href="nav.css?v=20261223s6">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -66,15 +67,30 @@
   <div class="in">
     <a class="logo" href="#top" aria-label="Brickloop Advisors, home"><img class="lc" src="horizontal_two_color.svg" alt="Brickloop Advisors"><img class="lw" src="horizontal_white.svg" alt=""></a>
     <button class="menu" aria-expanded="false" aria-controls="mainnav">Menu</button>
+    <!-- Section 6: Homes and About open small menus (nav.js); on phones they fold open inside the Menu panel -->
     <nav id="mainnav" aria-label="Main"><a class="mhome" href="#top">Home</a>
-      <a href="#/homes">Homes</a>
-      <a href="#life-profile">Life Profile</a>
-      <a href="#/how-we-assess">How we assess</a>
-      <a href="#/yes-test">The YES Test</a>
-      <a href="#/decision-note">Decision Note</a>
-      <a href="#/about">About</a>
+      <div class="ng"><button class="ngb" type="button" aria-expanded="false" aria-controls="ng-homes" id="ngb-homes">Homes</button>
+        <ul class="ngm" id="ng-homes" hidden>
+          <li><a href="#discover">Brickloop Selection</a></li>
+          <li><a href="#life-profile">Life Profile</a></li>
+          <li><a href="#/how-we-assess">How we assess</a></li>
+          <li><a href="#/yes-test">The YES Test</a></li>
+          <li><a href="#/decision-note">Decision Note</a></li>
+          <li><a href="#/brief/second_opinion" data-lead="second_opinion">Get a second opinion</a></li>
+        </ul></div>
+      <a href="#/land-acquisition">Land Acquisition</a>
+      <a href="#/retail-leasing">Retail Leasing</a>
+      <div class="ng"><button class="ngb" type="button" aria-expanded="false" aria-controls="ng-about" id="ngb-about">About</button>
+        <ul class="ngm" id="ng-about" hidden>
+          <li><a href="#/about">About &amp; fees</a></li>
+          <li><a href="#/how-we-assess">How we assess</a></li>
+          <li><a href="#/partners">Our Partners</a></li>
+          <li><a href="#/about/credentials">Credentials</a></li>
+        </ul></div>
+      <a class="mcta" href="#/contact" data-speak>Speak to us</a>
     </nav>
-    <a class="cta btn" href="#/contact">Contact us</a>
+    <a class="cta btn" href="#/contact" data-speak>Speak to us</a>
+    <a id="acctLink" class="acct acct-i" href="#/account"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="8.5" r="3.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.75 20c.9-3.6 3.75-5.5 7.25-5.5s6.35 1.9 7.25 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sr-only acct-t">Sign in</span></a>
   </div>
 </header>
 
@@ -185,6 +201,9 @@
 
 <main id="prop-view" hidden></main>
 <main id="page-view" hidden></main>
+<!-- Section 6: one quiet row above the homepage footer, shown with the homepage only. Approved partner logos only (up to six,
+     filled by pages.js); with none approved, the link alone. -->
+<aside class="pt-row" id="partnersRow" aria-label="Our partners"><div class="wrap"><ul class="pt-logos" id="ptLogos" hidden></ul><a class="lk" href="#/partners">View all partners</a></div></aside>
 
 <!-- 08 Footer -->
 <footer>
@@ -199,11 +218,12 @@
     <div class="legal"><span>© 2026 Brickloop · GSTIN 29KENPS1135D1Z6</span><span>K-RERA agent registration PRM/KA/RERA/1251/446/AG/250514/005771 · <a href="#/privacy">Privacy notice</a></span></div>
   </div>
 </footer>
+<script src="nav.js?v=20261223s6" defer></script>
 
 <script src="config.js?v=20261223qa"></script>
 <script src="data.js?v=20261219bl4"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261223qa"></script>
+<script src="boot.js?v=20261223s6"></script>
 <!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
 <script src="stories-core.js?v=20261219journey" defer></script>
 <script src="stories.js?v=20261223qa" defer></script>
