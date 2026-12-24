@@ -114,3 +114,10 @@ footer .cols > div > .lk { display: inline-block; margin-top: 14px; }
 /* Console tables that scroll sideways can be scrolled from the keyboard */
 .ctable-wrap:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* About: the founder, a square portrait with his name and role beside it (stacked on phones) */
+.bl-founder { margin:38px 0 0; border-top:2px solid var(--black); padding-top:26px; display:grid; grid-template-columns:minmax(0,320px) 1fr; gap:32px; align-items:end }
+.bl-founder img { display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:0; background:var(--ivory) }
+.bl-founder figcaption b { display:block; font:400 2rem/1.1 var(--serif); letter-spacing:-.02em }
+.bl-founder figcaption span { display:block; margin-top:10px; font:500 11px/1.55 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--mute) }
+@media (max-width:640px) { .bl-founder { grid-template-columns:1fr; gap:18px } }

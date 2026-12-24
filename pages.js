@@ -391,6 +391,9 @@
     if (arg === 'credentials') requestAnimationFrame(() => { const c = $('#credentials'); if (c) { c.scrollIntoView(); c.focus({ preventScroll: true }); } });
     v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
     <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
+    <section class="sec" aria-labelledby="founder-h"><div class="wrap bl-paper"><h2 class="h-l" id="founder-h">Meet the founder</h2>
+      <figure class="bl-founder"><img src="img/team/sandeep-480.webp" srcset="img/team/sandeep-480.webp 480w, img/team/sandeep-960.webp 960w" sizes="(max-width: 640px) calc(100vw - 40px), 320px" width="960" height="960" loading="lazy" decoding="async" alt="Portrait of Sandeep, Founder and Director of Brickloop">
+        <figcaption><b>Sandeep</b><span>Founder and Director</span></figcaption></figure></div></section>
     <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
       <article class="bl-note"><dl>
         <div><dt>Selection</dt><dd>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</dd></div>
