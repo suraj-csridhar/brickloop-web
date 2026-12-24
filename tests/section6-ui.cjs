@@ -40,7 +40,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   const items = id => $$(`#${id} a`).map(a => [a.textContent.trim(), a.getAttribute('href')]);
   assert.deepEqual(items('ng-homes'), [['Brickloop Selection', '#discover'], ['Life Profile', '#life-profile'], ['How we assess', '#/how-we-assess'],
     ['The YES Test', '#/yes-test'], ['Decision Note', '#/decision-note'], ['Get a second opinion', '#/brief/second_opinion']]);
-  assert.deepEqual(items('ng-about'), [['About & fees', '#/about'], ['How we assess', '#/how-we-assess'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
+  assert.deepEqual(items('ng-about'), [['About & fees', '#/about'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
   assert.equal($('a[href="#/land-acquisition"]', nav) && $('a[href="#/retail-leasing"]', nav) ? 1 : 0, 1);
   ok('the header reads Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
 
