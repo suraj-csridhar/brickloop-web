@@ -90,7 +90,7 @@
   // BL-026: a shared link to a page or a home (#/..., #home/...) needs only the first four to draw that page.
   // The rest (EOI explainer, header effects, Life Profile, client stories) draw themselves when they arrive,
   // so on those links they are fetched once the page is showing, leaving the phone's connection to the page itself.
-  const CORE = ['lead.js', 'app.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
+  const CORE = ['lead.js', 'opinion.js', 'app.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
   // Account and console pages use the client stories and Life Profile scripts themselves, so they load everything as before.
   const deep = /^#(\/|home\/)/.test(location.hash) && !/^#\/(account|console|brief|for|work-with-us|opinion)/.test(location.hash);
   const FIRST = deep ? CORE : CORE.concat(REST), LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];

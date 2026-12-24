@@ -24,6 +24,12 @@ const TYPE = {
 const SERVICE = { land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing' };
 const ROLE = { landowner: 'Landowner offering land', developer: 'Developer looking for land',
   occupier: 'Occupier looking for a location', owner: 'Owner offering a property' };
+// 24 Dec review, section 10: what a second-opinion buyer is unsure about, and the one follow-up asked
+const CONCERN = { price: 'Is the price justified?', developer: 'Can I rely on the developer?', location: 'Does the location work for me?',
+  wait: 'Should I wait?', choose: 'Which shortlisted home should I choose?', other: 'Something else' };
+const FOLLOW = { quote_excludes: 'What the quote leaves out', daily_journey: 'Daily journey that matters', decide_by: 'Needs to decide' };
+const SOURCE = { hero: 'Homepage hero', menu: 'Homes menu', 'home-example': 'Homepage Decision Note example', note: 'Full Decision Note',
+  property: 'Property page', compare: 'Compare page', 'yes-test': 'YES Test', 'true-cost': 'True cost page', journal: 'Journal', direct: 'Direct link' };
 const PURPOSE = { self_use: 'To live in', investment: 'As an investment' };
 const CHANNEL = { whatsapp: 'WhatsApp', phone: 'Phone call', email: 'Email' };
 const ATTR = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
@@ -51,7 +57,8 @@ export function ist(iso) {
 export function buildLead(item) {
   const p = obj(item && item.payload), c = obj(p.context), r = obj(p.requirement), a = obj(p.attribution);
   const consent = obj(c.consent);
-  const name = cut(str(p.lead_name), 200), phone = str(p.phone);
+  // A second opinion may come without a name (24 Dec review); the CRM needs one, so it carries the website reference instead.
+  const name = cut(str(p.lead_name) || (str(c.intent) === 'second_opinion' && str(c.ref) ? `Name not given (${str(c.ref)})` : ''), 200), phone = str(p.phone);
   const email = str(p.email).toLowerCase(), emailOk = !!email && email.length <= 200 && EMAIL.test(email);
   const bad = [];
   if (!name) bad.push('lead_name');
@@ -72,6 +79,7 @@ export function buildLead(item) {
   const proj = str(c.project_name) || str(p.project);
   const svc = SERVICE[str(r.service)];
   const interest = svc ? [svc, ROLE[str(r.role)] || str(r.role), str(r.structure), str(r.lease_type)].filter(Boolean)
+    : str(c.intent) === 'second_opinion' && (Array.isArray(r.homes) || r.no_shortlist === true) ? ['Second opinion', str(r.home) || (r.no_shortlist === true ? 'Not shortlisted yet' : '')].filter(Boolean)
     : [proj, str(c.unit), str(r.configuration), str(r.property_type), str(r.home)].filter(Boolean);
   const seenI = new Set(), parts = interest.filter(x => !seenI.has(x.toLowerCase()) && seenI.add(x.toLowerCase()));
   lead.property_interest = cut(parts.length ? parts.join(' · ') : typeLabel(c, p), 200);
@@ -90,6 +98,12 @@ function notes(p, c, r, a, consent) {
   add('Preferred structure', r.structure);
   add('Area', str(r.area_sqft) ? `${str(r.area_sqft)} sq ft` : '');
   add('Lease type', r.lease_type);
+  if (Array.isArray(r.concerns)) add('Unsure about', r.concerns.map(k => k === 'other' && str(r.concern_other) ? `Something else: ${str(r.concern_other)}` : CONCERN[str(k)] || str(k)).join('; '));
+  if (Array.isArray(r.homes)) add('Homes to review', r.homes.map(h => obj(h).project_id ? `${str(obj(h).project_name) || str(obj(h).project_id)} (listed, ref ${str(obj(h).project_id)})`
+    : [str(obj(h).name), str(obj(h).locality)].filter(Boolean).join(', ') + ' (not listed)').filter(Boolean).join('; '));
+  if (r.no_shortlist === true) add('Homes to review', 'Not shortlisted yet');
+  if (str(r.followup)) add(FOLLOW[str(r.followup_q)] || 'Follow-up', r.followup);
+  add('Life Profile (shared by buyer)', r.life_profile);
   add('Website reference', c.ref || '');
   add('Submitted', ist(c.submitted_at));
   const pid = str(c.project_id) || str(p.project);
@@ -107,6 +121,7 @@ function notes(p, c, r, a, consent) {
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));
   add('Preferred time', c.preferred_time);
   add('Sent from page', c.page);
+  add('Started from', SOURCE[str(c.source)] || c.source);
   add('Visit day', c.visit_day);
   if (c.confidential) L.push('Details: confidential brief, open it in the Brickloop console with the website reference.');
   const msg = typeof c.message === 'string' ? c.message.trim() : '';
@@ -116,7 +131,8 @@ function notes(p, c, r, a, consent) {
   add('Landing page', a.landing_page);
   add('Referred by', a.referrer);
   const cv = str(consent.version), cr = str(consent.record), ca = ist(consent.recorded_at);
-  if (cv || cr) add('Consent', [cv && `version ${cv}`, ca && `given ${ca}`, cr && `record ${cr}`].filter(Boolean).join(', '));
+  const cg = ist(consent.given_at) || ca;
+  if (cv || cr) add('Consent', [cv && `version ${cv}`, cg && `given ${cg}`, cr && `record ${cr}`, str(consent.scope)].filter(Boolean).join(', '));
   if (!p.context) add('Website notes', p.notes); // entries queued before BL-025 carry their summary here
   // The customer's own words go last, so trimming to the limit loses the least structured detail first.
   const head = L.join('\n');

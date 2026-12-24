@@ -50,7 +50,7 @@
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
-      <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
+      <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.src ? ` data-src="${esc(o.src)}"` : ''}${o.concern ? ` data-concern="${esc(o.concern)}"` : ''}${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
 
   function catalogPage(v, name, message = catalog.message, actions = catalog.retry) {
     v.innerHTML = hero(name, message, '') +
@@ -204,7 +204,8 @@
         <div id="cmpAssess" class="cmpa"><div class="cr sub"><span>Brickloop assessment</span>${ls.map(() => '<small class="mute">Loading…</small>').join('')}</div></div>
       </div>
       <p class="fine dk">Only approved assessments appear here. A home we have not reviewed says Score pending. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-      ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}` : ''}
+      ${ls.length > 1 ? `<div class="cmpgo rv"><p>Shortlisted these? See them on one day.</p><button class="btn" data-lead="site_visit" data-home="${esc(ls.map(l => l.name).join(', '))}" data-title="Visit these homes together">Book visits to all ${ls.length}</button></div>` : ''}
+      <div class="cmpgo rv"><p>${ls.length > 1 ? 'Not sure which of these to choose?' : 'Not sure about this home?'} An advisor can weigh them against what matters to you.</p><button class="btn" data-lead="second_opinion" data-src="compare" data-projects="${esc(ids.join(','))}"${ls.length > 1 ? ' data-concern="choose"' : ''}>Get a second opinion</button></div>` : ''}
     </div></section>` + cta();
     const od = $('#onlyDiff'); od && od.addEventListener('change', () => $('.ctable').classList.toggle('od', od.checked));
     if (window.BLAssess) window.BLAssess.compare(ls, $('#cmpAssess'));
@@ -315,7 +316,7 @@
       <div class="tcout dark rv d1" id="tcout" aria-live="polite"></div>
     </div>
     <p class="tcnote">Figures use Karnataka’s current rates for homes priced above ₹45 lakh. Stamp duty, registration, and cess and surcharge are charged on the higher of the sale price or the government guidance value. These rates are set by the government and can change; earlier agreements and some exemptions may also be charged differently. The result is an estimate, not financial or legal advice.</p>
-    </div></section>` + cta('Have a real quote? We will list every charge in it.', { intent: 'second_opinion', button: 'Check my quote', title: 'Check the charges in my quote', msg: 'Please check the charges in a quote I have.' });
+    </div></section>` + cta('Have a real quote? We will list every charge in it.', { intent: 'second_opinion', button: 'Check my quote', src: 'true-cost', concern: 'price' });
     if (h) {
       $('#tc-base').value = h.priceFrom || '';
       $('#tcready').checked = h.stage === 'ready_to_move';
@@ -367,7 +368,7 @@
         <div class="abody">${ART[slug].map(([k, t], j) => k === 'h' ? `<h2>${esc(t)}</h2>` : k === 'q' ? `<blockquote>${esc(t)}</blockquote>` : `<p${j === 0 ? ' class="dropcap"' : ''}>${esc(t)}</p>`).join('')}
         ${draft('Article written for this prototype. Brickloop to review the wording and facts before publishing.')}</div>
       </article>
-      ${nx ? `<section class="sec ivory"><div class="wrap"><a class="tool nextread rv" href="#/journal/${nx.s}"><span class="eyebrow dk">Next read</span><h3>${esc(nx.t)}</h3><p>${esc(nx.d)}</p><span class="lk">Read</span></a></div></section>` : ''}` + cta('Reading a brochure right now? Send it to us before you sign.', { intent: 'second_opinion', button: 'Get a second opinion' });
+      ${nx ? `<section class="sec ivory"><div class="wrap"><a class="tool nextread rv" href="#/journal/${nx.s}"><span class="eyebrow dk">Next read</span><h3>${esc(nx.t)}</h3><p>${esc(nx.d)}</p><span class="lk">Read</span></a></div></section>` : ''}` + cta('Reading a brochure right now? Send it to us before you sign.', { intent: 'second_opinion', button: 'Get a second opinion', src: 'journal' });
       const bar = $('#rprog'), art = $('.art');
       const upd = () => { if (!bar.isConnected) return removeEventListener('scroll', upd); const r = art.getBoundingClientRect(); bar.style.transform = `scaleX(${Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))).toFixed(3)})`; };
       addEventListener('scroll', upd, { passive: true }); upd();
@@ -549,7 +550,11 @@
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
   const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
-    'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners };
+    'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners,
+    // 24 Dec review, section 10: the second-opinion flow needs no account, so it draws before account.js arrives.
+    // account.js replaces this route for its other request forms and hands second_opinion back to opinion.js.
+    brief: (v, kind, rest, q) => kind === 'second_opinion' && window.BLOpinion ? window.BLOpinion.page(v, q)
+      : (v.innerHTML = '<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>', 'Loading') };
   window.BLPages = {
     // Other scripts (account.js) add their pages here and reuse the page parts.
     add(name, fn) { routes[name] = fn; },

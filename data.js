@@ -61,3 +61,23 @@ window.BL = {
   };
   for (const l of window.BL.listings) { l.sample = true; l.life = examples[l.id]; }
 })();
+
+/* Section 6 of the 24 Dec review: the one fictional Decision Note. The homepage preview (opinion.js) and the full note at
+   #/decision-note (assess.js) both draw from this, so the two never drift apart. The homes and figures are invented:
+   they are labelled fictional wherever they show and are never copied into a buyer's second-opinion request.
+   Replace with an approved, consented case only when one exists; never with private client notes. */
+window.BL.decisionExample = {
+  label: 'Decision Note · Fictional example',
+  recommendation: 'Visit the smaller home first.',
+  brief: 'The family wanted a study, a school run under 30 minutes and a total price within ₹1.80 Cr.',
+  homes: [
+    { name: 'Home A', price: '₹1.74 Cr', note: 'A desk fits in the smaller bedroom. The school run took 22 minutes. Parking is included.' },
+    { name: 'Home B', price: '₹1.79 Cr quoted', note: 'A separate study, but the school run took 39 minutes. Parking is still unpriced.' },
+  ],
+  changeQ: 'What could change our view?',
+  change: 'A school bus that brings the journey under 30 minutes and a written total for Home B within budget.',
+  // Only in the full note
+  tradeoff: 'Home A gives up a separate study. Home B misses the school-run limit and may go over the budget.',
+  scope: 'This recommends which home to visit first. It does not clear either home for payment.',
+  beforePaying: 'Repeat the school run on a term-time weekday. Get a complete written quote for the unit and a written legal review. Pay nothing until both are in hand.',
+};

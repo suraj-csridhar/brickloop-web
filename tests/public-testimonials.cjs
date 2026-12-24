@@ -56,7 +56,7 @@ const back = async () => { w.document.dispatchEvent(new w.Event('visibilitychang
 (async () => {
   // A shared link to a home: the page is drawn before clients.js arrives (boot.js loads it last).
   w.location.hash = '#home/full';
-  for (const x of ['plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery']) w.eval(file(x + '.js'));
+  for (const x of ['plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery']) w.eval(file(x + '.js'));
   await tick();
   assert.equal($('#prop-view').hidden, false);
   assert.equal(slot().hidden, true, 'the slot starts empty and hidden');
