@@ -17,7 +17,13 @@ const TYPE = {
   general_enquiry: 'General enquiry', requirements: 'Requirement', hni_bulk: 'Bulk purchase enquiry', landowner: 'Landowner enquiry',
   developer_mandate: 'Developer mandate enquiry', broker_referral: 'Broker referral', commercial_owner: 'Commercial owner enquiry',
   tenant_requirement: 'Tenant requirement', virtual_tour: 'Virtual tour request', interior_advisory: 'Interior advisory enquiry',
+  land_acquisition: 'Land Acquisition enquiry', retail_leasing: 'Retail Leasing enquiry',
 };
+// Section 6: the two business services and who is asking. The CRM has no fields for these, so they go into
+// property_interest (service, role and structure or lease type) and the notes.
+const SERVICE = { land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing' };
+const ROLE = { landowner: 'Landowner offering land', developer: 'Developer looking for land',
+  occupier: 'Occupier looking for a location', owner: 'Owner offering a property' };
 const PURPOSE = { self_use: 'To live in', investment: 'As an investment' };
 const CHANNEL = { whatsapp: 'WhatsApp', phone: 'Phone call', email: 'Email' };
 const ATTR = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
@@ -60,11 +66,13 @@ export function buildLead(item) {
   if (emailOk) lead.email = email;
   const budget = str(r.budget);
   if (budget) lead.budget = cut(budget, 200);
-  const locs = [...(Array.isArray(r.locations) ? r.locations.map(str) : []), str(r.area)].filter(Boolean);
+  const locs = [...(Array.isArray(r.locations) ? r.locations.map(str) : []), str(r.area), str(r.location)].filter(Boolean);
   const seen = new Set(), where = locs.filter(x => !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase()));
   if (where.length) lead.preferred_location = cut(where.join(', '), 200);
   const proj = str(c.project_name) || str(p.project);
-  const interest = [proj, str(c.unit), str(r.configuration), str(r.property_type), str(r.home)].filter(Boolean);
+  const svc = SERVICE[str(r.service)];
+  const interest = svc ? [svc, ROLE[str(r.role)] || str(r.role), str(r.structure), str(r.lease_type)].filter(Boolean)
+    : [proj, str(c.unit), str(r.configuration), str(r.property_type), str(r.home)].filter(Boolean);
   const seenI = new Set(), parts = interest.filter(x => !seenI.has(x.toLowerCase()) && seenI.add(x.toLowerCase()));
   lead.property_interest = cut(parts.length ? parts.join(' · ') : typeLabel(c, p), 200);
   lead.notes = notes(p, c, r, a, consent);
@@ -75,6 +83,13 @@ function notes(p, c, r, a, consent) {
   const L = [];
   const add = (k, v) => { v = str(v); if (v) L.push(`${k}: ${v}`); };
   add('Enquiry type', typeLabel(c, p));
+  add('Service', SERVICE[str(r.service)] || '');
+  add('Role', ROLE[str(r.role)] || r.role);
+  add('Location', r.location);
+  add('Extent', [r.extent, r.extent_unit].map(str).filter(Boolean).join(' '));
+  add('Preferred structure', r.structure);
+  add('Area', str(r.area_sqft) ? `${str(r.area_sqft)} sq ft` : '');
+  add('Lease type', r.lease_type);
   add('Website reference', c.ref || '');
   add('Submitted', ist(c.submitted_at));
   const pid = str(c.project_id) || str(p.project);
@@ -83,7 +98,7 @@ function notes(p, c, r, a, consent) {
   add('Unit or configuration', [c.unit, r.configuration].map(str).filter(Boolean).join(', '));
   add('Property type', r.property_type);
   add('Buying for', PURPOSE[str(r.purpose)] || '');
-  add('Purchase timeline', r.timeline);
+  add(SERVICE[str(r.service)] ? 'Timeline' : 'Purchase timeline', r.timeline);
   add('Budget', r.budget);
   add('Areas', [...(Array.isArray(r.locations) ? r.locations : []), r.area].map(str).filter(Boolean).join(', '));
   add('Homes mentioned', r.home);
@@ -91,6 +106,7 @@ function notes(p, c, r, a, consent) {
   const calls = c.call_opt_in === true ? 'calls allowed' : c.call_opt_in === false ? (str(p.preferred_contact) === 'email' ? 'no calls' : 'no calls, WhatsApp only') : '';
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));
   add('Preferred time', c.preferred_time);
+  add('Sent from page', c.page);
   add('Visit day', c.visit_day);
   if (c.confidential) L.push('Details: confidential brief, open it in the Brickloop console with the website reference.');
   const msg = typeof c.message === 'string' ? c.message.trim() : '';

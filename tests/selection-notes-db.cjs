@@ -21,7 +21,7 @@ const read = p => fs.readFileSync(p, 'utf8');
       insert into public.projects (id, name, is_sample, listing_state) values ('pub','Published sample',true,'draft'),('dft','Draft sample',true,'draft');
       update public.projects set listing_state='in_review' where id='pub';
       update public.projects set listing_state='published' where id='pub';`);
-    await db.exec(read('supabase/migrations/20261223090000_selection_notes.sql'));
+    await db.exec(read('supabase/migrations/20261224183311_selection_notes.sql'));
     ok('the migration applies on top of the live definitions');
 
     const as = async who => {
@@ -59,7 +59,7 @@ const read = p => fs.readFileSync(p, 'utf8');
     ok('visitors read the notes of published homes only');
 
     await db.exec('reset role');
-    await db.exec(read('supabase/rollback/20261223090000_selection_notes.sql'));
+    await db.exec(read('supabase/rollback/20261224183311_selection_notes.sql'));
     const cols = await q(`select column_name from information_schema.columns where table_name='projects' and column_name like 'selection%'`);
     assert.equal(cols.length, 0);
     ok('the rollback removes the columns and the check');

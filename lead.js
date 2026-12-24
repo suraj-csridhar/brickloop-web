@@ -52,7 +52,39 @@
       p: 'Tell us what you are weighing up. An advisor goes through it with you before you commit.',
       b: 'Ask for a second opinion', ok: 'Your request for a second opinion is in.',
     },
+    // Section 6: the two business services. Their questions are in SERVICE_Q below.
+    land_acquisition: {
+      h: () => 'Land Acquisition',
+      p: 'Tell us about the land you have or the land you need. An advisor gets back to you to talk it through.',
+      b: 'Send to Brickloop', ok: 'Your land enquiry is in. An advisor will get back to you.',
+    },
+    retail_leasing: {
+      h: () => 'Retail Leasing',
+      p: 'Tell us about the location you need or the property you have. An advisor gets back to you to talk it through.',
+      b: 'Send to Brickloop', ok: 'Your retail leasing enquiry is in. An advisor will get back to you.',
+    },
   };
+
+  /* ---------- Section 6: what each service asks. Role first; property details are always optional; no uploads. ---------- */
+  const SERVICE_Q = {
+    land_acquisition: {
+      roles: [['landowner', 'I own land, or act for the owner'], ['developer', 'I am a developer looking for land']],
+      loc: { landowner: 'Where is the land?', developer: 'Where do you need land?' },
+      size: { landowner: 'Extent of the land', developer: 'Extent you need' },
+      units: ['Acres', 'Guntas', 'Sq ft', 'Sq m'],
+      structure: ['Outright sale or purchase', 'Joint development', 'Joint venture', 'Land aggregation', 'Open to options'],
+      details: 'Survey number, road access, title or anything else that helps. Please do not send documents here.',
+    },
+    retail_leasing: {
+      roles: [['occupier', 'I need a location for my business'], ['owner', 'I own a property to lease']],
+      loc: { occupier: 'Preferred location', owner: 'Where is the property?' },
+      size: { occupier: 'Area needed (sq ft)', owner: 'Area available (sq ft)' },
+      lease: ['Standard lease', 'Long lease', 'Build-to-suit (BTS)', 'Open to options'],
+      timeline: ['Within 3 months', '3 to 6 months', '6 to 12 months', 'Flexible'],
+      details: 'Frontage, floor, parking, current use or anything else that helps. Please do not send documents here.',
+    },
+  };
+  const isService = intent => intent in SERVICE_Q;
 
   /* ---------- Remember the person for the rest of this visit, so a second request is one tap ---------- */
   const me = () => { try { return JSON.parse(sessionStorage.getItem('bl-lead') || '{}'); } catch (e) { return {}; } };
@@ -158,11 +190,12 @@
       extra = `<label class="consent"><input type="checkbox" name="shareProfile" value="${esc(o.profile)}"><span>Include my Life Profile in this request<br>${esc(o.profile)}</span></label>
         <label class="inp ta"><span>Anything else? (optional)</span><textarea name="message" rows="2" maxlength="500"></textarea></label>`;
     }
+    if (isService(intent)) extra = serviceFields(intent, id, o.role);
     if (o.full) extra = chips(id, 'home', 'Looking for <i>Optional</i>', KINDS, 'checkbox')
       + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
     if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="${o.open ? 780 : 1000}"></textarea></label>`;
-    const data = { intent, sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
+    const data = { intent, role: isService(intent) ? (o.role || '') : '', sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
     return `<form class="form lead" novalidate data-fid="${id}"${pre ? ' data-acct="1"' : ''} ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
       ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
       ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
@@ -190,6 +223,73 @@
   }
   const waText = l => l ? `Hi Brickloop, I would like to know more about ${l.name}.` : '';
 
+  // Land: role, location, extent with its unit and the preferred structure. Retail: role, location, area in sq ft, lease
+  // type and timeline. Labels follow the role picked (a landowner is asked where the land is, a developer where they need it).
+  function serviceFields(intent, id, role) {
+    const Q = SERVICE_Q[intent], r = Q.roles.some(x => x[0] === role) ? role : Q.roles[0][0];
+    const err = k => `<p class="err" id="${id}-${k}-e"></p>`;
+    const opts = list => list.map(t => `<option>${esc(t)}</option>`).join('');
+    const roleSet = `<fieldset class="chips srole" id="${id}-role" aria-describedby="${id}-role-e"><legend>You are</legend>${Q.roles.map(([v, t], i) =>
+      `<label><input type="radio" name="role" value="${v}" id="${id}-role-${i}"${role === v ? ' checked' : ''} required><span>${esc(t)}</span></label>`).join('')}</fieldset>${err('role')}`;
+    const loc = `<div class="fld"><label class="inp"><span data-by-role='${esc(JSON.stringify(Q.loc))}'>${esc(Q.loc[r])}</span><input id="${id}-location" name="location" maxlength="160" autocomplete="off" required aria-describedby="${id}-location-h ${id}-location-e"></label><p class="hint" id="${id}-location-h">Area, village or road</p>${err('location')}</div>`;
+    const sel = (k, label, list) => `<div class="fld"><label class="sel"><span>${label}</span><select id="${id}-${k}" name="${k}" required aria-describedby="${id}-${k}-e"><option value="">Choose one</option>${opts(list)}</select></label>${err(k)}</div>`;
+    const more = `<details class="lmore"><summary>Property details <i>Optional</i></summary>
+      <label class="inp ta"><span>Property details</span><textarea name="message" rows="3" maxlength="1000" aria-describedby="${id}-message-h"></textarea></label>
+      <p class="hint" id="${id}-message-h">${esc(Q.details)}</p></details>`;
+    if (intent === 'land_acquisition') return roleSet + loc + `
+      <div class="unit-row"><div class="fld"><label class="inp"><span data-by-role='${esc(JSON.stringify(Q.size))}'>${esc(Q.size[r])}</span><input id="${id}-extent" name="extent" type="number" inputmode="decimal" min="0.01" max="1000000" step="any" required aria-describedby="${id}-extent-e"></label>${err('extent')}</div>
+      <div class="fld"><label class="sel"><span>Unit</span><select id="${id}-extent_unit" name="extent_unit" required aria-describedby="${id}-extent_unit-e"><option value="">Choose</option>${opts(Q.units)}</select></label>${err('extent_unit')}</div></div>
+      ${sel('structure', 'Preferred transaction structure', Q.structure)}` + more;
+    return roleSet + loc + `
+      <div class="fld"><label class="inp"><span data-by-role='${esc(JSON.stringify(Q.size))}'>${esc(Q.size[r])}</span><input id="${id}-area_sqft" name="area_sqft" type="number" inputmode="numeric" min="1" max="10000000" step="1" required aria-describedby="${id}-area_sqft-e"></label>${err('area_sqft')}</div>
+      <div class="two">${sel('lease_type', 'Lease type', Q.lease)}${sel('timeline', 'Timeline', Q.timeline)}</div>` + more;
+  }
+  // Picking a role changes the labels that depend on it.
+  document.addEventListener('change', e => {
+    const r = e.target.closest('form.lead input[name="role"]'); if (!r) return;
+    $$('[data-by-role]', r.form).forEach(sp => { try { const m = JSON.parse(sp.dataset.byRole); if (m[r.value]) sp.textContent = m[r.value]; } catch (x) { /* keep the label */ } });
+    r.form.dataset.role = r.value;
+  });
+
+  /* ---------- Section 6: one contact form for three services. The visitor picks Homes, Land Acquisition or Retail Leasing
+     (a page can pick one first); each shows only its own questions. Switching services draws that service's form, so the
+     answers that belonged to the other service are cleared, while the name, mobile, email and contact choice carry over.
+     The consent box is ticked again for each request. Homes is the existing call back form, unchanged. ---------- */
+  const SERVICES = [['homes', 'Homes', 'callback'], ['land', 'Land Acquisition', 'land_acquisition'], ['retail', 'Retail Leasing', 'retail_leasing']];
+  const svcKey = s => (SERVICES.find(x => x[0] === s || x[2] === s) || SERVICES[0])[0];
+  let sn = 0;
+  function serviceForm(key, o) {
+    const intent = SERVICES.find(x => x[0] === key)[2];
+    return intent === 'callback'
+      ? form('callback', { full: true, title: false, lede: false, alt: false, page: o.page })
+      : form(intent, { title: false, alt: false, role: o.role, page: o.page });
+  }
+  function services(o = {}) {
+    const key = svcKey(o.service), id = 'sv' + (++sn);
+    return `<div class="svcpick" data-svc-page="${esc(o.page || '')}">
+      <fieldset class="chips svc"><legend>What can we help with?</legend>${SERVICES.map(([k, t], i) =>
+        `<label><input type="radio" name="${id}" value="${k}" id="${id}-${i}" data-svc${k === key ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
+      <div class="svcbody">${serviceForm(key, o)}</div></div>`;
+  }
+  document.addEventListener('change', e => {
+    const r = e.target.closest('.svcpick input[data-svc]'); if (!r) return;
+    const wrap = r.closest('.svcpick'), body = $('.svcbody', wrap), old = $('form.lead', body);
+    // Keep how to reach them; drop everything else.
+    const keepV = old ? { name: old.elements.name.value, phone: old.elements.phone.value, email: old.elements.email.value,
+      reach: ($('input[name="reach"]:checked', old) || {}).value } : null;
+    body.innerHTML = serviceForm(r.value, { page: wrap.dataset.svcPage });
+    const nf = $('form.lead', body);
+    // A signed-in visitor who opened "Change" keeps what they typed, with the fields still open.
+    const edited = old && old.dataset.acct === '1' && !$('.lme', old).hidden;
+    if (nf && keepV && (!nf.dataset.acct || edited)) {
+      nf.elements.name.value = keepV.name; nf.elements.phone.value = keepV.phone; nf.elements.email.value = keepV.email;
+      if (edited) { $('.lwho', nf).hidden = true; $('.lme', nf).hidden = false; }
+    }
+    if (nf && keepV && keepV.reach) { const x = $(`input[name="reach"][value="${keepV.reach}"]`, nf); if (x) x.checked = true; }
+    const dh = wrap.closest('dialog') && $('#lsh-h', wrap.closest('dialog'));
+    if (dh) dh.textContent = r.value === 'homes' ? 'Speak to us about a home' : (INTENT[SERVICES.find(x => x[0] === r.value)[2]].h());
+  });
+
   /* ---------- Checking and sending ---------- */
   const digits = p => String(p || '').replace(/[^0-9]/g, '');
   const emailOk = e => !e || (e.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(e));
@@ -202,6 +302,7 @@
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
     if (/email/.test(m)) return 'Please check the email address, or leave it empty.';
     if (/consent/.test(m)) return 'Please confirm how Brickloop may contact you about this request.';
+    if (/role is|location is|extent|structure is|area check|lease type|timeline is/.test(m)) return 'Please check your answers above and try again.';
     if (/name/.test(m)) return 'Please add your name.';
     return '';
   };
@@ -229,6 +330,22 @@
     if (err) err.textContent = text || '';
   }
 
+  // Section 6: the service questions that must be answered. Each problem is shown beside its field.
+  function serviceChecks(fm, bad) {
+    const f = fm.elements, id = fm.dataset.fid;
+    const note = (el, errId, text) => {
+      if (el) el.setAttribute('aria-invalid', text ? 'true' : 'false');
+      const p = $('#' + errId, fm); if (p) p.textContent = text || '';
+      if (text && el) bad.push(el.tagName === 'FIELDSET' ? $('input', el) : el);
+    };
+    note($(`#${id}-role`, fm), `${id}-role-e`, $('input[name="role"]:checked', fm) ? '' : 'Please choose one.');
+    note(f.location, `${id}-location-e`, f.location.value.trim().length < 2 ? 'Please add the location.' : '');
+    const num = (k, msg) => { const n = Number(f[k].value); note(f[k], `${id}-${k}-e`, f[k].value.trim() && n > 0 && Number.isFinite(n) && f[k].checkValidity() ? '' : msg); };
+    const pick = k => note(f[k], `${id}-${k}-e`, f[k].value ? '' : 'Please choose one.');
+    if (fm.dataset.intent === 'land_acquisition') { num('extent', 'Please add the extent as a number.'); pick('extent_unit'); pick('structure'); }
+    else { num('area_sqft', 'Please add the area in sq ft as a whole number.'); pick('lease_type'); pick('timeline'); }
+  }
+
   document.addEventListener('submit', async e => {
     const fm = e.target.closest('form.lead'); if (!fm) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -245,6 +362,8 @@
     mark(fm, 'email', emailMsg); if (emailMsg) bad.push(f.email);
     // A folded signed-in form opens again when something in it needs fixing.
     if (bad.some(x => x.closest('.lme[hidden]'))) { $('.lme', fm).hidden = false; $('.lwho', fm).hidden = true; }
+    const svc = isService(d.intent);
+    if (svc) serviceChecks(fm, bad);
     mark(fm, 'consent', !f.consent.checked ? 'Please tick the box to send this request.' : ''); if (!f.consent.checked) bad.push(f.consent);
     if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
     st.textContent = '';
@@ -269,6 +388,22 @@
       if (picked('size').length) details.configuration = picked('size').join(', ');
     }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
+    if (svc) {
+      // Only this service's answers go with the request (Section 6).
+      ['budget', 'area', 'timeline', 'home', 'unit', 'visit_day'].forEach(k => delete details[k]);
+      details.service = d.intent;
+      details.role = picked('role')[0];
+      details.location = val('location').replace(/\s+/g, ' ').slice(0, 160);
+      if (d.intent === 'land_acquisition') {
+        details.extent = String(Number(val('extent')));
+        details.extent_unit = val('extent_unit');
+        details.structure = val('structure');
+      } else {
+        details.area_sqft = String(Math.round(Number(val('area_sqft'))));
+        details.lease_type = val('lease_type');
+        details.timeline = val('timeline');
+      }
+    }
     const args = {
       full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
       project: d.project || null, preferred_time: picked('time')[0] || null,
@@ -331,7 +466,9 @@
     from = el || document.activeElement;
     const I = INTENT[intent] || INTENT.callback;
     $('#lsh-h', dlg).textContent = o.title || I.h(home(o.project));
-    $('.lsbody', dlg).innerHTML = form(intent, { ...o, title: false });
+    // Section 6: the two business services open the three-service form, with the service and role already chosen.
+    $('.lsbody', dlg).innerHTML = isService(intent) ? services({ service: intent, role: o.role, page: o.page || location.hash.slice(2).split(/[/?]/)[0] })
+      : form(intent, { ...o, title: false });
     document.documentElement.classList.add('lsopen');
     dlg.showModal();
     const first = $$('.lsbody input:not([value]), .lsbody input[value=""]', dlg).find(x => !x.closest('[hidden]')) || $('.lsbody button[type=submit]', dlg);
@@ -341,7 +478,7 @@
     const t = e.target.closest('[data-lead]'); if (!t) return;
     e.preventDefault();
     const d = t.dataset;
-    open(d.lead, { project: d.project, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title }, t);
+    open(d.lead, { project: d.project, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title, role: d.role }, t);
   });
 
   /* ---------- Quick contact bar on phones: call, WhatsApp, and the next step for this page ---------- */
@@ -378,5 +515,5 @@
   addEventListener('hashchange', bar);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
 
-  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar, crmKick };
+  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar, crmKick, services };
 })();
