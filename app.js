@@ -294,7 +294,7 @@
           <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
           <p class="bl-after xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a><a class="lk" href="#/compare/${esc(l.id)}">Compare it with other homes</a><a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
-          ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" ${pj}>Ask for a second opinion</button></div>` : ''}
+          ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
 
         <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">

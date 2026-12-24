@@ -17,7 +17,7 @@ w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
 w.HTMLCanvasElement.prototype.toBlob = function (cb, type) { cb(new w.Blob(['x'.repeat(this.width)], { type })); };
 w.URL.createObjectURL = () => 'blob:preview';
 w.BL_CONFIG = { previewOnly: true, analytics: false, url: 'https://db.example', key: 'public' };
-for (const x of ['data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await tick(10); } assert.fail('Timed out: ' + what); };
@@ -253,7 +253,7 @@ const ok = m => console.log('  ok', m);
       { id: 'b', byline: 'Other Client', quote: 'Other words.', state: 'published', featured: false },
     ] };
   };
-  for (const x of ['data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) { try { page.eval(file(x + '.js')); } catch { /* page scripts that need more than this test gives */ } }
+  for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) { try { page.eval(file(x + '.js')); } catch { /* page scripts that need more than this test gives */ } }
   await tick(60);
   const q = asked.find(u => /client_stories/.test(u));
   assert.match(q, /state=eq\.published&order=featured\.desc,position\.asc,id\.asc&limit=3/);

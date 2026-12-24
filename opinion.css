@@ -1,0 +1,129 @@
+/* 24 Dec 2026 review, sections 6 and 10: the homepage Decision Note example and the question-first second opinion.
+   Ink on Paper: square corners, no gradients, rules instead of boxes. */
+
+/* ---------- The Brickloop Difference: brand line, one Decision Note, then the checks ---------- */
+.bl-lead { max-width: 760px }
+.bl-lead .bl-intro { margin-bottom: 0 }
+.bl-checks-row { margin-top: clamp(36px, 5vw, 72px) }
+.bl-sub { font: 400 clamp(1.5rem, 2.4vw, 2.1rem)/1.15 var(--serif); margin: 0 0 14px; letter-spacing: -.02em }
+
+.dn-ex { margin-top: clamp(32px, 4.5vw, 60px); border-top: 2px solid var(--black); padding-top: clamp(20px, 2.6vw, 30px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3vw, 44px) clamp(28px, 5vw, 72px); overflow-wrap: anywhere }
+.dn-ex .eyebrow { margin: 0 0 12px }
+.dn-rec { font: 400 clamp(1.9rem, 3.4vw, 2.9rem)/1.06 var(--serif); letter-spacing: -.035em; margin: 0 }
+.dn-brief { margin: 14px 0 0; font-size: 1.05rem; line-height: 1.6; color: var(--mute); max-width: 52ch }
+.dn-homes { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(18px, 2.4vw, 32px); align-self: start }
+.dn-homes > div { border-top: 1px solid var(--line); padding: 14px 0 0 }
+.dn-homes dt { font: 400 1.3rem/1.2 var(--serif) }
+.dn-homes dt span { color: var(--mute) }
+.dn-homes dd { margin: 8px 0 0; font-size: 1rem; line-height: 1.55 }
+.dn-change { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px clamp(28px, 5vw, 72px) }
+/* Wide screens: the recommendation beside the two homes. Tablets: the recommendation above, the homes side by side. */
+@media (min-width: 1100px) { .dn-ex, .dn-change { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) } }
+.dn-change p { margin: 0; font-size: 1rem; line-height: 1.55 }
+.dn-q { font: 400 1.3rem/1.2 var(--serif) !important }
+.dn-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px }
+.dn-acts .btn { min-height: 48px }
+.dn-acts .lk { min-height: 44px; display: inline-flex; align-items: center }
+@media (max-width: 760px) {
+  .dn-homes { grid-template-columns: 1fr }
+  .dn-homes > div + div { margin-top: 14px }
+  .dn-acts { flex-direction: column; align-items: stretch }
+  .dn-acts .btn { width: 100% }
+}
+/* The full note: the visit recommendation is not clearance to pay */
+.bl-scope { border-left: 2px solid var(--spot); padding-left: 14px }
+
+/* ---------- The request ---------- */
+/* The sheet over the page (its own class, so the other enquiry sheet in lead.js is never confused with it) */
+.sosheet { border: 0; border-radius: 0; padding: 0; margin: auto; width: min(680px, 100vw); max-height: 92vh; max-height: 92dvh;
+  background: var(--ivory); color: var(--black); overflow: auto; overscroll-behavior: contain }
+.sosheet::backdrop { background: rgba(11,11,11,.6) }
+@media (max-width: 640px) { .sosheet { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 100dvh } }
+.so { padding: 0 22px 28px }
+.so-page .so { padding: 0 }
+.so-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--ivory); border-bottom: 1px solid var(--line); padding: 10px 0; margin: 0 0 6px }
+.so-page .so-top { background: var(--white); top: var(--hh, 72px) }
+.so-step { margin: 0; font: 500 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--mute) }
+.so-ctl { display: flex; gap: 6px }
+.so-ctl .lk, .so-fine .lk, .so-sum .lk, .so-acct .lk, .so-find > .lk, .so-home .lk { background: none; border: 0; cursor: pointer; color: inherit; font: inherit;
+  text-decoration: underline; text-underline-offset: 4px; min-height: 44px; padding: 0 8px }
+.so-x { font-weight: 600 }
+.so-h { font: 400 clamp(1.7rem, 1.3rem + 1.6vw, 2.4rem)/1.1 var(--serif); letter-spacing: -.03em; margin: 18px 0 8px }
+.so-h:focus { outline: none }
+.so-h:focus-visible { outline: 2px solid var(--black); outline-offset: 4px }
+.so-lede { margin: 0 0 18px; color: var(--mute); font-size: 1rem }
+.so-fine { font-size: 14px; color: var(--mute); margin: 8px 0; line-height: 1.5 }
+.so-note { margin: 12px 0; padding: 10px 14px; border-left: 2px solid var(--spot); background: var(--white); font-size: 15px }
+.so-form .err { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: #A1251B }
+.so-form .err:empty { display: none }
+.so-form .inp { margin: 10px 0 0 }
+.so-form .sel { display: flex; flex-direction: column; border: 1px solid rgba(11,11,11,.3); background: var(--white); padding: 10px 16px 8px; margin: 10px 0 0 }
+.so-form .sel span { font-size: 12px; color: var(--mute) }
+.so-form .sel select { border: 0; background: none; font-size: 17px; min-height: 34px }
+.so-form .inp i, .so-form .sel i, .so-reuse legend i { font-style: normal; color: var(--mute) }
+.so-go { width: 100%; margin-top: 22px }
+
+.so-opts { border: 0; margin: 0; padding: 0; display: grid; gap: 8px }
+.so-opt { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 10px 16px; border: 1px solid rgba(11,11,11,.3); background: var(--white); cursor: pointer; font-size: 17px; line-height: 1.3 }
+.so-opt input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--black) }
+.so-opt:has(input:checked) { border-color: var(--black); box-shadow: inset 0 0 0 1px var(--black) }
+.so-opt:has(input:focus-visible) { outline: 3px solid #7D5F26; outline-offset: 2px }
+.so-other { margin-top: 4px }
+.so-none { margin-top: 16px }
+
+.so-list { list-style: none; margin: 0 0 12px; padding: 0; counter-reset: h }
+.so-home { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; flex-wrap: wrap }
+.so-home > div { flex: 1 1 220px; min-width: 0 }
+.so-home b { display: block; font: 400 1.25rem/1.2 var(--serif) }
+.so-home small { color: var(--mute); font-size: 14px }
+.so-out .so-two { flex: 1 1 100% }
+.so-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px }
+.so-res { list-style: none; margin: 4px 0 8px; padding: 0 }
+.so-pick { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; text-align: left; background: var(--white);
+  border: 1px solid var(--line); border-top: 0; padding: 10px 14px; min-height: 52px; cursor: pointer; font: inherit; color: inherit }
+.so-res li:first-child .so-pick { border-top: 1px solid var(--line) }
+.so-pick b { font-weight: 500 }
+.so-pick small { grid-column: 1; color: var(--mute); font-size: 13px }
+.so-pick span { grid-row: 1 / span 2; grid-column: 2; text-decoration: underline; text-underline-offset: 4px }
+.so-pick:hover, .so-pick:focus-visible { border-color: var(--black) }
+.so-follow { margin-top: 18px }
+.so-reuse { border: 0; margin: 20px 0 0; padding: 0 }
+.so-reuse legend { font: 500 15px var(--sans); margin-bottom: 4px; padding: 0 }
+.so-reuse .consent { margin: 10px 0 }
+.so-reuse small { color: var(--mute); font-size: 13px }
+
+.so-sum, .so-share { border-top: 2px solid var(--black); margin: 16px 0; padding-top: 6px }
+.so-sh { font: 500 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); margin: 10px 0 }
+.so-sum dl, .so-share dl { margin: 0 }
+.so-sum dl > div, .so-share dl > div { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; gap: 4px 14px; align-items: baseline; border-top: 1px solid var(--line); padding: 8px 0 }
+.so-sum dt, .so-share dt { font-size: 14px; color: var(--mute) }
+.so-sum dd, .so-share dd { margin: 0; font-size: 15px; overflow-wrap: anywhere }
+.so-sum > .lk { padding-left: 0 }
+.so-next { margin: 16px 0; font-size: 15px; line-height: 1.55 }
+.so-next p { margin: 0 0 10px }
+.so-acct { border: 1px solid var(--line); background: var(--white); padding: 10px 14px; margin: 14px 0 }
+.so-acct p { margin: 4px 0 }
+.so-acct ul { margin: 6px 0; padding-left: 18px }
+.so-acct .lk { padding-left: 0 }
+.so-reach { margin: 16px 0 6px }
+.so-reach span { min-height: 44px; display: inline-flex; align-items: center }
+.so-form .consent { margin: 18px 0 4px }
+.so-msg { margin: 12px 0 0; font-weight: 500 }
+.so-msg:empty { display: none }
+.so-done { padding: 8px 0 12px }
+.so-done p { font-size: 1.05rem; line-height: 1.6 }
+.so-done .btn { margin-top: 10px }
+@media (max-width: 560px) {
+  .so { padding: 0 16px 24px }
+  .so-two { grid-template-columns: 1fr }
+  .so-sum dl > div, .so-share dl > div { grid-template-columns: 1fr auto }
+  .so-sum dd, .so-share dd { grid-column: 1 / -1 }
+  .so-sum dl > div > .lk { grid-row: 1; grid-column: 2 }
+}
+@media print { .sosheet { display: none !important } }
+/* Fields brought into view by focus or a click are never hidden under the sticky step bar */
+.sosheet { scroll-padding-top: 72px }
+.so-form :is(input, select, textarea, button, label, .so-opt) { scroll-margin-top: 72px; scroll-margin-bottom: 24px }
+.so-page .so-form :is(input, select, textarea, button, label, .so-opt) { scroll-margin-top: calc(var(--hh, 72px) + 64px); scroll-margin-bottom: 84px }

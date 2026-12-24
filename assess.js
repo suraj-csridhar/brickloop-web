@@ -638,7 +638,7 @@
   const tipOf = c => `Good looks like: ${c.g}. Stop if: ${c.r}.`;
   const share = state => {
     const codes = openItems(state).map(c => c.s).join(', ').slice(0, 200);
-    return `<button class="btn" data-lead="second_opinion" data-title="Request a Decision Note" data-project="${esc(state.home)}" data-open="${codes ? esc('YES Test · ' + codes) : ''}">Ask for a Decision Note</button>`;
+    return `<button class="btn" data-lead="second_opinion" data-src="yes-test" data-project="${esc(state.home)}" data-open="${codes ? esc('YES Test · ' + codes) : ''}">Ask for a Decision Note</button>`;
   };
   function drawYes(focus = true) {
     const box = $('#yt'); if (!box) return;
@@ -723,16 +723,18 @@
 
   function note(v, mode) {
     const state = restore(), mine = mode === 'mine' && Object.keys(state.answers).length;
+    // The fictional example comes from data.js (BL.decisionExample), the same source as the homepage preview.
+    const X = window.BL.decisionExample;
     const example = `<article class="bl-note">
-      <p class="eyebrow dk">Fictional example · Two 3 BHK homes</p>
-      <h2 class="h-l">Visit the smaller home first.</h2>
-      <p>A family wants a study and a school run under 30 minutes. Their firm all-in ceiling is ₹1.80 crore.</p>
+      <p class="eyebrow dk">${esc(X.label)}</p>
+      <h2 class="h-l">${esc(X.recommendation)}</h2>
+      <p>${esc(X.brief)}</p>
+      <p class="bl-scope"><b>A visit, not a payment.</b> ${esc(X.scope)}</p>
       <dl>
-        <div><dt>Home A · ₹1.74 Cr</dt><dd>The smaller bedroom fits a desk. A weekday school run took 22 minutes. The written quote includes parking.</dd></div>
-        <div><dt>Home B · ₹1.79 Cr quoted</dt><dd>A separate study gives both parents room to work. Parking is unpriced. The school run took 39 minutes.</dd></div>
-        <div><dt>The trade-off</dt><dd>Home A gives up a dedicated study. Home B misses the travel limit and may exceed the budget.</dd></div>
-        <div><dt>Before paying</dt><dd>Repeat the school run during term. Get a complete unit quote and a written legal review. Keep the decision open until both are in hand.</dd></div>
-        <div><dt>What could change this</dt><dd>Reconsider Home B if a school bus solves the morning journey and its final price stays within ₹1.80 crore.</dd></div>
+        ${X.homes.map(h => `<div><dt>${esc(h.name)} · ${esc(h.price)}</dt><dd>${esc(h.note)}</dd></div>`).join('')}
+        <div><dt>The trade-off</dt><dd>${esc(X.tradeoff)}</dd></div>
+        <div><dt>Before paying</dt><dd>${esc(X.beforePaying)}</dd></div>
+        <div><dt>${esc(X.changeQ)}</dt><dd>${esc(X.change)}</dd></div>
       </dl></article>`;
     const order = orderOf(state);
     const list = mine ? `<article class="bl-note"><p class="eyebrow dk">Personal checklist · Self-reported</p><h2 class="h-l">${esc(homeName(state))}</h2>
@@ -742,7 +744,7 @@
       <p class="eyebrow dk">Brickloop Advisors</p><h1 class="h-xl">${mine?'Your YES Test':'The Decision Note'}</h1>
       <p class="bl-intro">${mine?'Your working list, saved in this tab.':'A second opinion on the homes you’ve shortlisted. See the trade-offs, our recommendation and what could change it.'}</p>
       ${list}
-      <div class="bl-actions">${share(mine ? state : fresh())}<button class="lk" data-print-note>Print or save PDF</button>
+      <div class="bl-actions">${mine ? share(state) : '<a class="btn" href="#/brief/second_opinion" data-lead="second_opinion" data-src="note">Get a second opinion</a>'}<button class="lk" data-print-note>Print or save PDF</button>
         <a class="lk" href="${mine?'#/decision-note':'#/yes-test'}">${mine?'Read an example Decision Note':'Take the YES Test'}</a>
         ${!mine && Object.keys(state.answers).length ? '<a class="lk" href="#/decision-note/mine">My checklist</a>' : ''}
       </div>
@@ -757,6 +759,8 @@
 
   window.BLAssess = { CHECKS, AREAS, RATE, EV, EV_SAYS, FD, RC, SCOPE, KIND, BAND, GBAND, INFRA, INFRA_KIND, NEGOTIATE, PAST, isGrowth, what, day, inr, stale, load, corridor, shape,
     resolve, rating, compute, result, scopesOf, costsFor, full, summary, scoreCard, recList, checkRow, chipRate, chipEv, chipFd, pending, corridorPanel, prop, compare, how, yes, note,
+    // The second-opinion flow offers these, with the buyer's permission: the home and open questions from this tab's YES Test
+    yesOpen: () => { const st = restore(), xs = st.home ? openItems(st) : []; return xs.length ? { home: st.home, text: 'YES Test · ' + xs.map(c => c.s).join(', ').slice(0, 190) } : null; },
     clear: () => { cache.clear(); ccache.clear(); } };
   // A property page drawn before this file loaded still shows its placeholder: fill it now
   const pb = document.getElementById('p-assess-body'), pm = /^#home\/([a-z0-9-]+)$/.exec(location.hash), pl = pb && pm && U.byId(pm[1]);

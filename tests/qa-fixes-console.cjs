@@ -19,7 +19,7 @@ w.fetch = async (url, init) => {
   }
   return { ok: true, json: async () => null };
 };
-for (const x of ['data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const text = el => el.textContent.replace(/\s+/g, ' ');
@@ -183,7 +183,7 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   console.log('  ok the Contact page and the homepage requirement form use the account details too');
 
   // ---------- BL-QA-002: the structured Work with us forms ----------
-  await go('#/brief/second_opinion');
+  await go('#/brief/hni_bulk'); // a second opinion is now the question-first flow (opinion.js), tested in second-opinion-ui.cjs
   const bf = $('form.bform');
   if (bf) {
     assert.equal(bf.elements.mobile.required, true);

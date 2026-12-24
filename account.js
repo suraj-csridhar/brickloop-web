@@ -184,12 +184,21 @@
     locations: 'Preferred areas', area: 'Area', property_type: 'Property type', configuration: 'Configuration', home: 'Home', budget: 'Budget',
     timeline: 'Plans to buy', unit: 'Unit', visit_day: 'Visit day', open_items: 'Open questions', localities: 'Areas', possession_by: 'Move in by', notes: 'Notes',
     service: 'Service', role: 'Role', location: 'Location', extent: 'Extent', extent_unit: 'Extent unit', structure: 'Preferred structure',
-    area_sqft: 'Area (sq ft)', lease_type: 'Lease type' };
+    area_sqft: 'Area (sq ft)', lease_type: 'Lease type',
+    // 24 Dec review, section 10: the question-first second opinion
+    concerns: 'Unsure about', concern_other: 'Something else', homes: 'Homes', no_shortlist: 'Not shortlisted yet', followup: 'Follow-up answer',
+    followup_q: 'Follow-up asked', life_profile: 'Life Profile (shared by buyer)', consent_at: 'Consent given', source: 'Started from', request_id: 'Request id' };
+  const SO_CONCERN = { price: 'Is the price justified?', developer: 'Can I rely on the developer?', location: 'Does the location work for me?',
+    wait: 'Should I wait?', choose: 'Which shortlisted home should I choose?', other: 'Something else' };
+  const SO_FOLLOW = { quote_excludes: 'What the quote leaves out', daily_journey: 'Daily journey that matters', decide_by: 'When they need to decide' };
+  const soHomes = x => Array.isArray(x) ? x.map(h => h && h.project_id ? ((byId(h.project_id) || {}).name || h.project_id) + ' (listed)'
+    : h ? [h.name, h.locality].filter(Boolean).join(', ') + ' (not listed)' : '').join('; ') : x;
   const SOURCE_NAME = { utm_source: 'Campaign source', utm_medium: 'Medium', utm_campaign: 'Campaign', utm_term: 'Term', utm_content: 'Ad', gclid: 'Google ad click',
     fbclid: 'Meta ad click', referrer: 'Came from', landing_page: 'First page' };
-  const fieldValue = (k, x) => k === 'purpose' ? ({ self_use: 'To live in', investment: 'As an investment' }[x] || x)
+  const fieldValue = (k, x) => k === 'concerns' && Array.isArray(x) ? x.map(c => SO_CONCERN[c] || c).join('; ') : k === 'homes' ? soHomes(x)
+    : k === 'followup_q' ? (SO_FOLLOW[x] || x) : k === 'purpose' ? ({ self_use: 'To live in', investment: 'As an investment' }[x] || x)
     : k === 'intent' || k === 'service' ? (INTENT_NAME[x] || x) : k === 'role' ? (ENQ_ROLE[x] || x) : typeof x === 'boolean' ? (x ? 'Yes' : 'No') : Array.isArray(x) ? x.join(', ') : x;
-  const payloadRows = pl => Object.entries(pl || {}).filter(([k, x]) => k !== 'attribution' && x !== '' && x != null)
+  const payloadRows = pl => Object.entries(pl || {}).filter(([k, x]) => k !== 'attribution' && x !== '' && x != null && !(Array.isArray(x) && !x.length))
     .map(([k, x]) => [ENQ_FIELD[k] || k.replace(/_/g, ' '), typeof x === 'object' && !Array.isArray(x) ? JSON.stringify(x) : fieldValue(k, x)]);
   const sourceRows = pl => Object.entries((pl && typeof pl.attribution === 'object' && pl.attribution) || {}).map(([k, x]) => [SOURCE_NAME[k] || k.replace(/_/g, ' '), String(x)]);
   const campaignOf = pl => { const a = (pl && pl.attribution) || {}; return [a.utm_source, a.utm_medium, a.utm_campaign].filter(Boolean).join(' / ') || (a.referrer || ''); };
@@ -560,7 +569,9 @@
     if (f.type === 'textarea') return `<label class="inp ta"><span>${esc(f.t)}${star}${f.hint ? ' · ' + esc(f.hint) : ''}</span><textarea id="${id}" name="${f.k}" rows="3"${rq}></textarea></label>`;
     return `<label class="inp"><span>${esc(f.t)}${star}${f.hint ? ' · ' + esc(f.hint) : ''}</span><input id="${id}" name="${f.k}" type="${f.type === 'month' ? 'month' : 'text'}"${rq}></label>`;
   };
-  async function brief(v, kind, rest) {
+  async function brief(v, kind, rest, query) {
+    // 24 Dec review, section 10: a second opinion starts with the buyer's question and needs no sign-in (opinion.js).
+    if (kind === 'second_opinion' && window.BLOpinion) return window.BLOpinion.page(v, query);
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Loading'; }
     const K = KINDS[kind];
     if (!K) { v.innerHTML = hero('Work with us', 'That form <em>does not exist.</em>', '') + `<section class="sec"><div class="wrap center"><a class="lk" href="#/work-with-us">See every kind of request</a></div></section>`; return 'Not found'; }
@@ -729,7 +740,7 @@
         ['acct', 'Account', [['user', 'Signed in'], ['guest', 'Guest']]],
         ...(has('admin') ? [['adv', 'Assigned to', [['none', 'Not assigned'], ...advIds.map(a => [a, esc(names[a] || 'Team member')])]]] : [])]) : ''}
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, mailOf(r), r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-acct="${r.user_id ? 'user' : 'guest'}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || (r.phone || mailOf(r) ? '' : 'No name given')) + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : '') + (mailOf(r) ? '<br><span class="mute">' + esc(mailOf(r)) + '</span>' : '') + '<br><span class="mute">' + acctOf(r) + '</span>')}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
+      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, mailOf(r), r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-acct="${r.user_id ? 'user' : 'guest'}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || 'No name given') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : '') + (mailOf(r) ? '<br><span class="mute">' + esc(mailOf(r)) + '</span>' : '') + '<br><span class="mute">' + acctOf(r) + '</span>')}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
       </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<div id="cdetail"></div>`;
     if (rows.length) {
       const shown = wireFilter(box, 'fe', 'enquiries'), byId = Object.fromEntries(rows.map(r => [r.id, r]));
@@ -749,7 +760,7 @@
       const statuses = isEoi ? ['registered', 'sent_to_developer', 'verified', 'receipt_confirmed', 'readiness_call_done', 'launch_day', 'closed', 'not_interested', 'withdrawn'] : ['received', 'in_review', 'needs_info', 'matched', 'closed'];
       const d = $('#cdetail');
       d.innerHTML = `<div class="cpanel"><h2 class="h-m">${esc(r.ref)} · ${esc(isEoi ? 'EOI' : KIND_NAME(r.kind, r.payload))}</h2>
-        <dl class="kv">${[['Client', r.full_name], ['Mobile', r.phone], ['Email', mailOf(r)], ['Account', r.user_id ? 'Signed in when they sent it' : 'Guest, no account'], ['Assigned to', advOf(r) || (has('admin') ? 'Not assigned' : '')], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
+        <dl class="kv">${[['Client', r.full_name || 'No name given'], ['Mobile', r.phone], ['Email', mailOf(r)], ['Account', r.user_id ? 'Signed in when they sent it' : 'Guest, no account'], ['Assigned to', advOf(r) || (has('admin') ? 'Not assigned' : '')], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
         ${payloadRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
         ${sourceRows(r.payload).length ? `<h3 class="h-s">Where this enquiry came from</h3><dl class="kv">${sourceRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
         ${has('admin') ? `<h3 class="h-s">CRM</h3><p>${ob ? `<span class="tag ${esc(ob.state)}">${esc(SYNC[ob.state] || ob.state)}</span>${ob.crm_lead_id ? ' · CRM lead id ' + esc(ob.crm_lead_id) : ''}${ob.last_attempt_at ? ' · last tried ' + whenT(ob.last_attempt_at) : ''}${ob.last_error && ob.state !== 'delivered' ? '<br><span class="mute">' + esc(ob.last_error) + '</span>' : ''} <a class="lk" href="#/console/crm">Open the CRM queue</a>` : '<span class="mute">Not in the CRM queue.</span>'}</p>` : ''}

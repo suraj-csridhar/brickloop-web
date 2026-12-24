@@ -455,6 +455,8 @@
   /* ---------- The sheet: the same form over the page, from any button with data-lead ---------- */
   let dlg, from = null;
   function open(intent, o = {}, el) {
+    // 24 Dec review, section 10: every second-opinion action opens the question-first flow (opinion.js), never this form.
+    if (intent === 'second_opinion' && window.BLOpinion) return window.BLOpinion.open(o, el);
     if (!dlg) {
       document.body.insertAdjacentHTML('beforeend', `<dialog class="lsheet" aria-labelledby="lsh-h">
         <div class="lshead"><h2 id="lsh-h"></h2><button type="button" class="lsx">Close</button></div><div class="lsbody"></div></dialog>`);
@@ -478,7 +480,7 @@
     const t = e.target.closest('[data-lead]'); if (!t) return;
     e.preventDefault();
     const d = t.dataset;
-    open(d.lead, { project: d.project, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title, role: d.role }, t);
+    open(d.lead, { project: d.project, projects: d.projects, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title, role: d.role, src: d.src, concern: d.concern }, t);
   });
 
   /* ---------- Quick contact bar on phones: call, WhatsApp, and the next step for this page ---------- */
@@ -515,5 +517,7 @@
   addEventListener('hashchange', bar);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bar) : bar();
 
-  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar, crmKick, services };
+  // The second-opinion flow (opinion.js) sends through the same submit_lead call, attribution and CRM nudge as every form here.
+  window.BLLead = { form, open, wa, TEL, TEL_TXT, waText, bar, crmKick, services,
+    submit: send, attribution: source, nice, phoneOk, emailOk, account: () => (acctReady() ? { ...acct } : null), loadAccount: loadAcct };
 })();

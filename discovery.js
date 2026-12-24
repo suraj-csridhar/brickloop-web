@@ -552,6 +552,6 @@
     try { sessionStorage.setItem('bl-disc-done', '1'); } catch (e) { /* fine */ }
     show('results', { animate: false });
   }
-  window.BLDiscovery = { state: () => JSON.parse(JSON.stringify(S)), show, fromStory, track };
+  window.BLDiscovery = { state: () => JSON.parse(JSON.stringify(S)), show, fromStory, track, told: () => (S.priorities.length || S.budget ? told() : []) };
   window.dispatchEvent(new Event('bl-discovery-ready'));
 })();
