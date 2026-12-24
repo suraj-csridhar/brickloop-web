@@ -36,8 +36,8 @@ the existing enquiry path (`submit_lead`, CRM queue, `crm-sync`) are reused, not
   lost reply returns the first reference; the CRM queue has one entry per request (idempotency key `briefs:<id>`), so a
   CRM retry never makes a second lead.
 
-## Database (prepared, not applied)
-`supabase/migrations/20261224190000_second_opinion_request.sql`, rollback in `supabase/rollback/`:
+## Database (applied 24 Dec 2026 on Suraj's yes, version 20261224185025)
+`supabase/migrations/20261224185025_second_opinion_request.sql`, rollback in `supabase/rollback/`:
 - `submit_lead` takes the new request (marked by `details.concerns`): concerns, homes (published listing ids, or name and
   locality), no_shortlist, one follow-up, Life Profile, entry point, consent time and scope ("reply to this request only"),
   request_id. The name is optional for this request only. Older second-opinion forms and every other request keep their rules.
@@ -45,8 +45,7 @@ the existing enquiry path (`submit_lead`, CRM queue, `crm-sync`) are reused, not
 - `briefs_enqueue` carries the new fields to the CRM queue. `crm-sync/map.js` writes them into the lead notes, and names a
   lead with no name "Name not given (BL-...)" because the CRM requires a name. **Redeploy crm-sync** with this file.
 
-**Order of release**: apply the migration and redeploy `crm-sync` before (or with) the merge. Until the migration is applied,
-a request sent without a name is refused ("Please add your name.") and the new fields stay only in the message text.
+**Order of release**: the migration was applied and `crm-sync` redeployed before the merge. CRM sending stays off until its login secrets are set.
 
 ## Draft wording for Suraj to approve
 - Fees: "A developer may pay Brickloop a commission if you buy a home through us. If a separate fee would apply to you, we

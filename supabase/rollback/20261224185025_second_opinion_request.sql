@@ -1,31 +1,14 @@
--- 24 Dec 2026 review, section 10: the question-first second opinion (opinion.js). PREPARED, NOT APPLIED: apply only on
--- Suraj's yes, before (or with) the merge. Rollback: supabase/rollback/20261224190000_second_opinion_request.sql.
---
--- 1. submit_lead (same arguments) takes the new second-opinion request, marked by details.concerns being a list:
---      concerns       one or more of price, developer, location, wait, choose, other (other needs concern_other)
---      homes          up to three: {project_id} of a published listing, or {name, locality} of a project we do not list
---      no_shortlist   true when the buyer has not shortlisted yet (then no homes)
---      followup_q / followup   the one optional follow-up (quote_excludes, daily_journey, decide_by)
---      life_profile   the Life Profile summary, only when the buyer ticked to add it
---      source         the entry point (hero, menu, home-example, note, property, compare, yes-test, true-cost, journal, direct)
---      consent_at     when the buyer ticked the consent; consent_scope records that it covers a reply to this request only
---      request_id     a random id per set of answers: the same id again returns the first reference and saves nothing
---    The name is optional for this request only. Contact rules are unchanged: a mobile or an email (or the account's),
---    and the consent. Second-opinion requests from older pages (no concerns list) keep the old rules, name included.
---    Nothing here records a consent to share with a developer, to marketing or to an EOI.
--- 2. briefs_has_person lets a guest second opinion have no name (it still needs consent and a mobile or an email).
--- 3. briefs_enqueue carries the concerns, homes (listed ones with their name), follow-up, Life Profile, entry point and
---    consent time into the CRM queue; crm-sync's map.js writes them into the lead notes and, with no name, names the
---    lead "Name not given (BL-...)" because the CRM needs a name. The outbox's one entry per request (idempotency key
---    briefs:<id>) means a CRM retry never makes a second lead.
+-- Rollback for 20261224185025_second_opinion_request.sql: puts back submit_lead and briefs_enqueue as Section 6 left them
+-- (20261223132952) and the guest name rule (20261223043436). Second-opinion requests already saved without a name would
+-- break the old rule, so any such row gets the name "Not given" first. Requests already saved stay saved and queued.
 
+update public.briefs set contact_name = 'Not given' where user_id is null and contact_name is null;
 alter table public.briefs drop constraint if exists briefs_has_person;
 alter table public.briefs add constraint briefs_has_person check (
   user_id is not null
-  or (consent_wording is not null
-      and (contact_name is not null or payload ->> 'intent' = 'second_opinion')
+  or (contact_name is not null and consent_wording is not null
       and (contact_phone is not null or nullif(btrim(payload ->> 'email'), '') is not null)));
-create index if not exists briefs_request_id_idx on public.briefs ((payload ->> 'request_id')) where payload ? 'request_id';
+drop index if exists public.briefs_request_id_idx;
 
 create or replace function public.submit_lead(full_name text, phone text, intent text, consent boolean, consent_wording text,
   project text default null, preferred_time text default null, message text default null, details jsonb default '{}'::jsonb,
@@ -67,16 +50,6 @@ declare
   leases constant text[] := array['Standard lease', 'Long lease', 'Build-to-suit (BTS)', 'Open to options'];
   timelines constant text[] := array['Within 3 months', '3 to 6 months', '6 to 12 months', 'Flexible'];
   loc text;
-  -- 24 Dec review, section 10: the question-first second opinion. Old second-opinion forms (no concerns) keep the old rules.
-  so boolean := intent = 'second_opinion' and jsonb_typeof(d -> 'concerns') = 'array';
-  so_concerns constant text[] := array['price', 'developer', 'location', 'wait', 'choose', 'other'];
-  so_follow constant text[] := array['quote_excludes', 'daily_journey', 'decide_by'];
-  so_sources constant text[] := array['hero', 'menu', 'home-example', 'note', 'property', 'compare', 'yes-test', 'true-cost', 'journal', 'direct', 'other'];
-  rid text := case when coalesce(d ->> 'request_id', '') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then d ->> 'request_id' end;
-  homes jsonb := '[]'::jsonb;
-  h jsonb;
-  hn text;
-  cat timestamptz;
 begin
   if not coalesce(consent, false) then raise exception 'consent is needed'; end if;
   -- Signed in: the account's name, mobile and email fill what the form leaves out (BL-QA-002).
@@ -85,9 +58,7 @@ begin
     select u.email into acct_email from auth.users u where u.id = uid;
     if char_length(nm) < 2 then nm := btrim(regexp_replace(coalesce(prof.full_name, ''), '\s+', ' ', 'g')); end if;
   end if;
-  -- A second opinion may be sent without a name; every other request still needs one.
-  if so and char_length(nm) < 2 then nm := null;
-  elsif char_length(nm) < 2 or char_length(nm) > 120 then raise exception 'name is needed'; end if;
+  if char_length(nm) < 2 or char_length(nm) > 120 then raise exception 'name is needed'; end if;
   if intent is null or not (intent = any (intents)) then raise exception 'unknown request'; end if;
   -- Mobile: optional, but checked when given.
   if raw_phone <> '' then
@@ -105,13 +76,6 @@ begin
     if em is null and lower(coalesce(acct_email, '')) ~ email_re and char_length(acct_email) <= 254 then em := lower(acct_email); end if;
   end if;
   if ph is null and em is null then raise exception 'contact is needed'; end if;
-  -- The same second-opinion request sent again (a retry after a lost reply, a second tap): hand back its reference.
-  if so and rid is not null then
-    select b.ref into r from public.briefs b
-     where b.payload ->> 'request_id' = rid and b.created_at > now() - interval '7 days'
-     order by b.created_at limit 1;
-    if r is not null then return r; end if;
-  end if;
   -- Email only: the reply goes by email. A call back is a phone call when there is a number.
   -- Otherwise WhatsApp or phone, as chosen; pages from before this change sent no choice.
   ch := case when ph is null then 'email'
@@ -139,55 +103,6 @@ begin
       if not (coalesce(d ->> 'timeline', '') = any (timelines)) then raise exception 'timeline is needed'; end if;
       extra := extra || jsonb_build_object('area_sqft', ((d ->> 'area_sqft')::bigint)::text, 'lease_type', d ->> 'lease_type', 'timeline', d ->> 'timeline');
     end if;
-  end if;
-  if so then
-    -- What the buyer is unsure about: one or more of six, in a fixed order; Something else needs a few words.
-    if jsonb_array_length(d -> 'concerns') not between 1 and 6
-       or exists (select 1 from jsonb_array_elements(d -> 'concerns') e where jsonb_typeof(e) <> 'string' or not ((e #>> '{}') = any (so_concerns))) then
-      raise exception 'concern check failed'; end if;
-    extra := extra || jsonb_build_object('concerns', (select jsonb_agg(c order by array_position(so_concerns, c))
-      from (select distinct e #>> '{}' as c from jsonb_array_elements(d -> 'concerns') e) t));
-    if extra -> 'concerns' ? 'other' then
-      v := btrim(regexp_replace(coalesce(d ->> 'concern_other', ''), '\s+', ' ', 'g'));
-      if char_length(v) < 2 then raise exception 'concern check failed'; end if;
-      extra := extra || jsonb_build_object('concern_other', left(v, 200));
-    end if;
-    -- Up to three homes: a published listing by its id, or a project we do not list with its locality. Or none yet.
-    if (d ? 'homes' and jsonb_typeof(d -> 'homes') <> 'array') or jsonb_array_length(coalesce(d -> 'homes', '[]'::jsonb)) > 3 then
-      raise exception 'home check failed'; end if;
-    for h in select e from jsonb_array_elements(coalesce(d -> 'homes', '[]'::jsonb)) e loop
-      if jsonb_typeof(h) <> 'object' then raise exception 'home check failed'; end if;
-      if h ? 'project_id' then
-        if not exists (select 1 from public.projects p where p.id = h ->> 'project_id' and p.listing_state = 'published') then
-          raise exception 'home check failed'; end if;
-        homes := homes || jsonb_build_array(jsonb_build_object('project_id', h ->> 'project_id'));
-      else
-        hn := btrim(regexp_replace(coalesce(h ->> 'name', ''), '\s+', ' ', 'g'));
-        v := btrim(regexp_replace(coalesce(h ->> 'locality', ''), '\s+', ' ', 'g'));
-        if char_length(hn) not between 2 and 120 or char_length(v) not between 2 and 80 then raise exception 'home check failed'; end if;
-        homes := homes || jsonb_build_array(jsonb_build_object('name', hn, 'locality', v));
-      end if;
-    end loop;
-    if d ->> 'no_shortlist' = 'true' then
-      if jsonb_array_length(homes) > 0 then raise exception 'home check failed'; end if;
-      extra := extra || jsonb_build_object('no_shortlist', true);
-    elsif jsonb_array_length(homes) = 0 then raise exception 'home check failed';
-    else extra := extra || jsonb_build_object('homes', homes);
-    end if;
-    -- The one optional follow-up
-    if coalesce(btrim(d ->> 'followup'), '') <> '' then
-      if not (coalesce(d ->> 'followup_q', '') = any (so_follow)) then raise exception 'follow-up check failed'; end if;
-      extra := extra || jsonb_build_object('followup_q', d ->> 'followup_q', 'followup', left(btrim(regexp_replace(d ->> 'followup', '\s+', ' ', 'g')), 300));
-    end if;
-    if jsonb_typeof(d -> 'life_profile') = 'string' and btrim(d ->> 'life_profile') <> '' then
-      extra := extra || jsonb_build_object('life_profile', left(btrim(d ->> 'life_profile'), 300)); end if;
-    if d ->> 'source' = any (so_sources) then extra := extra || jsonb_build_object('source', d ->> 'source'); end if;
-    -- When the buyer ticked the consent (their clock, kept only if plausible; the row's created_at is the server's time).
-    -- The consent covers a reply to this request only: no developer sharing, marketing or EOI.
-    begin cat := (d ->> 'consent_at')::timestamptz; exception when others then cat := null; end;
-    if cat is null or cat > now() + interval '5 minutes' or cat < now() - interval '1 day' then cat := now(); end if;
-    extra := extra || jsonb_build_object('consent_at', cat, 'consent_scope', 'reply to this request only');
-    if rid is not null then extra := extra || jsonb_build_object('request_id', rid); end if;
   end if;
   for k in select jsonb_object_keys(d) loop
     if not service and k = any (array['budget', 'area', 'home', 'timeline', 'unit', 'visit_day', 'open_items', 'property_type', 'configuration'])
@@ -227,7 +142,7 @@ begin
      and b.payload ->> 'intent' = intent
      and coalesce(b.project_id, '') = coalesce(nullif(project, ''), '')
      and b.contact_channel = ch
-     and (b.payload - 'page' - 'attribution' - 'consent_at' - 'request_id') = (pl - 'page' - 'attribution' - 'consent_at' - 'request_id')
+     and (b.payload - 'page' - 'attribution') = (pl - 'page' - 'attribution')
    order by b.created_at desc limit 1;
   if r is not null then return r; end if;
   if (select count(*) from public.briefs b
@@ -267,17 +182,8 @@ begin
       'budget', pl -> 'budget', 'timeline', pl -> 'timeline',
       -- Section 6: Land Acquisition and Retail Leasing answers
       'service', pl -> 'service', 'role', pl -> 'role', 'location', pl -> 'location', 'extent', pl -> 'extent',
-      'extent_unit', pl -> 'extent_unit', 'structure', pl -> 'structure', 'area_sqft', pl -> 'area_sqft', 'lease_type', pl -> 'lease_type',
-      -- 24 Dec review, section 10: the question-first second opinion (listed homes carry their name for the CRM)
-      'concerns', pl -> 'concerns', 'concern_other', pl -> 'concern_other', 'no_shortlist', pl -> 'no_shortlist',
-      'homes', (select jsonb_agg(case when e ? 'project_id' then e || jsonb_strip_nulls(jsonb_build_object('project_name',
-                  (select pr.name from public.projects pr where pr.id = e ->> 'project_id'))) else e end)
-                from jsonb_array_elements(case when jsonb_typeof(pl -> 'homes') = 'array' then pl -> 'homes' else '[]'::jsonb end) e),
-      'followup_q', pl -> 'followup_q', 'followup', pl -> 'followup', 'life_profile', pl -> 'life_profile'));
+      'extent_unit', pl -> 'extent_unit', 'structure', pl -> 'structure', 'area_sqft', pl -> 'area_sqft', 'lease_type', pl -> 'lease_type'));
     summary := concat_ws(' · ',
-      'Unsure about: ' || nullif((select string_agg(x, ', ') from jsonb_array_elements_text(
-                      case when jsonb_typeof(pl -> 'concerns') = 'array' then pl -> 'concerns' else '[]' end) as t(x)), ''),
-      case when pl ->> 'no_shortlist' = 'true' then 'Not shortlisted yet' end,
       case pl ->> 'service' when 'land_acquisition' then 'Land Acquisition' when 'retail_leasing' then 'Retail Leasing' end,
       'Role: ' || (pl ->> 'role'),
       'Location: ' || (pl ->> 'location'),
@@ -298,15 +204,14 @@ begin
   consent := case when new.consent_wording is not null
     then jsonb_strip_nulls(jsonb_build_object('version', coalesce(new.consent_version, 'unversioned'), 'recorded_at', new.created_at,
                                               'record', 'enquiry ' || new.ref))
-    else private.consent_record(new.user_id, 'contact_' || new.contact_channel::text, new.created_at) end
-    || jsonb_strip_nulls(jsonb_build_object('given_at', pl -> 'consent_at', 'scope', pl -> 'consent_scope'));
+    else private.consent_record(new.user_id, 'contact_' || new.contact_channel::text, new.created_at) end;
   ctx := jsonb_strip_nulls(jsonb_build_object(
     'ref', new.ref, 'kind', new.kind::text, 'intent', pl ->> 'intent', 'project_id', new.project_id,
     'project_name', (select pr.name from public.projects pr where pr.id = new.project_id),
     'submitted_at', new.created_at, 'confidential', new.confidential, 'consent', consent))
     || case when new.confidential then '{}'::jsonb else jsonb_strip_nulls(jsonb_build_object(
       'message', left(pl ->> 'message', 2000), 'page', left(pl ->> 'page', 120), 'unit', pl ->> 'unit', 'visit_day', pl ->> 'visit_day',
-      'preferred_time', new.contact_time, 'open_items', pl ->> 'open_items', 'source', pl ->> 'source',
+      'preferred_time', new.contact_time, 'open_items', pl ->> 'open_items',
       'call_opt_in', case when jsonb_typeof(pl -> 'call_opt_in') = 'boolean' then pl -> 'call_opt_in' end)) end;
   perform public.enqueue_crm_lead('briefs', new.id, new.user_id,
     coalesce(pl ->> 'intent', new.kind::text), new.project_id,

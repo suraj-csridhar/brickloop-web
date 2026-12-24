@@ -20,17 +20,17 @@ psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "grant execute on function public.clai
 run supabase/migrations/20261221035921_crm_sync.sql
 run supabase/migrations/20261223043436_qa_fixes.sql
 run supabase/migrations/20261223132952_service_enquiries.sql
-run supabase/migrations/20261224190000_second_opinion_request.sql
+run supabase/migrations/20261224185025_second_opinion_request.sql
 echo "  ok the second-opinion migration applies on top of the live definitions"
 OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/second_opinion_test.sql 2>&1) || { echo "$OUT" | grep -v '^$'; echo "FAILED"; exit 1; }
 echo "$OUT" | sed -n 's/.*NOTICE:  \(ok .*\)/  \1/p'
 psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$DB" -c "select coalesce(json_agg(payload order by id), '[]') from public.outbox" > "$OUT_JSON"
 node tests/second-opinion-crm-map.mjs "$OUT_JSON"
-run supabase/migrations/20261224190000_second_opinion_request.sql
+run supabase/migrations/20261224185025_second_opinion_request.sql
 echo "  ok the second-opinion migration can be applied twice"
 # The Section 6 tests still pass with this migration in place
 OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "truncate public.briefs cascade; truncate public.outbox;" 2>&1) || true
-run supabase/rollback/20261224190000_second_opinion_request.sql
+run supabase/rollback/20261224185025_second_opinion_request.sql
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "do \$\$ begin
   begin
     perform public.submit_lead('', '98450 40021', 'second_opinion', true, 'I agree that Brickloop may contact me about this request.', null, null, null,
