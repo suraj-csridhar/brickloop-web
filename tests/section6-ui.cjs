@@ -18,7 +18,7 @@ w.BL_CONFIG = { previewOnly: true, analytics: false };
 const sent = [];
 let failNext = 0;
 w.BLDemoLead = async a => { if (failNext) { failNext--; throw new Error('status 503'); } sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0'); };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));

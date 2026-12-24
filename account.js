@@ -951,6 +951,8 @@
       const canFeature = has('admin') && (isNew ? rows.some(x => 'featured' in x) : 'featured' in r);
       // Only once the database has the BL-020 columns
       const hasDetail = isNew ? rows.some(x => 'amenities' in x) : 'amenities' in r;
+      // The Brickloop Selection notes, once the database has them (homepage, 23 Dec)
+      const hasNotes = isNew ? rows.some(x => 'selection_reason' in x) : 'selection_reason' in r;
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t, [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
@@ -982,6 +984,9 @@
           <label class="consent"><input type="checkbox" id="lf-featured" aria-describedby="lf-feat-hint" ${r.featured ? 'checked' : ''}><span>Featured</span></label>
           <div class="lgrid"><label class="inp"><span>Position among featured homes, 1 shows first</span><input id="lf-featured_order" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(r.featured_order ?? '')}"></label></div>
           <p class="fine dk" id="lf-feat-hint">Featured homes come first on Homes, in this order, while the listing is published. Delisting a home takes it off the featured list.</p>
+          ${hasNotes ? `<label class="inp ta"><span>Why we selected it</span><textarea id="lf-selection_reason" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_reason || '')}</textarea></label>
+          <label class="inp ta"><span>The compromise</span><textarea id="lf-selection_compromise" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_compromise || '')}</textarea></label>
+          <p class="fine dk" id="lf-notes-hint">The homepage's Brickloop Selection shows the first three featured, published homes that have both notes, in this order. Up to 400 characters each. Only a Super Admin can change them.</p>` : ''}
         </fieldset>` : ''}
         <p class="fine dk">A real listing needs at least one source and a checked-on date before it can be published.</p>
         <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
@@ -1031,6 +1036,7 @@
           row.featured = $('#lf-featured', f).checked;
           if (!pos.checkValidity()) { m.hidden = false; m.textContent = 'Use a whole number from 1 to 999 for the featured position.'; return; }
           row.featured_order = row.featured && pos.value ? Number(pos.value) : null;
+          if (hasNotes) ['selection_reason', 'selection_compromise'].forEach(k => { row[k] = $('#lf-' + k, f).value.trim() || null; });
         }
         const miss = LF.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
@@ -1502,7 +1508,7 @@
   }
 
   const FIELD_NAME = { ...Object.fromEntries(LF.map(([k, t]) => [k, t.split(',')[0].toLowerCase()])), price_from_inr: 'price from', all_in_from_inr: 'all-in cost',
-    all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile',
+    all_in_note: 'all-in note', availability: 'availability', accepts_enquiries: 'taking enquiries', eoi_open: 'taking EOIs', is_sample: 'sample or real', life_profile: 'Life Profile', selection_reason: 'why we selected it', selection_compromise: 'the compromise',
     amenities: 'amenities', specifications: 'specifications', map_lat: 'map pin', map_lng: 'map pin' };
   const AREA = { projects: 'Listing', listing_media: 'Listing media', project_changes: 'Listing change', briefs: 'Enquiry', eois: 'EOI', user_roles: 'Role', pending_roles: 'Team invite', user_deactivations: 'Account access', settings: 'Setting', client_stories: 'Testimonial',
     outbox: 'CRM queue', assessments: 'Assessment', assessment_versions: 'Assessment', second_opinions: 'Second opinion', market_snapshots: 'Market figures', infra_projects: 'Corridor data' };

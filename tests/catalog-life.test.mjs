@@ -33,11 +33,12 @@ test('Published real projects replace samples and never inherit fictional adviso
 });
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
   const { calls, listings } = await boot([sample], true);
-  // Newest query (property detail, featured order and Life Profile), then featured without detail (BL-020),
-  // then Life Profile alone, then plain browsing (BL-019).
-  assert.equal(calls.length,4);
+  // Newest query (Selection notes, property detail, featured order and Life Profile), then without the Selection notes,
+  // then featured without detail (BL-020), then Life Profile alone, then plain browsing (BL-019).
+  assert.equal(calls.length,5);
+  assert.ok(calls[0].includes('selection_reason') && calls[0].includes('selection_compromise') && !calls[1].includes('selection_'));
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
-  assert.ok(!calls[3].includes('life_profile') && !calls[3].includes('featured') && !calls[3].includes('amenities'));
+  assert.ok(!calls[4].includes('life_profile') && !calls[4].includes('featured') && !calls[4].includes('amenities'));
   assert.ok(listings[0].life.tags.time);
   const cleared = await boot([{...sample,life_profile:{}}]);
   assert.equal(cleared.listings[0].life.tags,undefined);
@@ -57,7 +58,15 @@ test('BL-020 property detail fields reach the page, and an older database still 
   assert.equal(none.amenities.length + none.specs.length, 0);
   assert.equal(none.pin, null);
   const old = await boot([sample], false, true);
-  assert.equal(old.calls.length, 2);
-  assert.ok(old.calls[1].includes('featured') && !old.calls[1].includes('amenities'));
+  assert.equal(old.calls.length, 3);
+  assert.ok(old.calls[2].includes('featured') && !old.calls[2].includes('amenities'));
   assert.equal(old.listings.length, 1);
+});
+
+test('The Brickloop Selection notes reach the page trimmed, and are empty when missing', async () => {
+  const real = { ...sample, is_sample:false, featured:true, selection_reason:'  Test reason. ', selection_compromise:'Test compromise.' };
+  const [l] = (await boot([real])).listings;
+  assert.equal(l.why, 'Test reason.'); assert.equal(l.compromise, 'Test compromise.');
+  const [b] = (await boot([{ ...sample, is_sample:false, selection_reason:'  ' }])).listings;
+  assert.equal(b.why, ''); assert.equal(b.compromise, '');
 });

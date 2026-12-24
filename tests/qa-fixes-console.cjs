@@ -19,7 +19,7 @@ w.fetch = async (url, init) => {
   }
   return { ok: true, json: async () => null };
 };
-for (const x of ['data', 'plates', 'stories-core', 'stories', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'lead', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 const tick = (ms = 25) => new Promise(r => setTimeout(r, ms));
 const text = el => el.textContent.replace(/\s+/g, ' ');

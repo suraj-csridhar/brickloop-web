@@ -11,6 +11,7 @@
   const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,price_from_inr,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
+  const text = x => typeof x === 'string' && x.trim() ? x.trim() : '';
   const list = x => Array.isArray(x) ? x.filter(t => typeof t === 'string' && t.trim()).map(t => t.trim()) : [];
   const fromDb = (r, old) => {
     const type = TYPES.includes(r.home_type) ? r.home_type : 'apartment';
@@ -31,6 +32,8 @@
       // Property page detail (BL-020). Missing on an older database, so the page shows none of it.
       amenities: list(r.amenities), specs: list(r.specifications),
       pin: r.map_lat != null && r.map_lng != null ? [Number(r.map_lat), Number(r.map_lng)] : null,
+      // The Brickloop Selection's editorial notes, written by a Super Admin. Missing on an older database, so no home qualifies.
+      why: text(r.selection_reason), compromise: text(r.selection_compromise),
     };
   };
 
@@ -40,8 +43,9 @@
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
     const base = `${C.url}/rest/v1/projects?listing_state=eq.published&apikey=${encodeURIComponent(C.key)}`;
-    // Newest database first. An older one without the property detail (BL-020), featured columns or Life Profile still lists homes.
+    // Newest database first. An older one without the Selection notes, the property detail (BL-020), featured columns or Life Profile still lists homes.
     const urls = [
+      `${base}&select=selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=life_profile,${cols}&order=created_at.asc`,

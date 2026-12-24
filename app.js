@@ -129,30 +129,45 @@
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
   const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
+  // A home qualifies for The Brickloop Selection only when a Super Admin has featured it and written both notes.
+  // Sample homes are never shown there, except in the bundled preview (previewOnly), where they carry the Sample label.
+  const selection = list => list.filter(l => l.featured && l.why && l.compromise && (l.sample === false || BL.source === 'preview')).slice(0, 3);
+  const priceWith = l => l.priceKnown === false ? esc(l.price) : `<span class="sel-q">From</span> ${esc(l.price)}`;
+  const selCard = (l, i) => `<article class="card sel-card rv" data-id="${esc(l.id)}">
+    ${pic(l, PAL[i % 3])}
+    <div class="body">
+      ${l.sample !== false ? '<div class="meta"><span class="label">Sample</span></div>' : ''}
+      <h3>${esc(l.name)}</h3>
+      <p class="loc">${esc(l.loc)}${l.mm ? ', ' + esc(l.mm) : ''}</p>
+      <p class="cfgl">${esc(l.cfg || [l.cb, l.cs].filter(Boolean).join(' '))}</p>
+      <p class="sel-price">${priceWith(l)}</p>
+      <dl class="sel-notes"><div><dt>Why we selected it</dt><dd>${esc(l.why)}</dd></div><div><dt>The compromise</dt><dd>${esc(l.compromise)}</dd></div></dl>
+      <div class="foot"><span class="lk">View home</span></div>
+    </div>
+    <a class="cover" href="#home/${esc(l.id)}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
+  </article>`;
   function renderHome() {
 
-    // The Brickloop selection: only kinds of home with at least one published home, and no counts (BL-002)
+    // Kinds of home with at least one published home. The homepage no longer shows them as a carousel; the footer
+    // still lists them, and the full filters stay on Homes.
     const kinds = catalog.message ? [] : BL.categories.filter(c => L.some(l => match(l, c.id)));
-    $('#rail').innerHTML = kinds.map((c, ci) =>
-      `<a class="tile" href="${categoryHref(c.id)}"><div class="plate ${PAL[ci % 3]}">${drawing(c.scene)}</div><div class="tx"><h3>${esc(c.name)}</h3><p>${esc(c.note)}</p></div></a>`
-    ).join('');
-    // BL-023: up to three homes a Super Admin featured, in their order (boot.js already sorts featured first, by position).
-    // The kinds of home stay below as a way to browse; their label shows only when featured homes sit above them.
-    const featured = kinds.length ? L.filter(l => l.featured).slice(0, 3) : [];
-    $('#featuredHomes').innerHTML = featured.map((l, i) => card(l, 'm', i)).join('');
-    $('#selFeatured').hidden = !featured.length;
-    $('#kinds-h').hidden = !featured.length;
-    // With featured homes between them, the rail's arrows move down beside the label of the rail they move.
-    if (featured.length) $('#kinds-head').append($('#discover .arrows'));
-    if (!kinds.length) {
-      // A load failure keeps its own message and Retry; a catalogue with nothing to show gets the editorial note.
-      const st = $('#catalog-status');
-      st.innerHTML = BL.source === 'unavailable'
-        ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>`
-        : `<h3 class="sel-eh">We're preparing our next selection.</h3><p>In the meantime, tell us a little about the home you have in mind.</p><a class="sel-ec" href="#/contact">Speak to an advisor <span aria-hidden="true">↗</span></a>`;
+
+    // The Brickloop Selection: up to three published homes from the editorial shortlist (featured, in the position a
+    // Super Admin gave them; boot.js sorts them), each with both editorial notes written. Nothing fills a gap.
+    const picks = selection(L);
+    const box = $('#selHomes');
+    box.innerHTML = picks.map(selCard).join('');
+    box.hidden = !picks.length;
+    box.dataset.count = picks.length;
+    $('#selAll').hidden = !picks.length;
+    const st = $('#catalog-status');
+    if (!picks.length) {
+      // A load failure keeps its own message and Retry. Otherwise the buyer is asked what they need.
+      st.innerHTML = (BL.source === 'unavailable' ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>` : `<h3 class="sel-eh">We're preparing our next selection.</h3>`)
+        + `<a class="sel-ec" href="#advisor" data-jump>Tell us what you need <span aria-hidden="true">→</span></a>`;
       st.hidden = false;
       $('#discover').classList.add('sel-none');
-    }
+    } else { st.hidden = true; st.innerHTML = ''; $('#discover').classList.remove('sel-none'); }
 
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
@@ -405,7 +420,11 @@
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
   // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
   const HASH_ALIAS = { find: 'discover' };
+  // The lifestyle stories moved into the Life Profile: old links to them land there, and the address says so.
+  const MOVED = { 'life-stories': 'life-profile' };
   function route() {
+    const moved = MOVED[location.hash.slice(1)];
+    if (moved) { try { history.replaceState(history.state, '', '#' + moved); } catch (e) { /* the alias below still scrolls there */ } }
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && ((PREVIEW && PREVIEW.id === m[1] && PREVIEW) || byId(m[1]));
     if (!l || l !== PREVIEW) PREVIEW = null;
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
@@ -439,7 +458,7 @@
       if (!deepLink && window.BLHero) window.BLHero(); // its picture waits while a shared link shows another page
       document.title = 'Brickloop Advisors · Bengaluru homes';
       setMeta(null);
-      const id = HASH_ALIAS[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
+      const id = HASH_ALIAS[location.hash.slice(1)] || MOVED[location.hash.slice(1)] || location.hash.slice(1), el = id && document.getElementById(id);
       if (el && wasProp) jump(() => el.id === 'top' ? scrollTo(0, 0) : el.scrollIntoView());
       else if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
       else if (wasProp) jump(() => scrollTo(0, 0));
@@ -467,31 +486,6 @@
         const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
       }
     }
-    const r = t.closest('[data-rail]');
-    if (r) moveRail(Number(r.dataset.rail));
-  });
-  const rail = $('#rail'), [previous, next] = $$('[data-rail]');
-  function syncRail() {
-    previous.disabled = rail.scrollLeft <= 1;
-    next.disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 1;
-  }
-  function moveRail(direction) {
-    const [first, second] = rail.children;
-    if (!second) return;
-    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-    rail.scrollBy({ left: direction * stride, behavior: reduce ? 'instant' : 'smooth' });
-  }
-  rail.addEventListener('scroll', syncRail, { passive: true });
-  new ResizeObserver(syncRail).observe(rail);
-  rail.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    if (event.target === rail) return moveRail(direction);
-    const link = event.target.closest('.tile');
-    const target = direction > 0 ? link.nextElementSibling : link.previousElementSibling;
-    if (target) target.focus();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#mainnav').classList.contains('open')) {
@@ -508,6 +502,5 @@
   window.BLRoute = route;
   renderHome();
   observe(document);
-  syncRail();
   route();
 })();

@@ -19,9 +19,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="ink.css?v=5">
 <link rel="stylesheet" href="discovery.css?v=20261219bl4">
-<link rel="stylesheet" href="stories.css?v=20261219journey">
+<link rel="stylesheet" href="stories.css?v=20261223sel">
 
-<link rel="stylesheet" href="journey.css?v=20261219journey">
+<link rel="stylesheet" href="journey.css?v=20261223sel">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -57,21 +57,17 @@
     </div>
     <figure class="city"><img src="bengaluru.webp?v=landmarks" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"></figure>
   </section>
-  <!-- 02 The Brickloop selection: curated discovery by kind of home -->
+  <!-- 02 The Brickloop Selection: up to three published homes from the editorial shortlist (featured, in their position order),
+       each with the Super Admin's "Why we selected it" and "The compromise". Kinds of home and filters live on Homes. -->
   <section class="sec xb" id="discover" aria-labelledby="sel-h">
     <div class="wrap">
-      <div class="xhead">
-        <div class="sel-intro">
-          <p class="eyebrow dk rv">The Brickloop selection</p>
-          <h2 class="h-l sel-h rv d1" id="sel-h" tabindex="-1"><span class="ln">A few homes.</span> <span class="ln">A few different <em>ways to live</em>.</span></h2>
-          <p class="sel-copy rv d2">Some homes give you a little more space. Others give you a little more time. And a few change what an ordinary day feels like.</p>
-          <p class="sel-close rv d2">Explore our handpicked selection of homes across Bengaluru.</p>
-        </div>
-        <div class="xhead-r rv d2"><a class="lk" href="#/homes" id="allHomes">View the full selection <span class="sel-ar" aria-hidden="true">↗</span></a><div class="arrows"><button aria-controls="rail" data-rail="-1" aria-label="Previous kinds of home">←</button><button aria-controls="rail" data-rail="1" aria-label="Next kinds of home">→</button></div></div>
+      <div class="sel-intro">
+        <h2 class="h-l sel-h rv" id="sel-h" tabindex="-1">The Brickloop Selection</h2>
+        <p class="sel-copy rv d1">Homes we believe are worth a closer look.</p>
       </div>
-      <div class="rail" id="rail" tabindex="0" role="region" aria-label="Kinds of home"></div>
+      <div class="sel-grid" id="selHomes" hidden></div>
       <div class="sel-state" id="catalog-status" role="status" hidden></div>
-      <nav class="vf-short" aria-label="Browse homes"><a href="#/homes?stage=ready">Ready to move</a><a href="#/homes?stage=launch">New launches</a><a href="#/homes?type=villa">Villas</a><a href="#/homes?type=plot">Plots</a></nav>
+      <p class="sel-all" id="selAll" hidden><a class="lk" href="#/homes">Explore all selected homes <span class="sel-ar" aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -80,18 +76,6 @@
     <div class="wrap"><div class="lp-stage" id="lpStage"><p class="lp-load">Loading…</p></div></div>
   </section>
 
-  <!-- 04 Different lives. Different homes. (BL-005 + BL-006): five fictional lifestyle stories and the time calculator.
-       These are illustrative scenarios, not testimonials. Genuine customer stories keep the separate #stories slot below. -->
-  <section class="sec ls" id="life-stories" aria-labelledby="ls-h">
-    <div class="wrap">
-      <header class="ls-head">
-        <div><p class="eyebrow dk">Life after the move</p>
-        <h2 class="ls-h" id="ls-h"><span class="ln">Different lives.</span> <span class="ln">Different homes<span class="dot">.</span></span></h2></div>
-        <p class="ls-sub">The right home depends on what you want an ordinary day to look like.</p>
-      </header>
-      <div class="ls-book" id="lsBook"><p class="lp-load">Loading…</p></div>
-    </div>
-  </section>
 
   <section class="sec bl-method" id="intelligence" aria-labelledby="method-h">
     <div class="wrap">
@@ -106,7 +90,7 @@
           <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
           <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
           <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
-          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#life-stories">Compare your commute</a></details>
+          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#life-profile">Compare your commute</a></details>
           <details><summary>Who pays Brickloop?</summary><p>A developer may pay us a commission if you buy through us. Ask who pays, what we receive and whether any separate fee applies to you before you proceed.</p><a class="lk" href="#/about">Our roles and registration</a></details>
         </div>
       </div>
@@ -151,7 +135,7 @@
     <div class="cols">
       <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
       <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#life-profile">Life Profile</a></li><li><a href="#life-stories">Lifestyle stories</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/about">About and fees</a></li><li><a href="#/account">My account</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#life-profile">Life Profile</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/about">About and fees</a></li><li><a href="#/account">My account</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop · GSTIN 29KENPS1135D1Z6</span><span>K-RERA agent registration PRM/KA/RERA/1251/446/AG/250514/005771 · <a href="#/privacy">Privacy notice</a></span></div>
@@ -166,6 +150,5 @@
 <script src="boot.js?v=20261219s32"></script>
 <!-- The stories need no listings, so they draw straight away instead of waiting for the catalogue -->
 <script src="stories-core.js?v=20261219journey" defer></script>
-<script src="stories.js?v=20261219journey" defer></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+// Superseded on 23 Dec 2026: the homepage no longer has the kinds-of-home rail or the Featured homes block. See tests/browser/homepage-selection.mjs.
 // BL-023 browser checks: the homepage after the refinement, at phone, tablet and desktop widths, against a local copy
 // of the site with the database stood in by fixtures. Nothing reaches Supabase.
 // Usage: serve the repo (python3 -m http.server 8765), then

@@ -35,7 +35,7 @@ function page(hash,role='admin',storage={}) {
     if(path.startsWith('/rest/')) return Response.json([]);
     return Response.json({});
   };
-  for(const name of ['data','plates','stories-core','stories','lead','app','assess','pages','eoi','v5','discovery-core','discovery','clients','vendor/supabase-2.120.0','account','assess-console']) w.eval(file(name+'.js'));
+  for(const name of ['data','plates','stories-core','lead','app','assess','pages','eoi','v5','discovery-core','discovery','clients','vendor/supabase-2.120.0','account','assess-console']) w.eval(file(name+'.js'));
   const $=s=>w.document.querySelector(s);
   return {w,$,calls,click:s=>{assert.ok($(s),s);$(s).click()}};
 }
