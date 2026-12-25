@@ -189,7 +189,7 @@ test('a run sends each entry once and records each outcome', async () => {
   const replies = [
     () => new Response('{"ok":true,"id":"lead-1"}', { status: 201 }),
     () => new Response('{"error":"Validation failed","details":{"phone":["too short"]}}', { status: 400 }),
-    () => new Response('{"error":"Unauthorized"}', { status: 401 }),
+    () => new Response('', { status: 429 }), // BL-027: a refused login now stops the run; it has its own test below
     () => new Response('{"error":"API not configured"}', { status: 500 }),
     () => { throw Object.assign(new Error('aborted'), { name: 'AbortError' }); },
     () => new Response('{"ok":true,"id":"lead-6"}', { status: 201 }),
@@ -202,10 +202,10 @@ test('a run sends each entry once and records each outcome', async () => {
   assert.equal(r.configured, true);
   assert.equal(h.calls.crm.length, 8, 'the invalid entry is never sent');
   assert.deepEqual(h.calls.finish.map(f => [f.item, f.outcome, f.crm_id]), [
-    [1, 'delivered', 'lead-1'], [2, 'failed', null], [3, 'failed', null], [4, 'retry', null],
+    [1, 'delivered', 'lead-1'], [2, 'failed', null], [3, 'retry', null], [4, 'retry', null],
     [5, 'uncertain', null], [6, 'delivered', 'lead-6'], [7, 'uncertain', null], [8, 'delivered', 'lead-8'], [99, 'failed', null]]);
   assert.match(h.calls.finish[8].err, /missing or has an invalid lead_name/);
-  assert.deepEqual(r.counts, { delivered: 3, retry: 1, failed: 3, uncertain: 2 });
+  assert.deepEqual(r.counts, { delivered: 3, retry: 2, failed: 2, uncertain: 2 });
   for (const c of h.calls.crm) {
     assert.equal(c.headers.Authorization, 'Basic ' + Buffer.from('crm-user:crm-pass').toString('base64'));
     assert.equal(c.headers['Content-Type'], 'application/json');
@@ -245,4 +245,76 @@ test('no credential or CRM address in browser code, and the nudge carries no dat
   assert.doesNotMatch(kick, /body:/);
   const fn = fs.readFileSync(root + 'supabase/functions/crm-sync/index.ts', 'utf8') + fs.readFileSync(root + 'supabase/functions/crm-sync/sync.js', 'utf8');
   assert.doesNotMatch(fn, /req\.json\(|req\.text\(|searchParams/, 'the function reads nothing from the request');
+});
+
+/* ---------- BL-027 ---------- */
+const LONG = 'a'.repeat(190) + '@example.com'; // 202 characters: valid on the website (254), too long for the CRM (200)
+
+test('BL-027: an email longer than the CRM field never goes in the email field and is never lost', () => {
+  assert.equal(LONG.length, 202);
+  // With a mobile: sent with the mobile, the address kept in the notes
+  const withPhone = buildLead(entry(base({ email: LONG, context: { ref: 'BL-LONG0001', consent: CONSENT } })));
+  assert.ok(withPhone.lead, 'sent');
+  assert.equal('email' in withPhone.lead, false);
+  assert.equal(withPhone.lead.phone, '+919845012345');
+  assert.ok(withPhone.lead.notes.includes(`Email (too long for the CRM email field): ${LONG}`));
+  fits(withPhone.lead);
+  // As the only contact: not sent, with a reason that says what to do
+  const only = buildLead(entry(base({ phone: '', email: LONG, context: { ref: 'BL-LONG0002', consent: CONSENT } })));
+  assert.deepEqual(only.error, ['email']);
+  assert.match(only.reason, /longer than the CRM accepts \(200 characters\).*by hand.*Found in CRM/);
+  // 200 exactly still goes in the field
+  const e200 = 'b'.repeat(188) + '@example.com';
+  assert.equal(e200.length, 200);
+  assert.equal(buildLead(entry(base({ phone: '', email: e200, context: { consent: CONSENT } }))).lead.email, e200);
+  // Over 254 or malformed: not an address at all, so not in the notes either
+  const l = buildLead(entry(base({ email: 'c'.repeat(250) + '@example.com', context: { consent: CONSENT } }))).lead;
+  assert.ok(!l.notes.includes('too long for the CRM'));
+});
+
+test('BL-027: email only, mobile only and both meet the contract', () => {
+  const em = buildLead(entry(base({ phone: '', email: 'qa.email@example.com', preferred_contact: 'email', context: { ref: 'BL-EM', consent: CONSENT } }))).lead;
+  assert.equal(em.email, 'qa.email@example.com'); assert.equal('phone' in em, false);
+  const ph = buildLead(entry(base({ context: { ref: 'BL-PH', consent: CONSENT } }))).lead;
+  assert.equal(ph.phone, '+919845012345'); assert.equal('email' in ph, false);
+  const both = buildLead(entry(base({ email: 'qa.both@example.com', context: { ref: 'BL-BOTH', consent: CONSENT } }))).lead;
+  assert.equal(both.phone, '+919845012345'); assert.equal(both.email, 'qa.both@example.com');
+  for (const x of [em, ph, both]) {
+    for (const k of Object.keys(x)) assert.ok(LIMITS[k], k);
+    assert.equal(x.lead_source, 'Brickloop Website'); assert.equal(x.lead_status, 'New');
+  }
+  // Neither: never sent
+  assert.deepEqual(buildLead(entry(base({ phone: '', email: '', context: { consent: CONSENT } }))).error, ['phone or email']);
+});
+
+test('BL-027: a refused login stops the run and hands the rest back untouched', async () => {
+  for (const status of [401, 403]) {
+    const items = [1, 2, 3, 4, 5, 6, 7].map(i => entry(CHANNELS.site_visit, i));
+    const logs = [];
+    const h = harness(items, () => new Response('{"error":"Unauthorized"}', { status }));
+    const r = await runSync({ env: ENV, fetch: h.fetch, batch: 5, log: m => logs.push(m) });
+    assert.equal(h.calls.crm.length, 1, 'one request, then stop');
+    assert.equal(h.calls.claim, 1, 'no further batch is claimed');
+    assert.deepEqual(h.calls.finish.map(f => [f.item, f.outcome]), [[1, 'failed'], [2, 'release'], [3, 'release'], [4, 'release'], [5, 'release']]);
+    assert.match(h.calls.finish[0].err, /did not accept the API credentials/);
+    assert.equal(r.counts.auth_failed, 1); assert.equal(r.counts.released, 4);
+    assert.ok(!logs.join('\n').includes('crm-pass'));
+  }
+});
+
+test('BL-027: a run stops claiming at its time budget, so it ends inside the Edge Function limit', async () => {
+  const items = Array.from({ length: 30 }, (_, i) => entry(CHANNELS.site_visit, i + 1));
+  let clock = 0;
+  const h = harness(items, n => { clock += 9000; return new Response(`{"ok":true,"id":"lead-${n}"}`, { status: 201 }); });
+  const r = await runSync({ env: ENV, fetch: h.fetch, now: () => clock });
+  // 5 per batch at 9 s each: batches start at 0 s and 45 s; the third would start at 90 s, past the 60 s budget
+  assert.equal(h.calls.claim, 2);
+  assert.equal(r.counts.delivered, 10);
+  assert.ok(clock <= 60000 + 5 * 10000, 'worst case stays within budget plus one batch of timeouts');
+  assert.ok(h.calls.finish.every(f => f.outcome === 'delivered'));
+});
+
+test('BL-027: a 2xx without a lead id, or with ok false, is never treated as a lead', () => {
+  for (const [status, body] of [[201, '{"ok":true}'], [201, '{"ok":false,"id":"x"}'], [200, '{"ok":true,"id":"x"}'], [201, '{"ok":true,"id":"  "}'], [201, 'not json'], [204, '']])
+    assert.equal(classify({ status, body }).outcome, 'uncertain', `${status} ${body}`);
 });

@@ -1400,12 +1400,14 @@
       ? '<p class="mute"><b>The sync has not run yet.</b> It runs every 5 minutes once the schedule is set up, and right after each enquiry.</p>'
       : `<p class="mute">Last sync run ${whenT(run.at)}${run.configured ? '' : '.'}${run.configured ? `: ${['delivered', 'retry', 'failed', 'uncertain'].map(k => [k, (run.counts || {})[k] || 0]).filter(x => x[1]).map(([k, x]) => x + ' ' + ({ delivered: 'synced', retry: 'to try again', failed: 'failed', uncertain: 'to reconcile' })[k]).join(', ') || 'nothing to send'}.` : ''}
          ${run.configured ? '' : ' <b>The CRM login is not set, so nothing can be sent.</b> Add the two CRM login secrets in Supabase, under Edge Functions, Secrets.'}
+         ${run.configured && (run.counts || {}).auth_failed ? ' <b>The CRM refused the login in that run, so it stopped.</b> Check the two CRM login secrets in Supabase, then use Send now on the failed enquiry.' : ''}
          ${Date.now() - Date.parse(run.at) > 20 * 60000 ? ' The last run was over 20 minutes ago: the 5-minute schedule may not be running.' : ''}</p>`;
     const n = k => rows.filter(o => o.state === k).length;
     const kind = o => { const c = o.payload.context || {}; const k = c.intent || c.kind || o.payload.property_interest || ''; return SYNC_TYPE[k] || String(k).replace(/_/g, ' '); };
     const act = o => {
-      if (o.state === 'uncertain') return `<button class="lk" data-found="${o.id}">Found in CRM</button> <button class="lk" data-retry="${o.id}" data-risky="1">Send again</button>`;
-      if (['failed', 'duplicate', 'held'].includes(o.state)) return `<button class="lk" data-retry="${o.id}">Send now</button>${o.state === 'failed' ? ` <button class="lk" data-found="${o.id}">Found in CRM</button>` : ''}`;
+      if (o.state === 'uncertain') return `<button class="lk" data-found="${o.id}">Found in CRM</button>${mode === 'on' ? ` <button class="lk" data-retry="${o.id}" data-risky="1">Send again</button>` : ''}`;
+      // BL-027: nothing is sent while sending is held, so Send now shows only when it is on.
+      if (['failed', 'duplicate', 'held'].includes(o.state)) return `${mode === 'on' ? `<button class="lk" data-retry="${o.id}">Send now</button>` : ''}${o.state === 'failed' ? ` <button class="lk" data-found="${o.id}">Found in CRM</button>` : ''}`;
       return '';
     };
     const tile = (k, t) => `<div class="ttile st"><b>${n(k)}</b><span>${t}</span></div>`;

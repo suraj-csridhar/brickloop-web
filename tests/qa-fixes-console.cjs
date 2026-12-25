@@ -34,6 +34,7 @@ const projects = [{ id: 'p1', name: 'Test Home', developer: 'Sample Developer On
   updated_at: '2026-12-23T00:00:00Z' }];
 const writes = [];
 const runNote = { at: new Date(Date.now() - 2 * 60000).toISOString(), configured: false, counts: {} };
+let crmMode = 'on', outboxRows = []; // BL-027
 const query = (name) => {
   const st = { name, cols: '', opts: null, filters: [] };
   let payload;
@@ -56,7 +57,8 @@ const query = (name) => {
       else if (name === 'builders') res = { data: builders, error: null };
       else if (name === 'projects' && payload) res = { data: { id: 'p1' }, error: null };
       else if (name === 'projects') res = { data: projects, error: null };
-      else if (name === 'settings') res = { data: st.filters.some(f => f[1] === 'crm_sync_last_run') ? { value: runNote } : { value: 'on' }, error: null };
+      else if (name === 'settings') res = { data: st.filters.some(f => f[1] === 'crm_sync_last_run') ? { value: runNote } : { value: crmMode }, error: null };
+      else if (name === 'outbox') res = { data: outboxRows, error: null };
       return Promise.resolve(res).then(ok, bad);
     },
   };
@@ -214,6 +216,22 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   assert.match(text($('#page-view')), /Last sync run/);
   assert.match(text($('#page-view')), /The CRM login is not set, so nothing can be sent/);
   console.log('  ok the CRM tab shows the last sync run and warns when the CRM login is not set');
+
+  // ---------- BL-027: held means nothing can be sent from the console; a refused login is named ----------
+  const row = (id, state) => ({ id, state, payload: { lead_name: 'QA TEST', context: { intent: 'callback' } }, enquiry_ref: 'BL-QA' + id, crm_lead_id: null,
+    attempts: 1, last_error: state === 'failed' ? 'The CRM did not accept the API credentials (401).' : null, last_attempt_at: null, created_at: new Date().toISOString() });
+  outboxRows = [row(1, 'held'), row(2, 'failed'), row(3, 'uncertain')];
+  crmMode = 'held';
+  await go('#/console/dashboard'); await go('#/console/crm');
+  assert.equal($$('#page-view [data-retry]').length, 0, 'no Send now or Send again while held');
+  assert.equal($$('#page-view [data-found]').length, 2, 'Found in CRM still works while held');
+  crmMode = 'on'; Object.assign(runNote, { configured: true, counts: { failed: 1, auth_failed: 1, released: 4 } });
+  await go('#/console/dashboard'); await go('#/console/crm');
+  assert.equal($$('#page-view [data-retry]').length, 3, 'Send now on held and failed, Send again on reconciliation, when on');
+  assert.match(text($('#page-view')), /The CRM refused the login in that run, so it stopped/);
+  assert.doesNotMatch(text($('#page-view')), /The CRM login is not set/);
+  Object.assign(runNote, { configured: false, counts: {} }); crmMode = 'on'; outboxRows = [];
+  console.log('  ok BL-027: while held the CRM tab offers no way to send; once on it does, and a refused CRM login is named');
 
   // ---------- BL-QA-006: builder picker ----------
   await go('#/console/listings');

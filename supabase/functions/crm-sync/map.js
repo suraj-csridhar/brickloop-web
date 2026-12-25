@@ -10,6 +10,8 @@ export const LEAD_SOURCE = 'Brickloop Website';
 export const LEAD_STATUS = 'New';
 export const NOTES_MAX = 5000;
 export const TIMEOUT_MS = 10000;
+export const EMAIL_MAX = 200; // the CRM's email field
+export const EMAIL_MAX_SITE = 254; // what the website and database accept
 
 const TYPE = {
   site_visit: 'Site visit request', callback: 'Call back request', price: 'Price sheet request',
@@ -59,10 +61,15 @@ export function buildLead(item) {
   const consent = obj(c.consent);
   // A second opinion may come without a name (24 Dec review); the CRM needs one, so it carries the website reference instead.
   const name = cut(str(p.lead_name) || (str(c.intent) === 'second_opinion' && str(c.ref) ? `Name not given (${str(c.ref)})` : ''), 200), phone = str(p.phone);
-  const email = str(p.email).toLowerCase(), emailOk = !!email && email.length <= 200 && EMAIL.test(email);
+  const email = str(p.email).toLowerCase(), emailValid = !!email && email.length <= EMAIL_MAX_SITE && EMAIL.test(email);
+  // BL-027: the website and database take addresses up to 254 characters; the CRM's email field takes 200.
+  // A longer address never goes in the email field. With a mobile it goes in the notes; as the only contact, the entry fails
+  // with a reason that says what to do, so it is never dropped without anyone seeing it.
+  const emailOk = emailValid && email.length <= EMAIL_MAX, emailLong = emailValid && !emailOk;
   const bad = [];
   if (!name) bad.push('lead_name');
   if (phone && (phone.length < 5 || phone.length > 30)) bad.push('phone');
+  if (!phone && emailLong) return { error: ['email'], reason: `Not sent: the only contact is an email address longer than the CRM accepts (${EMAIL_MAX} characters). Add the lead in the CRM by hand with the website reference, then mark it Found in CRM.` };
   if (!phone && !emailOk) bad.push(email ? 'email' : 'phone or email');
   // Consent: the website records it with every enquiry. An entry without it is not sent.
   if (p.context && !str(consent.version) && !str(consent.record)) bad.push('consent');
@@ -83,14 +90,15 @@ export function buildLead(item) {
     : [proj, str(c.unit), str(r.configuration), str(r.property_type), str(r.home)].filter(Boolean);
   const seenI = new Set(), parts = interest.filter(x => !seenI.has(x.toLowerCase()) && seenI.add(x.toLowerCase()));
   lead.property_interest = cut(parts.length ? parts.join(' · ') : typeLabel(c, p), 200);
-  lead.notes = notes(p, c, r, a, consent);
+  lead.notes = notes(p, c, r, a, consent, emailLong ? email : '');
   return { lead };
 }
 
-function notes(p, c, r, a, consent) {
+function notes(p, c, r, a, consent, longEmail) {
   const L = [];
   const add = (k, v) => { v = str(v); if (v) L.push(`${k}: ${v}`); };
   add('Enquiry type', typeLabel(c, p));
+  add(`Email (too long for the CRM email field)`, longEmail);
   add('Service', SERVICE[str(r.service)] || '');
   add('Role', ROLE[str(r.role)] || r.role);
   add('Location', r.location);
@@ -167,8 +175,9 @@ export function classify({ status, body, error } = {}) {
     const keys = j && j.details && typeof j.details === 'object' ? Object.keys(j.details).filter(k => FIELDS.includes(k)) : [];
     return { outcome: 'failed', reason: `The CRM rejected the lead (400, validation failed${keys.length ? ' on ' + keys.join(', ') : ''}).` };
   }
+  // BL-027: a refused login fails every lead the same way, so the run stops here and leaves the rest Pending (stop).
   if (status === 401 || status === 403)
-    return { outcome: 'failed', reason: `The CRM did not accept the API credentials (${status}). Check the two Edge Function secrets, then send again.` };
+    return { outcome: 'failed', stop: true, reason: `The CRM did not accept the API credentials (${status}). Check the two Edge Function secrets, then send again.` };
   if (status === 429) return { outcome: 'retry', reason: 'The CRM asked us to slow down (429). It will be tried again.' };
   if (status === 500) {
     if (j && j.error === 'API not configured') return { outcome: 'retry', reason: 'The CRM says its API is not configured yet (500). It will be tried again.' };
