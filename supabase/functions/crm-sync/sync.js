@@ -9,7 +9,15 @@ export function serviceKey(env) {
   try { const k = JSON.parse(env.SUPABASE_SECRET_KEYS || '{}'); return k.default || Object.values(k)[0] || ''; } catch { return ''; }
 }
 
-export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3, batch = 10, timeoutMs = TIMEOUT_MS, log = () => {} }) {
+/* BL-027: a run must end well inside the Edge Function's time limit (150 seconds on the Free plan). An entry claimed by a run
+   that is cut off sits in Processing and, 10 minutes later, is marked Reconciliation required although it was never sent.
+   So a run claims small batches, starts no new batch after budgetMs, and hands back (releases) any claimed entry it will not
+   send: worst case budgetMs plus one batch of CRM timeouts (60 + 5 × 10 = 110 seconds). */
+export const RUN_BUDGET_MS = 60000;
+
+export async function runSync({ env, fetch: http = globalThis.fetch, batches = 6, batch = 5, timeoutMs = TIMEOUT_MS, budgetMs = RUN_BUDGET_MS,
+  now = () => Date.now(), log = () => {} }) {
+  const started = now();
   const user = env.LEADS_API_USER || '', pass = env.LEADS_API_PASSWORD || '';
   const base = String(env.SUPABASE_URL || '').replace(/\/+$/, ''), key = serviceKey(env);
   const rpc = async (name, args) => {
@@ -31,13 +39,16 @@ export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3
   if (!base || !key) throw new Error('database settings missing');
   const auth = basicAuth(user, pass);
   const counts = { delivered: 0, retry: 0, failed: 0, uncertain: 0 };
-  for (let i = 0; i < batches; i++) {
+  let stop = false;
+  for (let i = 0; i < batches && !stop && now() - started < budgetMs; i++) {
     const items = (await rpc('claim_outbox', { batch })) || [];
     for (const item of items) {
+      // After a refused login nothing more is sent in this run: the rest go back to Pending, untouched.
+      if (stop) { await rpc('finish_outbox', { item: item.id, outcome: 'release', err: null, crm_id: null }); counts.released = (counts.released || 0) + 1; continue; }
       const built = buildLead(item);
       let res;
       if (built.error) {
-        res = { outcome: 'failed', reason: `Not sent: the enquiry is missing or has an invalid ${built.error.join(', ')}.` };
+        res = { outcome: 'failed', reason: built.reason || `Not sent: the enquiry is missing or has an invalid ${built.error.join(', ')}.` };
       } else {
         const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeoutMs);
         try {
@@ -56,6 +67,7 @@ export async function runSync({ env, fetch: http = globalThis.fetch, batches = 3
       // Item ids and outcomes only: no names, numbers or credentials in the function's logs.
       log(`outbox ${item.id}: ${res.outcome}`);
       await rpc('finish_outbox', { item: item.id, outcome: res.outcome, err: res.reason || null, crm_id: res.crmId || null });
+      if (res.stop) { stop = true; counts.auth_failed = 1; log('crm-sync: the CRM refused the login; run stopped'); }
     }
     if (items.length < batch) break;
   }

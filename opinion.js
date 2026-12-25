@@ -216,7 +216,7 @@
         : `<p class="so-fine" id="so-reach-h">A mobile number or an email is enough.</p>
         <div class="so-two">
           <div class="fld"><label class="inp"><span>Mobile number</span><input id="so-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(S.phone)}" aria-describedby="so-reach-h so-phone-e"></label><p class="err" id="so-phone-e"></p></div>
-          <div class="fld"><label class="inp"><span>Email</span><input id="so-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(S.email)}" aria-describedby="so-reach-h so-email-e"></label><p class="err" id="so-email-e"></p></div>
+          <div class="fld"><label class="inp"><span>Email</span><input id="so-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" value="${esc(S.email)}" aria-describedby="so-reach-h so-email-e"></label><p class="err" id="so-email-e"></p></div>
         </div>
         ${A ? '<button type="button" class="lk" data-so="useacct">Use my account details instead</button>' : ''}`}
       <label class="inp"><span>Your name <i>Optional</i></span><input id="so-name" name="name" autocomplete="name" maxlength="120" value="${esc(S.name)}"></label>
@@ -265,7 +265,7 @@
       S.useLife = !!(fm.elements.useLife && fm.elements.useLife.checked);
       S.useYes = !!(fm.elements.useYes && fm.elements.useYes.checked);
     } else if (st === '3') {
-      if (fm.elements.phone) { S.phone = fm.elements.phone.value.slice(0, 20); S.email = fm.elements.email.value.slice(0, 254); }
+      if (fm.elements.phone) { S.phone = fm.elements.phone.value.slice(0, 20); S.email = fm.elements.email.value.slice(0, 200); }
       S.name = fm.elements.name.value.replace(/\s+/g, ' ').slice(0, 120);
       const r = $('input[name="reach"]:checked', fm); if (r) S.reach = r.value;
     }

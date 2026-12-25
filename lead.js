@@ -206,7 +206,7 @@
       <p class="hint" id="${id}-reach-h">A mobile number or an email is enough. Give both if you like.</p>
       <div class="two">
         <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-reach-h ${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
-        <div class="fld"><label class="inp"><span>Email</span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(m.email || '')}" aria-describedby="${id}-reach-h ${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>
+        <div class="fld"><label class="inp"><span>Email</span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" value="${esc(m.email || '')}" aria-describedby="${id}-reach-h ${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>
       </div>
       </div>
       ${extra}
@@ -292,7 +292,7 @@
 
   /* ---------- Checking and sending ---------- */
   const digits = p => String(p || '').replace(/[^0-9]/g, '');
-  const emailOk = e => !e || (e.length <= 254 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(e));
+  const emailOk = e => !e || (e.length <= 200 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(e));
   const phoneOk = p => /^(91|0)?[6-9][0-9]{9}$/.test(digits(p)) || (/^\s*\+/.test(p) && /^[1-9][0-9]{10,14}$/.test(digits(p)));
   const nice = m => {
     m = String(m || '');
@@ -358,7 +358,7 @@
     const noWay = !phone && !email;
     const phoneMsg = noWay ? 'Please add a mobile number or an email address.' : phone && !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : '';
     mark(fm, 'phone', phoneMsg); if (phoneMsg) bad.push(f.phone);
-    const emailMsg = email && !emailOk(email) ? 'Please check the email address.' : '';
+    const emailMsg = email.length > 200 ? 'Please use an email address of up to 200 characters, or add a mobile number instead.' : email && !emailOk(email) ? 'Please check the email address.' : '';
     mark(fm, 'email', emailMsg); if (emailMsg) bad.push(f.email);
     // A folded signed-in form opens again when something in it needs fixing.
     if (bad.some(x => x.closest('.lme[hidden]'))) { $('.lme', fm).hidden = false; $('.lwho', fm).hidden = true; }
