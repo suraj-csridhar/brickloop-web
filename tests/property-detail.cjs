@@ -74,8 +74,11 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.ok(!$('#cfg', v) && !$('.cfg-tabs', v), 'no invented room layout on a real listing');
   assert.match($('#p-homes .unitcta', v).textContent, /3 BHK/);
   assert.ok($('#p-homes [data-lead="price"][data-project="full"]', v), 'price sheet request for this home');
-  assert.match($('.xp-doc a', v).textContent, /Download the brochure \(PDF, 2.3 MB\)/);
-  ok("floor plans and the brochure show, with no schematic layout on a real listing");
+  // BL-030: the brochure is offered by email only; there is no download link or file address on the page
+  assert.match($('.bro', v).textContent, /Brochure PDF, 2.3 MB/);
+  assert.equal($('.bro [data-bro-open]', v).textContent, 'Email me the brochure');
+  assert.ok(!$('a[download]', v) && !v.innerHTML.includes('listing-brochures'), 'no public brochure link');
+  ok("floor plans show and the brochure is offered by email, with no schematic layout on a real listing");
 
   const feat = $('#p-feat', v);
   assert.equal($('#p-feat-h', v).textContent, 'Amenities and specifications');
@@ -119,11 +122,12 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   await go('#home/bare');
   assert.ok(!$('.xg', v), 'no drawing in place of photos');
   assert.equal($('.xp-price', v).textContent, 'Price on request');
-  assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), [], 'no configuration, possession, status or K-RERA rows');
-  assert.ok(!$('.xp-facts', v));
+  // BL-030: an unknown possession reads To be confirmed rather than being left out; nothing else is shown
+  assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), ['Possession'], 'no configuration, status or K-RERA rows');
+  assert.equal($('.xp-facts dd', v).textContent, 'To be confirmed');
   assert.doesNotMatch(v.textContent, /To be checked|Status to be confirmed|Not applicable|Bedroom 1|schematic until/);
   assert.ok(!$('#p-feat', v) && !$('.lnav [data-to="p-feat"]', v), 'no empty amenities section');
-  assert.ok(!$('.xp-doc', v) && !$('.xplans', v));
+  assert.ok(!$('.bro', v) && !$('.xplans', v));
   assert.ok($('svg.map', v) && /Schematic, not to scale/.test($('.mapbox', v).textContent), 'schematic map, labelled');
   assert.ok($('#p-homes [data-lead="price"]', v), 'price sheet request still offered');
   assert.equal($('#bl-ld').textContent.includes('Bare Home'), true);

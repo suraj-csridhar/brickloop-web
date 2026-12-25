@@ -24,6 +24,8 @@
       id: r.id, name: r.name, dev: r.developer, loc: r.locality, mm: r.micro_market, type,
       cfg: r.configuration || '', price: r.price_label || 'Price on request', status: st || 'Status to be confirmed',
       poss: r.possession || '', tags,
+      // BL-030: the explicit possession status. Left out when the database has no such columns yet, so the page reads the older text strictly.
+      ...('possession_status' in r ? { possStatus: r.possession_status, possYear: r.possession_year, possMonth: r.possession_month, possQuarter: r.possession_quarter } : {}),
       scene: old ? old.scene : type === 'apartment' ? (tags[0] || 'apartment') : type,
       size: old ? old.size : 'm',
       sample: r.is_sample, stage: r.sales_stage, eoi: r.eoi_open && ['pre_launch', 'new_launch'].includes(r.sales_stage), eoiRoute: r.eoi_route, enquiries: r.accepts_enquiries,
@@ -43,8 +45,10 @@
   // One try can be slow on mobile data, so wait up to 8 seconds and try once more before giving up.
   async function fetchRows() {
     const base = `${C.url}/rest/v1/projects?listing_state=eq.published&apikey=${encodeURIComponent(C.key)}`;
-    // Newest database first. An older one without the Selection notes, the property detail (BL-020), featured columns or Life Profile still lists homes.
+    // Newest database first. An older one without the possession status (BL-030), the Selection notes, the property detail (BL-020), featured columns or Life Profile still lists homes.
+    const poss = 'possession_status,possession_year,possession_month,possession_quarter';
     const urls = [
+      `${base}&select=${poss},selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,

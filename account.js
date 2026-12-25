@@ -176,7 +176,7 @@
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
   const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirements', second_opinion: 'Second opinion',
-    land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing' };
+    land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing', brochure_request: 'Brochure by email' };
   // Section 6: who is asking about a business service
   const ENQ_ROLE = { landowner: 'Landowner offering land', developer: 'Developer looking for land', occupier: 'Occupier looking for a location', owner: 'Owner offering a property' };
   // BL-024: how the console names what a request holds. Keys not listed here show as they are stored.
@@ -187,7 +187,8 @@
     area_sqft: 'Area (sq ft)', lease_type: 'Lease type',
     // 24 Dec review, section 10: the question-first second opinion
     concerns: 'Unsure about', concern_other: 'Something else', homes: 'Homes', no_shortlist: 'Not shortlisted yet', followup: 'Follow-up answer',
-    followup_q: 'Follow-up asked', life_profile: 'Life Profile (shared by buyer)', consent_at: 'Consent given', source: 'Started from', request_id: 'Request id' };
+    followup_q: 'Follow-up asked', life_profile: 'Life Profile (shared by buyer)', consent_at: 'Consent given', source: 'Started from', request_id: 'Request id',
+    consent_scope: 'They agreed to' };
   const SO_CONCERN = { price: 'Is the price justified?', developer: 'Can I rely on the developer?', location: 'Does the location work for me?',
     wait: 'Should I wait?', choose: 'Which shortlisted home should I choose?', other: 'Something else' };
   const SO_FOLLOW = { quote_excludes: 'What the quote leaves out', daily_journey: 'Daily journey that matters', decide_by: 'When they need to decide' };
@@ -751,11 +752,19 @@
     const open = async id => {
       const r = rows.find(x => x.id === id); if (!r) return;
       const isEoi = r.item === 'eoi';
-      const [{ data: evs }, sync] = await Promise.all([
+      const bro = !isEoi && (r.payload || {}).intent === 'brochure_request';
+      const [{ data: evs }, sync, sends] = await Promise.all([
         sb.from('enquiry_events').select('*').eq(isEoi ? 'eoi_id' : 'brief_id', id).order('at'),
         // BL-028: CRM delivery status for this enquiry, read from the queue (Super Admin only, as the queue's row rules say)
         has('admin') ? sb.from('outbox').select('id, state, crm_lead_id, attempts, last_error, last_attempt_at, delivered_at').eq('source_id', id).order('id', { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
+        // BL-030: each try at emailing the brochure, newest first
+        bro ? sb.from('brochure_deliveries').select('state, error, created_at, finished_at, link_expires_at').eq('brief_id', id).order('created_at', { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
       ]);
+      const BRO_STATE = { sent: 'Sent', failed: 'Not sent', sending: 'Sending' };
+      const broRows = (sends && sends.data) || [];
+      const broHtml = !bro ? '' : `<h3 class="h-s">Brochure emails</h3>
+        <p class="mute">They asked only for the brochure, by email. Their address is not consent to calls, follow-up or marketing, so this request is not sent to the CRM.</p>
+        ${sends && sends.error ? `<p>${esc(nice(sends.error))}</p>` : `<ul class="chg">${broRows.map(x => `<li><span class="tag ${x.state === 'sent' ? 'delivered' : x.state === 'failed' ? 'failed' : 'pending'}">${esc(BRO_STATE[x.state] || x.state)}</span> ${whenT(x.created_at)}${x.state === 'sent' && x.link_expires_at ? ' · link works until ' + whenT(x.link_expires_at) : ''}${x.error ? '<br><span class="mute">' + esc(x.error) + '</span>' : ''}</li>`).join('') || '<li class="mute">No attempts recorded.</li>'}</ul>`}`;
       const ob = ((sync && sync.data) || [])[0];
       const statuses = isEoi ? ['registered', 'sent_to_developer', 'verified', 'receipt_confirmed', 'readiness_call_done', 'launch_day', 'closed', 'not_interested', 'withdrawn'] : ['received', 'in_review', 'needs_info', 'matched', 'closed'];
       const d = $('#cdetail');
@@ -763,7 +772,8 @@
         <dl class="kv">${[['Client', r.full_name || 'No name given'], ['Mobile', r.phone], ['Email', mailOf(r)], ['Account', r.user_id ? 'Signed in when they sent it' : 'Guest, no account'], ['Assigned to', advOf(r) || (has('admin') ? 'Not assigned' : '')], ['Reach by', r.contact_channel], ['Best time', r.contact_time], ['Home', r.project_name], ['EOI type', r.eoi_type], ['Developer receipt', r.developer_receipt]].filter(x => x[1]).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}
         ${payloadRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
         ${sourceRows(r.payload).length ? `<h3 class="h-s">Where this enquiry came from</h3><dl class="kv">${sourceRows(r.payload).map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : ''}
-        ${has('admin') ? `<h3 class="h-s">CRM</h3><p>${ob ? `<span class="tag ${esc(ob.state)}">${esc(SYNC[ob.state] || ob.state)}</span>${ob.crm_lead_id ? ' · CRM lead id ' + esc(ob.crm_lead_id) : ''}${ob.last_attempt_at ? ' · last tried ' + whenT(ob.last_attempt_at) : ''}${ob.last_error && ob.state !== 'delivered' ? '<br><span class="mute">' + esc(ob.last_error) + '</span>' : ''} <a class="lk" href="#/console/crm">Open the CRM queue</a>` : '<span class="mute">Not in the CRM queue.</span>'}</p>` : ''}
+        ${has('admin') ? `<h3 class="h-s">CRM</h3><p>${ob ? `<span class="tag ${esc(ob.state)}">${esc(SYNC[ob.state] || ob.state)}</span>${ob.crm_lead_id ? ' · CRM lead id ' + esc(ob.crm_lead_id) : ''}${ob.last_attempt_at ? ' · last tried ' + whenT(ob.last_attempt_at) : ''}${ob.last_error && ob.state !== 'delivered' ? '<br><span class="mute">' + esc(ob.last_error) + '</span>' : ''} <a class="lk" href="#/console/crm">Open the CRM queue</a>` : `<span class="mute">${bro ? 'Kept on the website only.' : 'Not in the CRM queue.'}</span>`}</p>` : ''}
+        ${broHtml}
         <h3 class="h-s">Timeline</h3>
         <ol class="tl">${(evs || []).map(t => `<li><span>${whenT(t.at)}</span>${t.kind === 'assignment' ? 'Assigned to ' + esc(names[t.detail] || 'a team member') : esc(t.kind) + (t.detail ? ': ' + esc(t.detail) : '')}${t.visible_to_client ? ' <i class="mute">(client sees this)</i>' : ''}</li>`).join('') || '<li class="mute">No entries yet.</li>'}</ol>
         <form class="cform2" data-act="status">
@@ -804,6 +814,44 @@
     ['rera_number', 'K-RERA number', 'text'], ['checked_on', 'Checked on', 'date'], ['sources', 'Sources, one link per line', 'lines'],
     ['eoi_route', 'EOI type, for example Online, non-paid', 'text'],
   ];
+  /* BL-030: possession as a status, with the expected year and, if the developer confirmed one, a month or a quarter.
+     Replaces the free-text Possession field once the database has the status columns. */
+  const POSS = [['', 'Choose'], ['expected', 'Expected possession'], ['ready', 'Ready to move (confirmed)'], ['tbc', 'To be confirmed'], ['not_applicable', 'Not applicable (plots only)']];
+  const POSS_NAME = Object.fromEntries(POSS.slice(1));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const QTR = ['Jan to Mar', 'Apr to Jun', 'Jul to Sep', 'Oct to Dec'];
+  const WHEN = [['', 'Year only'], ...MON.map((m, i) => ['m' + (i + 1), m]), ...QTR.map((t, i) => ['q' + (i + 1), `Q${i + 1} (${t})`])];
+  const possWords = r => {
+    const U = window.BLUI;
+    if (!U || !U.possession) return POSS_NAME[r.possession_status] || 'Not set';
+    return U.possession({ type: r.home_type, possStatus: r.possession_status, possYear: r.possession_year, possMonth: r.possession_month, possQuarter: r.possession_quarter }).text;
+  };
+  function possFields(r, pre) {
+    const when = r.possession_month ? 'm' + r.possession_month : r.possession_quarter ? 'q' + r.possession_quarter : '';
+    return `<fieldset class="eoiopt" id="${pre}-poss"><legend>Possession</legend>
+      ${r.possession_review ? `<p class="mrev pending">To check: ${esc(r.possession_review)}</p>` : ''}
+      <div class="lgrid">${sel(pre + '-pst', 'Status', POSS, r.possession_status || '')}
+        <label class="inp" data-pexp><span>Expected year</span><input id="${pre}-pyr" type="number" min="2000" max="2100" step="1" inputmode="numeric" value="${esc(r.possession_year ?? '')}"></label>
+        <span data-pexp>${sel(pre + '-pwhen', 'Month or quarter, only if the developer confirmed it', WHEN, when)}</span></div>
+      <p class="fine dk">Shown the same way on cards, Homes, Compare and the property page, for example Expected possession: Dec 2029. Choose Ready to move only once handover is confirmed. Use To be confirmed when the developer has given no date, rather than guessing one.</p>
+    </fieldset>`;
+  }
+  function wirePoss(f, pre) {
+    const st = $('#' + pre + '-pst', f);
+    if (!st) return;
+    const sync = () => $$('[data-pexp]', f).forEach(x => { x.hidden = st.value !== 'expected'; });
+    st.addEventListener('change', sync); sync();
+  }
+  // Returns the four columns, or throws an Error with what to fix. homeType: for Not applicable, which is for plots only.
+  function readPoss(f, pre, homeType) {
+    const st = $('#' + pre + '-pst', f).value;
+    if (!st) throw Error('Choose a possession status. Use To be confirmed if the developer has not given a date.');
+    if (st === 'not_applicable' && homeType !== 'plot') throw Error('Not applicable is only for plots. Choose another possession status.');
+    if (st !== 'expected') return { possession_status: st, possession_year: null, possession_month: null, possession_quarter: null };
+    const y = $('#' + pre + '-pyr', f).value.trim(), w = $('#' + pre + '-pwhen', f).value;
+    if (!/^\d{4}$/.test(y) || +y < 2000 || +y > 2100) throw Error('Give the expected possession year, for example 2029.');
+    return { possession_status: 'expected', possession_year: +y, possession_month: w[0] === 'm' ? +w.slice(1) : null, possession_quarter: w[0] === 'q' ? +w.slice(1) : null };
+  }
   // Property page detail (BL-020): shown on the public page only when filled in.
   const pinText = r => r.map_lat != null && r.map_lng != null ? `${r.map_lat}, ${r.map_lng}` : '';
   function detailFields(r) {
@@ -885,6 +933,13 @@
     return { unit, bhk, total, until, tags };
   }
 
+  // A proposed change in words. The possession travels as one group and reads as it would on the site.
+  const changeWords = pr => {
+    const xs = Object.entries(pr || {}).filter(([k]) => !/^possession_(year|month|quarter)$/.test(k));
+    return xs.map(([k, x]) => k === 'possession_status' ? 'possession: ' + possWords({ possession_status: x || null, possession_year: pr.possession_year, possession_month: pr.possession_month, possession_quarter: pr.possession_quarter, home_type: 'plot' })
+      : k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · ');
+  };
+
   async function cList(box, editId, notice = '') {
     const [pj, ch, mq, rj, bq] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
@@ -944,11 +999,12 @@
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}${builders ? ' <button class="lk" data-builders>Builders</button>' : ''}</div>
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
-      ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <span class="mute">· sent ${when(c.submitted_at)}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
+      ${rows.some(r => r.possession_review && r.listing_state !== 'delisted') ? `<div class="cpanel"><h2 class="h-s">Possession to check</h2><p class="mute">These listings had possession wording that could not be read safely, or none at all. They show To be confirmed until someone chooses a status.</p><ul class="chg">${rows.filter(r => r.possession_review && r.listing_state !== 'delisted').map(r => `<li><b>${esc(r.name)}</b> <span class="mute">${esc(r.possession_review)}</span> ${(canPub && r.listing_state !== 'delisted') || r.listing_state === 'draft' ? `<button class="lk" data-edit="${esc(r.id)}">Edit</button>` : r.listing_state === 'published' ? `<button class="lk" data-prop="${esc(r.id)}">Propose a change</button>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(changeWords(c.proposed))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <span class="mute">· sent ${when(c.submitted_at)}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${rejected.length ? `<div class="cpanel"><h2 class="h-s">Changes not approved in the last 30 days</h2><ul class="chg">${rejected.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.keys(c.proposed || {}).map(k => k.replace(/_/g, ' ')).join(', '))} · ${when(c.reviewed_at)}${c.review_note ? ' · Reason: ' + esc(c.review_note) : ''}</span></li>`).join('')}</ul></div>` : ''}
       ${fbar('fl', 'Name, developer or area', [['state', 'State', Object.entries(LSTATE)], ['feat', 'Featured', [['yes', 'Featured'], ['no', 'Not featured']]], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-feat="${r.featured ? 'yes' : 'no'}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.featured ? '<br><b>Featured</b><span class="mute"> · position ' + esc(r.featured_order || 'not set') + '</span>' : '') + (r.delist_reason && r.listing_state === 'delisted' ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : '') + trail(r))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
+      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-feat="${r.featured ? 'yes' : 'no'}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span>${'possession_status' in r ? '<br><span class="mute">' + esc(possWords(r)) + '</span>' + (r.possession_review ? ' <span class="mrev pending">Possession to check</span>' : '') : ''}</td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.featured ? '<br><b>Featured</b><span class="mute"> · position ' + esc(r.featured_order || 'not set') + '</span>' : '') + (r.delist_reason && r.listing_state === 'delisted' ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : '') + trail(r))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
     const msg = $('#clmsg');
     const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
@@ -964,6 +1020,9 @@
       const hasDetail = isNew ? rows.some(x => 'amenities' in x) : 'amenities' in r;
       // The Brickloop Selection notes, once the database has them (homepage, 23 Dec)
       const hasNotes = isNew ? rows.some(x => 'selection_reason' in x) : 'selection_reason' in r;
+      // BL-030: the possession status, once the database has it; until then the older free text
+      const hasPoss = isNew ? rows.some(x => 'possession_status' in x) : 'possession_status' in r;
+      const fields = LF.filter(x => !(hasPoss && x[0] === 'possession'));
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t, [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
@@ -977,7 +1036,8 @@
         return `<label class="inp"><span>${t}${req ? ' *' : ''}</span><input id="lf-${k}" type="${ty === 'date' ? 'date' : 'text'}" value="${esc(val)}"></label>`;
       };
       d.innerHTML = `<form class="cpanel lform" novalidate><h2 class="h-m">${isNew ? 'New listing' : 'Edit ' + esc(r.name)}</h2>
-        <div class="lgrid">${LF.filter(x => x[0] !== 'eoi_route').map(inp).join('')}</div>
+        <div class="lgrid">${fields.filter(x => x[0] !== 'eoi_route').map(inp).join('')}</div>
+        ${hasPoss ? possFields(r, 'lf') : ''}
         <div class="checks">
           <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
           <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
@@ -1020,6 +1080,7 @@
       const wording = $('#lf-construction_status', f);
       stageSel.addEventListener('change', () => { if (!wording.value.trim() || STAGES.some(x => x[1] === wording.value.trim())) wording.value = stageName(stageSel.value) || ''; syncEoi(); });
       syncEoi();
+      wirePoss(f, 'lf');
       $('[data-close]', f).addEventListener('click', () => { d.innerHTML = ''; });
       f.addEventListener('submit', async e => {
         e.preventDefault();
@@ -1036,7 +1097,10 @@
             }
           } catch (error) { m.hidden = false; m.textContent = error.message; return; }
         }
-        LF.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
+        fields.forEach(([k, , ty]) => { const x = $('#lf-' + k, f).value.trim(); row[k] = ty === 'lines' ? x.split('\n').map(s => s.trim()).filter(Boolean) : (x || null); });
+        if (hasPoss) {
+          try { Object.assign(row, readPoss(f, 'lf', row.home_type)); } catch (error) { m.hidden = false; m.textContent = error.message; return; }
+        }
         if (hasDetail) {
           try { Object.assign(row, readDetail(f)); } catch (error) { m.hidden = false; m.textContent = error.message; return; }
         }
@@ -1049,7 +1113,7 @@
           row.featured_order = row.featured && pos.value ? Number(pos.value) : null;
           if (hasNotes) ['selection_reason', 'selection_compromise'].forEach(k => { row[k] = $('#lf-' + k, f).value.trim() || null; });
         }
-        const miss = LF.find(([k, , , req]) => req && !row[k]);
+        const miss = fields.find(([k, , , req]) => req && !row[k]);
         m.hidden = false;
         if (miss) { m.textContent = `Please fill in: ${miss[1]}.`; return; }
         if (builders) {
@@ -1109,16 +1173,28 @@
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const proposer = r => {
-      const d = $('#cdetail'), keys = [['price_label', 'Price label'], ['construction_status', 'Stage wording on the page'], ['possession', 'Possession'], ['availability', 'Availability'], ['checked_on', 'Checked on']];
+      const hasPoss = 'possession_status' in r;
+      const d = $('#cdetail'), keys = [['price_label', 'Price label'], ['construction_status', 'Stage wording on the page'], ...(hasPoss ? [] : [['possession', 'Possession']]), ['availability', 'Availability'], ['checked_on', 'Checked on']];
       d.innerHTML = `<form class="cpanel" novalidate><h2 class="h-m">Propose a change to ${esc(r.name)}</h2><p class="mute">A Super Admin applies it.</p>
         <div class="lgrid">${sel('pc-sales_stage', 'Stage', [['', 'No change (' + stageName(r.sales_stage) + ')'], ...STAGES.filter(x => x[0] !== r.sales_stage)], '')}${keys.map(([k, t]) => `<label class="inp"><span>${t}</span><input id="pc-${k}" type="${k === 'checked_on' ? 'date' : 'text'}" placeholder="${esc(r[k] || '')}"></label>`).join('')}</div>
+        ${hasPoss ? `<label class="consent"><input type="checkbox" id="pc-poss-on"><span>Change the possession (now: ${esc(possWords(r))})</span></label><div id="pc-poss-box" hidden>${possFields(r, 'pc')}</div>` : ''}
         ${r.eoi_open ? '<p class="fine dk">Moving the stage past launch switches EOIs off for this listing once approved.</p>' : ''}
         <label class="inp"><span>Why</span><input id="pc-reason"></label>
         <button class="btn" type="submit">Send for approval</button> <p class="done" role="status" hidden></p></form>`;
+      if (hasPoss) {
+        const on = $('#pc-poss-on', d);
+        on.addEventListener('change', () => { $('#pc-poss-box', d).hidden = !on.checked; });
+        wirePoss(d, 'pc');
+      }
       $('form', d).addEventListener('submit', async e => {
         e.preventDefault();
         const proposed = {}; [['sales_stage'], ...keys].forEach(([k]) => { const x = $('#pc-' + k, d).value.trim(); if (x) proposed[k] = x; });
         const m = $('.done', d); m.hidden = false;
+        if (hasPoss && $('#pc-poss-on', d).checked) {
+          // Sent as one group, as text, so the approval can also remove a month
+          try { Object.entries(readPoss(d, 'pc', r.home_type)).forEach(([k, x]) => { proposed[k] = x == null ? '' : String(x); }); }
+          catch (error) { m.textContent = error.message; return; }
+        }
         if (!Object.keys(proposed).length) { m.textContent = 'Change at least one field.'; return; }
         const { error } = await sb.from('project_changes').insert({ project_id: r.id, proposed, reason: $('#pc-reason', d).value.trim() || null });
         m.textContent = error ? nice(error) : 'Sent for approval.';
@@ -1266,7 +1342,8 @@
         <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < imgs.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i && isCoverKind(p.kind) ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}${reviewBtns(p)}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
         : '<p class="mempty">No images yet. Until an approved photo or render is added, the page shows a drawing.</p>'}
       <div class="mbro"><h3 class="h-s">Brochure</h3>
-        ${bro ? `<p><a class="lk" href="${esc(url(PDF, bro.path))}" target="_blank" rel="noopener">${esc(bro.file_name || 'Brochure.pdf')}</a> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p><div>${badge(bro)}</div>` : '<p class="mute">No brochure yet.</p>'}
+        ${bro ? `<p><button class="lk" type="button" data-bro-view>${esc(bro.file_name || 'Brochure.pdf')}</button> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p><div>${badge(bro)}</div>
+          <p class="fine dk">Visitors cannot download it. Once approved, the property page offers Email me the brochure, and the file goes by email with a link that works for 7 days. Floor plans stay public.</p>` : '<p class="mute">No brochure yet. Without an approved brochure, the property page offers none.</p>'}
         <p class="mute">One PDF, up to 20 MB. Once approved, anyone can download it from the listing page while the listing is published.</p>
         <div class="macts" data-bro><label class="btn ghost mfile"><input type="file" id="mpdf" accept="application/pdf,.pdf"><span>${bro ? 'Replace brochure' : 'Add brochure'}</span></label>${bro ? reviewBtns(bro) + '<button class="lk danger" type="button" data-rmb>Remove brochure</button>' : ''}</div></div>
       <p class="done" role="status" aria-live="polite" hidden></p></section>`;
@@ -1365,6 +1442,13 @@
       again((bro ? 'Brochure replaced.' : 'Brochure added.') + (boss ? '' : ' It waits for approval before it shows.'));
     });
     const bb = $('[data-bro]', d);
+    // BL-030: the brochure bucket is private, so the team opens it through a link that works for 5 minutes
+    $('[data-bro-view]', d)?.addEventListener('click', async () => {
+      const w = window.open('', '_blank');
+      const { data: link, error: er } = await sb.storage.from(PDF).createSignedUrl(bro.path, 300);
+      if (er || !link) { if (w) w.close(); say(er ? nice(er) : 'The brochure could not be opened.'); return; }
+      if (w) { w.opener = null; w.location = link.signedUrl; } else location.href = link.signedUrl;
+    });
     bb.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || !bro) return;
       if ('ok' in b.dataset) { if (await review([bro.id], true)) again('Brochure approved.'); }

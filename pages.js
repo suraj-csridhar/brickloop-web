@@ -10,7 +10,8 @@
 
   // Numbers from the sample price labels, for filtering and sorting only
   const lakh = p => { const m = /([\d.]+)\s*(Cr|L)/.exec(p); return m ? +m[1] * (m[2] === 'Cr' ? 100 : 1) : 0; };
-  const possKey = l => { const m = /(\w{3}) (\d{4})/.exec(l.poss || ''); return m ? +m[2] * 12 + 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3 : 0; };
+  // BL-030: ready first, then expected dates, then plots, then homes whose possession is to be confirmed
+  const possKey = l => (typeof l.possSort === 'number' ? l.possSort : 2e6);
 
   /* ================= Compare tray (shared by Homes and Compare) ================= */
   const cmp = [];
@@ -35,7 +36,7 @@
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
-      <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
+      <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>${esc(l.ps)}</dt><dd>${esc(l.pb)}</dd></div></dl>
       <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
@@ -45,7 +46,7 @@
     <div class="nm"><span class="label">${l.featured ? 'Featured · ' : ''}${l.sample === false ? '' : 'Sample · '}${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
-    <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
+    <div class="kv"><span>${esc(l.ps)}</span><b>${esc(l.pb)}</b></div>
     <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
@@ -190,7 +191,7 @@
     const ls = ids.map(byId);
     const rows = [
       ['Type', l => single[l.type]], ['Area', l => `${l.loc}, ${l.mm}`], ['Homes', l => `${l.cb} ${l.cs}`],
-      ['From', l => l.price], ['Possession', l => l.pb], ['Stage', l => l.status], ['Developer', l => l.dev],
+      ['From', l => l.price], ['Possession', l => l.possText], ['Stage', l => l.status], ['Developer', l => l.dev],
     ];
     const pick = L.filter(l => !ids.includes(l.id));
     v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home.' : 'Choose two or three homes to compare.', 'tight') + `
