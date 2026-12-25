@@ -254,3 +254,10 @@
   .xspec div{grid-template-columns:1fr;gap:4px}
   .xp-facts{grid-template-columns:1fr 1fr}
 }
+/* BL-030: Email me the brochure */
+.bro{margin:16px 0 0}
+.bro-h{margin:0 0 4px}
+.bro-f{display:grid;gap:10px;max-width:420px;margin:12px 0 0}
+.bro-f .btn{justify-self:start}
+.bro-f .fine{margin:0}
+.bro-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

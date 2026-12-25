@@ -20,12 +20,36 @@
     const ordered = m.filter(x => x.kind !== 'brochure').sort((a, b) => a.position - b.position);
     l.photos = ordered.filter(x => x.kind === 'photo' || x.kind === 'render').map(img);
     l.plans = ordered.filter(x => x.kind === 'floor_plan').map(img);
+    // BL-030: brochures are private files. The page only says one exists; it is sent by email on request.
     const b = m.find(x => x.kind === 'brochure');
-    if (b) {
-      const href = fileUrl('listing-brochures', b.path), name = b.file_name || 'Brochure.pdf';
-      l.brochure = { href, name, size: b.bytes ? mb(b.bytes) : '', dl: /^blob:/.test(href) ? href : href + '?download=' + encodeURIComponent(name) };
-    } else l.brochure = null;
+    l.brochure = b ? { size: b.bytes ? mb(b.bytes) : '' } : null;
     return l;
+  };
+
+  /* ---------- BL-030: possession, from an explicit status ----------
+     ready, expected (a year, with a month or a quarter if the developer confirmed one), tbc or not_applicable.
+     No status means nobody has confirmed one yet, so it reads To be confirmed. Ready to move is never worked out from
+     other words. One function gives every place the same wording: cards, Homes, Compare, the property page and the preview. */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // A listing read from a database without the status columns: only the exact older form "Possession Dec 2028" counts,
+  // and an empty plot is Not applicable, as the database change converts them. Everything else is To be confirmed.
+  const legacyPossession = l => {
+    const m = /^\s*Possession\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(20\d{2})\s*$/.exec(l.poss || '');
+    if (m) return { possStatus: 'expected', possYear: +m[2], possMonth: MON.indexOf(m[1]) + 1, possQuarter: null };
+    return { possStatus: !String(l.poss || '').trim() && l.type === 'plot' ? 'not_applicable' : null, possYear: null, possMonth: null, possQuarter: null };
+  };
+  const possession = l => {
+    const x = 'possStatus' in l ? l : { ...l, ...legacyPossession(l) };
+    const y = +x.possYear, mo = +x.possMonth, q = +x.possQuarter;
+    if (x.possStatus === 'expected' && y >= 2000 && y <= 2100) {
+      const when = mo >= 1 && mo <= 12 ? `${MON[mo - 1]} ${y}` : q >= 1 && q <= 4 ? `Q${q} ${y}` : String(y);
+      // Sorts by the last month the date could mean
+      const last = mo >= 1 && mo <= 12 ? mo : q >= 1 && q <= 4 ? q * 3 : 12;
+      return { label: 'Expected possession', value: when, text: 'Expected ' + when, sort: y * 12 + last };
+    }
+    if (x.possStatus === 'ready') return { label: 'Possession', value: 'Ready to move', text: 'Ready to move', sort: 0 };
+    if (x.possStatus === 'not_applicable') return { label: 'Possession', value: 'Not applicable', text: 'Not applicable', sort: 1e6 };
+    return { label: 'Possession', value: 'To be confirmed', text: 'To be confirmed', sort: 2e6 };
   };
   const renderTag = p => p && p.render ? '<span class="mtag">Developer render</span>' : '';
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
@@ -65,10 +89,10 @@
     return { cb: l.cfg || 'Homes', cs: '', units: [[l.cfg || single[l.type] || 'Home', kind === 'plot' ? 0 : n, kind]] };
   };
   const prep = l => {
-    const pb = /Possession (.+)/.exec(l.poss);
     const units = l.sample === false ? derive(l) : extra[l.id] || derive(l);
-    // Nothing stated about possession: "Not applicable" holds only for plots; other homes show nothing (BL-020).
-    return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : l.type === 'plot' ? 'Not applicable' : ''), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
+    const p = possession(l);
+    // ps: the label, pb: the value, possText: both in a few words, possSort: for Earliest possession (BL-030)
+    return withMedia({ ...l, ...units, ps: p.label, pb: p.value, possText: p.text, possSort: p.sort });
   };
   const L = BL.listings.map(prep);
   const byId = id => L.find(l => l.id === id);
@@ -120,7 +144,7 @@
       <h3>${esc(l.name)}</h3>
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
-      <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div>${l.pb ? `<div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div>` : ''}</dl>
+      <dl><div><dt>${l.lifeQuote ? 'All-in' : 'From'}</dt><dd>${esc(l.price)}</dd></div><div><dt>${esc(l.ps)}</dt><dd>${esc(l.pb)}</dd></div></dl>
       <div class="foot"><span class="st">${l.statusKnown === false ? '' : esc(l.status) + ' · '}${esc(l.dev)}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
@@ -215,6 +239,79 @@
   const fmtDay = d => { const t = new Date(d + 'T00:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   // A specification may read "Flooring: vitrified tiles"; a short part before the colon becomes its label.
   const specRow = t => { const i = t.indexOf(':'), k = t.slice(0, i).trim(), d = t.slice(i + 1).trim(); return i > 0 && k.length <= 40 && d ? [k, d] : ['', t]; };
+  /* ---------- BL-030: Email me the brochure ----------
+     Shown only when the home has an approved brochure and takes enquiries. The visitor gives an email address and nothing
+     else; a signed-in visitor's address is filled in. The Edge Function "brochure-request" emails a link that works for 7 days.
+     Every answer is said as it is: nothing is called sent unless the email service took it. */
+  const brochureBox = l => `<div class="bro" data-bro="${esc(l.id)}">
+      <p class="bro-h"><b>Brochure</b>${l.brochure.size ? ` <span class="mute">PDF, ${esc(l.brochure.size)}</span>` : ''}</p>
+      <button type="button" class="lk" data-bro-open aria-expanded="false" aria-controls="bro-f">Email me the brochure</button>
+      <form class="bro-f" id="bro-f" novalidate hidden>
+        <label class="inp"><span>Your email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="bro-use"></label>
+        <label class="bro-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn" type="submit">Email me the brochure</button>
+        <p class="fine dk" id="bro-use">We use this address only to send this brochure. No account, no phone number and no marketing.</p>
+        <p class="fine dk">Brochures can be out of date. For today's prices and which homes are still available, ask an advisor.</p>
+        <p class="done" role="status" aria-live="polite" hidden></p>
+      </form>
+    </div>`;
+  const BRO_SAYS = {
+    sent: e => `Sent to ${e}. Look for an email from Brickloop. Its link works for 7 days.`,
+    already_sent: e => `We emailed this brochure to ${e} in the last day. Check your inbox and spam folder. If it has not arrived, ask an advisor.`,
+    sending: e => `The brochure is already on its way to ${e}. Check your inbox in a few minutes.`,
+    rate_limited: () => 'Too many brochure requests just now. Please try again in an hour.',
+    no_brochure: () => 'This brochure cannot be emailed right now. An advisor can help.',
+    bad_email: () => 'Check the email address, for example name@example.com.',
+    bad_request: () => 'Check the email address, for example name@example.com.',
+    unavailable: () => 'We could not send the brochure just now, so nothing was sent. Please try again later.',
+    failed: () => 'The email did not go through, so nothing was sent. Please try again.',
+    error: () => 'Something went wrong, so nothing was sent. Please try again.',
+    lost: () => 'We could not confirm whether the email went. Check your inbox in a few minutes, or try again.',
+  };
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  async function session() {
+    try { return window.BLDB ? (await window.BLDB.auth.getSession()).data.session : null; } catch (e) { return null; }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-bro-open]'); if (!b) return;
+    const f = $('#bro-f'), open = f.hidden;
+    f.hidden = !open; b.setAttribute('aria-expanded', open);
+    if (!open) return;
+    const input = f.elements.email;
+    input.focus();
+    const s = await session();
+    if (s && s.user && s.user.email && !input.value) input.value = s.user.email;
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest && e.target.closest('.bro-f'); if (!f) return;
+    e.preventDefault();
+    const box = f.closest('[data-bro]'), msg = $('.done', f), btn = $('button[type=submit]', f), input = f.elements.email;
+    const say = (t, retry) => { msg.hidden = false; msg.textContent = t; btn.textContent = retry ? 'Try again' : 'Email me the brochure'; };
+    const email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) { say(BRO_SAYS.bad_email()); input.focus(); return; }
+    if (btn.disabled || !CFG.url) return;
+    // The same address again after a lost answer reuses the request id, so the reply says what really happened.
+    if (f.dataset.ridFor !== email.toLowerCase()) { f.dataset.rid = uuid(); f.dataset.ridFor = email.toLowerCase(); }
+    btn.disabled = true; btn.textContent = 'Sending…'; msg.hidden = true;
+    const s = await session();
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 25000);
+    let status = 'lost';
+    try {
+      const r = await fetch(CFG.url.replace(/\/+$/, '') + '/functions/v1/brochure-request', {
+        method: 'POST', signal: ac.signal,
+        headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + (s && s.access_token ? s.access_token : CFG.key) },
+        body: JSON.stringify({ project_id: box.dataset.bro, email, request_id: f.dataset.rid, website: f.elements.website.value }),
+      });
+      const j = await r.json().catch(() => ({}));
+      status = BRO_SAYS[j && j.status] ? j.status : r.ok ? 'lost' : 'error';
+    } catch (err) { status = 'lost'; } finally { clearTimeout(timer); }
+    btn.disabled = false;
+    // A definite failure gets a new request id, so trying again really tries again.
+    if (['failed', 'unavailable', 'error'].includes(status)) delete f.dataset.ridFor;
+    say(BRO_SAYS[status](email), ['failed', 'unavailable', 'error', 'lost'].includes(status));
+    if (['sent', 'already_sent', 'sending'].includes(status)) btn.textContent = 'Send to another address';
+  });
+
   function features(l) {
     const am = l.amenities || [], sp = l.specs || [];
     if (!am.length && !sp.length) return '';
@@ -252,7 +349,7 @@
     const real = l.sample === false, wa = window.BLLead ? window.BLLead.wa(window.BLLead.waText(l)) : '';
     const facts = [
       real ? ['Configuration', l.cfg] : ['Homes', `${l.cb} ${l.cs}`.trim()],
-      l.pb ? [l.ps, l.pb] : null,
+      [l.ps, l.pb],
       l.statusKnown !== false && l.status ? ['Status', l.status] : null,
       l.rera ? ['K-RERA', l.rera] : null,
     ].filter(x => x && x[1]);
@@ -274,7 +371,7 @@
           </div>
           ${gallery}
           ${facts.length ? `<dl class="xp-facts" style="--n:${facts.length}">${facts.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>` : ''}
-          ${l.brochure ? `<p class="xp-doc"><a class="lk" href="${esc(l.brochure.dl)}" download="${esc(l.brochure.name)}" target="_blank" rel="noopener">Download the brochure${l.brochure.size ? ` <span class="mute">(PDF, ${l.brochure.size})</span>` : ''}</a></p>` : ''}
+          ${l.brochure && open ? brochureBox(l) : ''}
         </section>
 
         <section class="xp-sec" id="p-homes" aria-labelledby="p-homes-h">
@@ -498,7 +595,7 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, preview, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, preview, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, possession, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   observe(document);
