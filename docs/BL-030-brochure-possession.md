@@ -44,18 +44,20 @@ Nothing becomes Ready to move by itself. On the live database today that means p
 
 `supabase/functions/brochure-request/` (deploy with JWT verification off; guests use it). It checks the request with the database, makes a 7-day signed link to the private file, sends one email through [Resend](https://resend.com)'s HTTP API and records the result.
 
+Emails go from `Brickloop <info@brickloop.co.in>` (Suraj's choice, 25 Dec 2026), so `brickloop.co.in` itself must be verified in Resend.
+
 Secrets, set in the Supabase dashboard, never in the repository:
 
-- `RESEND_API_KEY`: the Resend API key.
-- `BROCHURE_FROM`: the sender, on a domain verified in Resend, for example `Brickloop <brochures@brickloop.co.in>`.
+- `RESEND_API_KEY`: the Resend API key. The only one needed.
+- `BROCHURE_FROM` (optional): a different sender, on a domain verified in Resend.
 - `SITE_URL` (optional): the website address used in the email. Defaults to the GitHub Pages copy.
 
-Without the two secrets, every request is recorded as Not sent ("Email sending is not set up yet.") and the visitor is told nothing was sent.
+Without the key, every request is recorded as Not sent ("Email sending is not set up yet.") and the visitor is told nothing was sent.
 
 ## Going live, in order
 
-1. Create a Resend account, verify the sending domain (DNS records at the domain host) and create an API key.
-2. Set `RESEND_API_KEY` and `BROCHURE_FROM` in Supabase → Edge Functions → Secrets.
+1. Create a Resend account, add the domain `brickloop.co.in`, copy the records Resend shows into the domain's DNS, and wait for Verified. Resend's bounce records sit on a `send.brickloop.co.in` subdomain, so the mail records that deliver to info@ are not changed.
+2. Create a Resend API key with sending access only, and save it as `RESEND_API_KEY` in Supabase → Edge Functions → Secrets.
 3. Apply the migration. The brochure bucket is private from this moment, so existing download links stop working (there are no brochures live today).
 4. Deploy `brochure-request` with JWT verification off.
 5. Merge the pull request (GitHub Pages publishes it).

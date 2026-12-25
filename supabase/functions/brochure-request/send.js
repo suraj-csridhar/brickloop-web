@@ -6,7 +6,8 @@
    records the result (brochure_request_finish). Nothing is said to be sent unless the email service accepted it.
    Secrets (Supabase dashboard, never in the repository):
      RESEND_API_KEY   the email service key
-     BROCHURE_FROM    the sender, on a domain verified with the email service, for example "Brickloop <brochures@brickloop.co.in>"
+     BROCHURE_FROM    optional; the sender (defaults to Brickloop <info@brickloop.co.in>, Suraj's choice on 25 Dec 2026).
+                      Its domain must be verified with the email service.
      SITE_URL         optional; the website address used in the email (defaults to the GitHub Pages copy) */
 
 export const BUCKET = 'listing-brochures';
@@ -14,6 +15,7 @@ export const LINK_SECONDS = 7 * 24 * 3600;
 export const SEND_URL = 'https://api.resend.com/emails';
 export const TIMEOUT_MS = 10000;
 export const DEFAULT_SITE = 'https://suraj-csridhar.github.io/brickloop-web/';
+export const DEFAULT_FROM = 'Brickloop <info@brickloop.co.in>';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -136,9 +138,9 @@ export async function handle({ body, headers = {}, env, fetch: http = globalThis
     catch (e) { log('brochure-request: result not recorded for ' + ref); }
   };
   // Email sending must be set up before anything can go out. The request stays recorded, marked as not sent.
-  const apiKey = env.RESEND_API_KEY || '', from = env.BROCHURE_FROM || '';
-  if (!apiKey || !from) {
-    log('brochure-request: email sending is not set up (RESEND_API_KEY, BROCHURE_FROM)');
+  const apiKey = env.RESEND_API_KEY || '', from = env.BROCHURE_FROM || DEFAULT_FROM;
+  if (!apiKey) {
+    log('brochure-request: email sending is not set up (RESEND_API_KEY)');
     await finish(false, null, 'Email sending is not set up yet.');
     return out('unavailable', { ref });
   }

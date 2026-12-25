@@ -2,7 +2,7 @@
 // Usage: node --test tests/brochure-request.test.mjs   (no packages needed; nothing here reaches Supabase or sends email)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, buildEmail, istDay, SEND_URL, LINK_SECONDS } from '../supabase/functions/brochure-request/send.js';
+import { handle, buildEmail, istDay, SEND_URL, LINK_SECONDS, DEFAULT_FROM } from '../supabase/functions/brochure-request/send.js';
 
 const ENV = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'service-key', RESEND_API_KEY: 're_test', BROCHURE_FROM: 'Brickloop <brochures@example.org>', SITE_URL: 'https://site.example/' };
 const OK_START = { status: 'ok', ref: 'BL-AAAA1111', delivery: '11111111-1111-4111-8111-111111111111', path: 'p01/a b.pdf', file_name: 'Raintree brochure.pdf', bytes: 2400000, project_name: 'Raintree Court', project_id: 'p01' };
@@ -52,6 +52,14 @@ test('a guest gets one email with a 7-day link to the private file, and it is re
   assert.doesNotMatch(mail.body.text, /available units|final price|guaranteed|offer/i);
   const [fin] = w.finish();
   assert.equal(fin.sent, true); assert.equal(fin.provider_id, 'em_1'); assert.equal(fin.link_expires, new Date(NOW + LINK_SECONDS * 1000).toISOString());
+});
+
+test('without a sender setting the email goes from info@brickloop.co.in', async () => {
+  const w = world();
+  const r = await run(w, undefined, undefined, { ...ENV, BROCHURE_FROM: '' });
+  assert.equal(r.body.status, 'sent');
+  assert.equal(DEFAULT_FROM, 'Brickloop <info@brickloop.co.in>');
+  assert.equal(w.mails()[0].body.from, 'Brickloop <info@brickloop.co.in>');
 });
 
 test('the same address and day give the same network code; another day gives another', async () => {

@@ -1,7 +1,8 @@
 // BL-030 Edge Function "brochure-request": emails a home's approved brochure to the address a visitor gives.
 // Deploy with JWT verification off: guests use it, and the database applies the limits.
-// Secrets: RESEND_API_KEY and BROCHURE_FROM (and optionally SITE_URL), set in the Supabase dashboard, never in the repository.
-// Without them every request is recorded as not sent and the visitor is told the brochure could not be sent.
+// Secret: RESEND_API_KEY, set in the Supabase dashboard, never in the repository. Optional: BROCHURE_FROM (the sender,
+// default Brickloop <info@brickloop.co.in>) and SITE_URL. Without the key every request is recorded as not sent and the
+// visitor is told the brochure could not be sent.
 import { handle } from './send.js';
 
 const CORS = {
