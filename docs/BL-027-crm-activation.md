@@ -30,7 +30,7 @@ identical resubmits return the first reference; `FOR UPDATE SKIP LOCKED` claims;
 never resent by themselves; 400 is Failed with the field names only; lead source "Brickloop Website" and status "New" set in the
 function; logs carry entry ids and outcomes only; no credential in the repo or the browser code.
 
-Files: `supabase/migrations/20261225060000_crm_activation.sql` (+ rollback), `supabase/functions/crm-sync/map.js`, `sync.js`,
+Files: `supabase/migrations/20261225050716_crm_activation.sql` (+ rollback), `supabase/functions/crm-sync/map.js`, `sync.js`,
 `account.js`, `lead.js`, `opinion.js`, tests below.
 
 ## 3. Setting the CRM login (Suraj)

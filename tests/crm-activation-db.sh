@@ -19,7 +19,7 @@ run supabase/migrations/20261221035921_crm_sync.sql
 run supabase/migrations/20261223043436_qa_fixes.sql
 run supabase/migrations/20261223132952_service_enquiries.sql
 run supabase/migrations/20261224185025_second_opinion_request.sql
-run supabase/migrations/20261225060000_crm_activation.sql
+run supabase/migrations/20261225050716_crm_activation.sql
 echo "  ok the BL-027 migration applies on top of the live definitions"
 OUT=$(psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f supabase/tests/crm_activation_test.sql 2>&1) || { echo "$OUT" | grep -v '^$'; echo "FAILED"; exit 1; }
 echo "$OUT" | sed -n 's/.*NOTICE:  \(ok .*\)/  \1/p'
@@ -41,8 +41,8 @@ TOTAL=$(cat "$A" "$B" | wc -l); UNIQ=$(cat "$A" "$B" | sort -u | wc -l)
 rm -f "$A" "$B"
 [ "$TOTAL" -eq "$UNIQ" ] && [ "$UNIQ" -eq 20 ] || { echo "FAILED: concurrent claims $TOTAL total, $UNIQ unique"; exit 1; }
 echo "  ok two runs at once claim 20 entries between them, none twice"
-run supabase/migrations/20261225060000_crm_activation.sql
+run supabase/migrations/20261225050716_crm_activation.sql
 echo "  ok the BL-027 migration can be applied twice"
-run supabase/rollback/20261225060000_crm_activation.sql
+run supabase/rollback/20261225050716_crm_activation.sql
 psql -X -q -t -A -v ON_ERROR_STOP=1 -d "$DB" -c "select count(*) from public.outbox" >/dev/null
 echo "  ok the rollback applies and the queue is kept"

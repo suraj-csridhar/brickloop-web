@@ -1,4 +1,4 @@
--- Rollback for 20261225060000_crm_activation.sql (BL-027): puts back the BL-025 definitions that were live before it.
+-- Rollback for 20261225050716_crm_activation.sql (BL-027): puts back the BL-025 definitions that were live before it.
 -- Entries are left as they are.
 
 create or replace function public.claim_outbox(batch integer default 10)

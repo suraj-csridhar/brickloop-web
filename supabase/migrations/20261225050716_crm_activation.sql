@@ -9,7 +9,7 @@
 -- 4. set_crm_delivery('held') also moves Pending entries back to Held, so the console shows that they wait.
 -- 5. enqueue_crm_lead takes the mobile saved with the enquiry first (what the visitor typed, already checked and
 --    written as +country code), then the account's. The email already worked this way. The name stays the account's.
--- Rollback: supabase/rollback/20261225060000_crm_activation.sql.
+-- Rollback: supabase/rollback/20261225050716_crm_activation.sql.
 
 create or replace function public.claim_outbox(batch integer default 10)
  returns setof public.outbox
