@@ -28,6 +28,10 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 - `*.svg` original Brickloop logo files, unchanged
 - `fonts/` Newsreader and Geist (SIL Open Font License)
 
+## Brochures and possession (BL-030)
+- Brochures are private files. A home with an approved brochure offers **Email me the brochure**: the visitor gives an email address only and gets a 7-day link (Edge Function `brochure-request`, which needs the `RESEND_API_KEY` and `BROCHURE_FROM` secrets). Floor plans stay public. Requests show in Enquiries as Brochure by email and are not sent to the CRM.
+- Possession is a status on each listing (Expected with a year and optional month or quarter, Ready to move, To be confirmed, Not applicable for plots), shown the same way on every page. See `docs/BL-030-brochure-possession.md`.
+
 ## Catalog and enquiry testing
 - The catalog reads published projects from the configured Supabase project. Once any real (non-sample) project is published, only real projects show. Until then the published samples show, each labelled Sample. Setting `previewOnly: true` in `config.js` shows the bundled samples without asking the database.
 - The GitHub Pages enquiry forms write to the configured Supabase project and can reach the Brickloop team. Use the private QA preview for layout and form-opening checks, or a staging Supabase project for submission tests.

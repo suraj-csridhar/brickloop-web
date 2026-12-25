@@ -1442,16 +1442,15 @@
       again((bro ? 'Brochure replaced.' : 'Brochure added.') + (boss ? '' : ' It waits for approval before it shows.'));
     });
     const bb = $('[data-bro]', d);
+    // BL-030: the brochure bucket is private, so the team opens it through a link that works for 5 minutes
+    $('[data-bro-view]', d)?.addEventListener('click', async () => {
+      const w = window.open('', '_blank');
+      const { data: link, error: er } = await sb.storage.from(PDF).createSignedUrl(bro.path, 300);
+      if (er || !link) { if (w) w.close(); say(er ? nice(er) : 'The brochure could not be opened.'); return; }
+      if (w) { w.opener = null; w.location = link.signedUrl; } else location.href = link.signedUrl;
+    });
     bb.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || !bro) return;
-      // BL-030: the brochure bucket is private, so the team opens it through a link that works for 5 minutes
-      if ('broView' in b.dataset) {
-        const w = window.open('', '_blank');
-        const { data: link, error: er } = await sb.storage.from(PDF).createSignedUrl(bro.path, 300);
-        if (er || !link) { if (w) w.close(); say(er ? nice(er) : 'The brochure could not be opened.'); return; }
-        if (w) { w.opener = null; w.location = link.signedUrl; } else location.href = link.signedUrl;
-        return;
-      }
       if ('ok' in b.dataset) { if (await review([bro.id], true)) again('Brochure approved.'); }
       else if ('no' in b.dataset) { if (await review([bro.id], false)) again('Brochure not approved.'); }
       else if ('rmb' in b.dataset) {
