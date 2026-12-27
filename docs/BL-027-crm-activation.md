@@ -95,3 +95,18 @@ Sign-off needs a confirmed CRM record for at least the three contract cases.
 - Regression: `tests/crm-sync-db.cjs`, `tests/second-opinion-db.sh`, `tests/service-enquiries-db.sh`, `tests/qa-fixes-db.sh`,
   `tests/requirement-capture-db.cjs`, `tests/qa-fixes-console.cjs` (adds the held console check), `tests/second-opinion-ui.cjs`,
   `tests/section6-ui.cjs`, `tests/requirement-console.cjs`, `tests/admin-readiness-console.cjs`
+
+## 7. Live test 1 and root cause (25 to 27 Dec 2026)
+Run on 25 Dec 06:47 UTC with Suraj's yes: three QA TEST enquiries (BL-1329A916 email only, BL-54B612C9 mobile only,
+BL-F0408781 both). The CRM answered **401** to the first; the run stopped and handed the other two back (fix G4). No lead was
+made. Sending went back to held. BL-B9BB3660 was kept out of the CRM with a note. Function logs from 25 Dec are past the
+plan's retention; the stored reason is the record.
+
+Read from the CRM's own code (`suraj-csridhar/brickloop-deal-flow`, `src/routes/api/public/leads.ts`, read only):
+| Finding | Effect | Fix |
+|---|---|---|
+| R1. The CRM compares the Basic Auth user and password with its own `LEADS_API_USER` and `LEADS_API_PASSWORD`, exactly (case, spaces, line breaks). Missing values give 500, not 401 | The 401 means the Supabase secrets differ from the CRM's own. The website's header encodes exactly `user:password` (tested) | Suraj makes both pairs identical (CRM hosting secrets and Supabase Edge Function secrets) and publishes the CRM if its host needs it |
+| R2. The CRM requires `phone` (API schema `min(5)`, `leads.phone NOT NULL`) | Every email-only enquiry would be refused (400) | Suraj's decision: the CRM accepts email-only leads (change in the CRM), or another rule |
+| R3. The CRM keeps one lead per name and mobile (`leads_name_phone_unique`) and answers 409 | A second enquiry from the same person makes no new lead | 409 now reads as a clear Failed reason ("already has a lead … mark it Found in CRM"); never resent |
+| R4. 400 replies carry zod's `fieldErrors` | Field names were missing from the stored reason | Reasons now name the fields (phone, email …) without the CRM's words |
+| R5. Website leads are saved with no `assigned_to` | They arrive unassigned | Suraj confirms who assigns them in the CRM |

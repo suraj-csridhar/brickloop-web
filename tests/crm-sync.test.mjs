@@ -318,3 +318,32 @@ test('BL-027: a 2xx without a lead id, or with ok false, is never treated as a l
   for (const [status, body] of [[201, '{"ok":true}'], [201, '{"ok":false,"id":"x"}'], [200, '{"ok":true,"id":"x"}'], [201, '{"ok":true,"id":"  "}'], [201, 'not json'], [204, '']])
     assert.equal(classify({ status, body }).outcome, 'uncertain', `${status} ${body}`);
 });
+
+/* ---------- BL-027: replies as the CRM's own code (brickloop-deal-flow src/routes/api/public/leads.ts) writes them ---------- */
+test('BL-027: the CRM\'s real reply shapes', () => {
+  // 400 from zod flatten(): field names are read from fieldErrors, the CRM's words are never stored
+  const v = classify({ status: 400, body: JSON.stringify({ error: 'Validation failed', details: { formErrors: [], fieldErrors: { phone: ['Required'], email: ['Invalid email'] } } }) });
+  assert.equal(v.outcome, 'failed');
+  assert.match(v.reason, /validation failed on phone, email\)/);
+  assert.ok(!v.reason.includes('Required') && !v.reason.includes('Invalid email'));
+  // 409: one lead per name and mobile in the CRM; never resent
+  const d = classify({ status: 409, body: JSON.stringify({ ok: false, code: 'LEAD_ALREADY_EXISTS', error: 'A lead with this name and phone number already exists. No new lead was created.' }) });
+  assert.equal(d.outcome, 'failed');
+  assert.match(d.reason, /already has a lead with this name and mobile \(409\).*Found in CRM/);
+  // 401 with WWW-Authenticate, as the CRM sends it
+  const a = classify({ status: 401, body: '{"error":"Unauthorized"}' });
+  assert.equal(a.outcome, 'failed'); assert.equal(a.stop, true);
+  // 500 API not configured (CRM secrets missing on its side): retried
+  assert.equal(classify({ status: 500, body: '{"error":"API not configured"}' }).outcome, 'retry');
+  // 201 ok:true with a uuid id
+  assert.deepEqual(classify({ status: 201, body: '{"ok":true,"id":"0b6d7a3e-4c55-4f4b-8d2b-7c4b2a1e9f10"}' }), { outcome: 'delivered', crmId: '0b6d7a3e-4c55-4f4b-8d2b-7c4b2a1e9f10' });
+});
+
+test('BL-027: the Basic Auth header decodes, as the CRM decodes it, to exactly user:password', () => {
+  for (const [u, p] of [['brickloop-web', 'S3cret:with:colons'], ['user', 'pa ss'], ['user', 'p@ss!#%']]) {
+    const h = basicAuth(u, p);
+    assert.ok(h.startsWith('Basic '));
+    const dec = atob(h.slice(6).trim()), i = dec.indexOf(':');
+    assert.equal(dec.slice(0, i), u); assert.equal(dec.slice(i + 1), p);
+  }
+});
