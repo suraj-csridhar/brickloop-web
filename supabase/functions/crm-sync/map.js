@@ -172,12 +172,19 @@ export function classify({ status, body, error } = {}) {
     return { outcome: 'uncertain', reason: `The CRM replied ${status} without a lead id. Check the CRM before sending again.` };
   if (status === 400) {
     if (j && j.error === 'Invalid JSON body') return { outcome: 'failed', reason: 'The CRM could not read the request (400, invalid JSON).' };
-    const keys = j && j.details && typeof j.details === 'object' ? Object.keys(j.details).filter(k => FIELDS.includes(k)) : [];
+    // BL-027: the CRM sends zod's flatten() output, { formErrors, fieldErrors: { phone: [...] } }; older replies put fields at the top.
+    const d = j && j.details && typeof j.details === 'object' ? j.details : {};
+    const fe = d.fieldErrors && typeof d.fieldErrors === 'object' ? d.fieldErrors : d;
+    const keys = Object.keys(fe).filter(k => FIELDS.includes(k));
     return { outcome: 'failed', reason: `The CRM rejected the lead (400, validation failed${keys.length ? ' on ' + keys.join(', ') : ''}).` };
   }
   // BL-027: a refused login fails every lead the same way, so the run stops here and leaves the rest Pending (stop).
   if (status === 401 || status === 403)
     return { outcome: 'failed', stop: true, reason: `The CRM did not accept the API credentials (${status}). Check the two Edge Function secrets, then send again.` };
+  // BL-027: the CRM keeps one lead per name and mobile (leads_name_phone_unique) and answers 409 LEAD_ALREADY_EXISTS.
+  // No second lead is made, so sending again never helps: an admin finds the existing lead and marks the enquiry Found in CRM.
+  if (status === 409)
+    return { outcome: 'failed', reason: 'The CRM already has a lead with this name and mobile (409), so it made no new lead. Find that lead in the CRM, add this enquiry to it, then mark it Found in CRM.' };
   if (status === 429) return { outcome: 'retry', reason: 'The CRM asked us to slow down (429). It will be tried again.' };
   if (status === 500) {
     if (j && j.error === 'API not configured') return { outcome: 'retry', reason: 'The CRM says its API is not configured yet (500). It will be tried again.' };
