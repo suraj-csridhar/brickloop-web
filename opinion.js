@@ -52,8 +52,6 @@
   const SOURCES = ['hero', 'menu', 'home-example', 'note', 'property', 'compare', 'yes-test', 'true-cost', 'journal', 'direct', 'other'];
   const NEXT = 'A Brickloop advisor will review your question, explain the trade-offs and flag what still needs checking.';
   const NOT_INSTANT = 'A person reads every request, so the reply is not instant.';
-  // Draft wording for Suraj to approve. No fee amount is stated anywhere on the site, so none is given here.
-  const FEES = 'A developer may pay Brickloop a commission if you buy a home through us. If a separate fee would apply to you, we tell you the amount and ask for your agreement before any paid work starts. Sending this request does not commit you to a fee.';
   const CONSENT = {
     '': 'I agree that Brickloop may reply to this second-opinion request using the contact details above.',
     whatsapp: 'I agree that Brickloop may reply to this second-opinion request on WhatsApp.',
@@ -208,8 +206,7 @@
         <dl>${summary.map(([k, v], i) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd>${i < 2 ? `<button type="button" class="lk" data-so="edit" data-to="${i === 0 ? 1 : 2}" aria-label="Edit ${esc(k.toLowerCase())}">Edit</button>` : ''}</div>`).join('')}</dl>
         <button type="button" class="lk" data-so="edit" data-to="2">Edit the details</button>
       </div>
-      <div class="so-next"><p><b>What happens next.</b> ${esc(NEXT)} ${esc(NOT_INSTANT)}</p>
-        <p class="so-fee"><b>Fees.</b> ${esc(FEES)} <a class="lk" href="#/about" target="_blank" rel="noopener">About and fees<span class="sr"> (opens in a new tab)</span></a></p></div>
+      <div class="so-next"><p><b>What happens next.</b> ${esc(NEXT)} ${esc(NOT_INSTANT)}</p></div>
       ${useA ? `<div class="so-acct"><p>We’ll reply to the details on your Brickloop account:</p>
           <ul>${A.phone ? `<li>Mobile ${esc(maskPhone(A.phone))}</li>` : ''}${A.email ? `<li>Email ${esc(maskEmail(A.email))} <small>(your sign-in email)</small></li>` : ''}</ul>
           <button type="button" class="lk" data-so="change">Use a different mobile or email</button></div>`

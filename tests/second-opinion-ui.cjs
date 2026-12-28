@@ -74,10 +74,10 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.ok(text(pv).includes(X.change) && text(pv).includes(X.brief) && text(pv).includes(X.label));
   assert.match(text(pv), /Before paying/); assert.ok(text(pv).includes(X.beforePaying));
   assert.match(text($('.bl-scope', pv)), /A visit, not a payment\. This recommends which home to visit first\. It does not clear either home for payment\./);
-  assert.ok($('[data-print-note]', pv)); assert.ok($('a[href="#/about"]', pv), 'fee disclosure link');
+  assert.ok($('[data-print-note]', pv)); assert.ok($('a[href="#/about"]', pv), 'who reviews it link'); assert.doesNotMatch(text(pv), /\bfees?\b|commission/i, 'no fee wording');
   const noteBtn = $('[data-lead="second_opinion"]', pv);
   assert.equal(noteBtn.dataset.src, 'note');
-  ok('the full Decision Note draws from the same example, keeps the checks before paying, print and fees, and says a visit is not clearance to pay');
+  ok('the full Decision Note draws from the same example, keeps the checks before paying and print, mentions no fees, and says a visit is not clearance to pay');
 
   /* ---------- 3. Entry points open the same flow, question first ---------- */
   const entries = [];
@@ -173,10 +173,10 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   act('edit', '[data-to="1"]'); assert.equal(step(), 'Step 1 of 3'); submit(); submit(); assert.equal(step(), 'Step 3 of 3');
   ok('Back and Edit keep every answer; step 3 shows an editable summary');
 
-  /* ---------- 7. Step 3: what happens next, fees, contact, consent ---------- */
+  /* ---------- 7. Step 3: what happens next, contact, consent ---------- */
   const f3 = () => form();
   assert.match(text(flow()), /A Brickloop advisor will review your question, explain the trade-offs and flag what still needs checking\./);
-  assert.match(text($('.so-fee', flow())), /Fees\./);
+  assert.equal($('.so-fee', flow()), null); assert.doesNotMatch(text(flow()), /\bfees?\b|commission/i, 'no fee wording');
   assert.doesNotMatch(text(flow()), /instant opinion|within \d+ (minutes|hours)/i);
   const cons = f3().elements.consent; assert.equal(cons.checked, false, 'consent starts unticked');
   assert.ok($('#so-limits a[href="#/privacy"][target="_blank"]', flow()), 'privacy notice link');
@@ -201,7 +201,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   const share = text($('#so-share', flow()));
   assert.match(share, /Name Not given/); assert.match(share, /Mobile 98450 12345/); assert.match(share, /Email buyer@example.com/); assert.match(share, /Reply by WhatsApp/);
   assert.ok(!/@|98450/.test(w.location.href), 'no personal data in the address');
-  ok('step 3 explains what happens next and fees, takes a mobile or an email (name optional), offers WhatsApp or a chosen call, shows exactly what is shared, and needs an unticked consent that follows the chosen reply');
+  ok('step 3 explains what happens next with no fee wording, takes a mobile or an email (name optional), offers WhatsApp or a chosen call, shows exactly what is shared, and needs an unticked consent that follows the chosen reply');
 
   /* ---------- 8. Failure, retry, duplicate taps ---------- */
   f3().elements.consent.checked = true;

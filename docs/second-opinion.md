@@ -10,7 +10,7 @@ the existing enquiry path (`submit_lead`, CRM queue, `crm-sync`) are reused, not
   three paths. The old "Read a Decision Note" path is removed (it duplicated the example). Two columns on desktop
   (Home A beside Home B), stacked on phones; the recommendation is always visible. Actions: Read the full Decision Note
   (`#/decision-note`) and Get a second opinion (opens the flow below, carrying no home or amount from the example).
-- **Full note**: same example, plus the trade-off, Before paying, print or PDF, and the "Who reviews it and who pays" link.
+- **Full note**: same example, plus the trade-off, Before paying, print or PDF, and the "Who reviews it" link.
   A new line separates a visit from payment: "A visit, not a payment. This recommends which home to visit first. It does
   not clear either home for payment." Its action is now Get a second opinion.
 
@@ -26,7 +26,7 @@ the existing enquiry path (`submit_lead`, CRM queue, `crm-sync`) are reused, not
   follow-up from the first concern that has one (price: what the quote leaves out; location: which daily journey; wait:
   when they need to decide). Life Profile answers and YES Test open questions are offered, unticked, and sent only if
   ticked. No uploads.
-- **Step 3**: editable summary, what happens next, fees, contact (mobile or email; name optional; a signed-in buyer sees a
+- **Step 3**: editable summary, what happens next, contact (mobile or email; name optional; a signed-in buyer sees a
   masked account mobile and email with Change), reply choice (WhatsApp, a chosen call, or email), exactly what is sent,
   an unticked consent worded for the chosen reply (a new choice asks again), the limits of that consent and the privacy
   notice (new tab). Request my second opinion saves one request; the confirmation and reference show only after the save.
@@ -48,9 +48,8 @@ the existing enquiry path (`submit_lead`, CRM queue, `crm-sync`) are reused, not
 **Order of release**: the migration was applied and `crm-sync` redeployed before the merge. CRM sending stays off until its login secrets are set.
 
 ## Draft wording for Suraj to approve
-- Fees: "A developer may pay Brickloop a commission if you buy a home through us. If a separate fee would apply to you, we
-  tell you the amount and ask for your agreement before any paid work starts. Sending this request does not commit you to a fee."
-  No fee amount is stated anywhere in the repository, so none is given.
+- Fees: removed on 28 Dec 2026 on Suraj's instruction ("we are not supposed to openly mention our fees to customer").
+  The site states no Brickloop fee or commission anywhere.
 - What happens next: "A Brickloop advisor will review your question, explain the trade-offs and flag what still needs
   checking. A person reads every request, so the reply is not instant."
 - Consent (one, by reply choice): "I agree that Brickloop may reply to this second-opinion request on WhatsApp." / "… may call
