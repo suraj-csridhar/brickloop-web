@@ -5,7 +5,7 @@ Built on main at cd6cb89 (after PR #38). On Suraj's yes (23 Dec 2026) the migrat
 ## What changed
 - **Header** (`index.html`, `nav.js`, `nav.css`): Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon.
   Homes: Brickloop Selection (`#discover`), Life Profile, How we assess, The YES Test, Decision Note, Get a second opinion.
-  About: About & fees, How we assess, Our Partners (`#/partners`), Credentials (`#/about/credentials`, the K-RERA registration block on About).
+  About: About, How we assess, Our Partners (`#/partners`), Credentials (`#/about/credentials`, the K-RERA registration block on About).
   The menus are disclosure buttons: click, Enter or Space; Down and Up open and move in; Home, End; Escape closes and returns focus;
   Tab out or a click elsewhere closes on larger screens. On phones they fold open inside the Menu panel, which also carries Speak to us.
   The account icon keeps the existing sign-in behaviour (`account.js` changes its hidden label to Sign in or Account).

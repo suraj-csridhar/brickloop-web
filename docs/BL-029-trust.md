@@ -13,7 +13,7 @@ and BL-028 (admin readiness). No new table, bucket, role or admin screen. No tes
 | Create, edit, photo upload and replace, property and service, consent with staff-only note and who/when, preview, submit, return with reason, publish by a different Super Admin, unpublish, archive, restore, consent withdrawal, History | Team console → Testimonials (BL-021, BL-028) |
 | Backend permissions: row rules, column grants, guard trigger, four-eyes publish, audit log | migrations `20261220092707`, `20261221112517` |
 | Consent records private | `testimonial_staff_details()`; visitors and members cannot read consent, editor or approver fields |
-| Credibility basics on the site | Footer and About: K-RERA agent registration, registered address, phone, WhatsApp, email; "Who pays us?" on the homepage and About; Privacy notice; How we assess |
+| Credibility basics on the site | Footer and About: K-RERA agent registration, registered address, phone, WhatsApp, email; Privacy notice; How we assess |
 
 ## 2. Defects and gaps found
 1. No way to see more than the three homepage testimonials (§3 "a subtle way to explore additional testimonials").
@@ -53,7 +53,7 @@ Nothing below was changed. No credentials, partnerships, counts, ratings or awar
 | Footer, About | GSTIN 29KENPS1135D1Z6 | **Not in the confirmed details. Please confirm.** |
 | About, page titles, search preview, structured data | Trade name "Brickloop Advisors" | **Confirmed trade name is "Brickloop". Please confirm which to show.** |
 | About | "A second team member reviews findings before publication" | True of the software; today there is one Super Admin, so it holds once a second approver is active |
-| About, homepage | Commission: "the developer may pay Brickloop" | Accurate but general. No per-home commission or affiliation list exists. Decide whether to disclose per home |
+| About, homepage | Commission and fees | Removed 28 Dec 2026 on Suraj's instruction: the site does not mention Brickloop's fees |
 | About | Advisor credentials | None claimed. Decide whether to name advisors |
 | Privacy notice | Whole notice | Still marked draft for approval |
 
