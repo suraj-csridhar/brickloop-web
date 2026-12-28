@@ -392,9 +392,15 @@
     if (arg === 'credentials') requestAnimationFrame(() => { const c = $('#credentials'); if (c) { c.scrollIntoView(); c.focus({ preventScroll: true }); } });
     v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
     <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
-    <section class="sec" aria-labelledby="founder-h"><div class="wrap bl-paper"><h2 class="h-l" id="founder-h">Meet the founder</h2>
-      <figure class="bl-founder"><img src="img/team/sandeep-ink-480.webp" srcset="img/team/sandeep-ink-480.webp 480w, img/team/sandeep-ink-960.webp 960w" sizes="(max-width: 640px) calc(100vw - 40px), 320px" width="960" height="960" loading="lazy" decoding="async" alt="Pen and ink drawing of Sandeep, Founder and Director of Brickloop, arms folded, in a jacket and open-collared shirt">
-        <figcaption><b>Sandeep</b><span>Founder and Director</span></figcaption></figure></div></section>
+    <section class="sec" aria-labelledby="founder-h"><div class="wrap bl-paper"><h2 class="h-l" id="founder-h">Meet the Founder</h2>
+      <div class="bl-founder"><figure><img src="img/team/sandeep-ink-480.webp" srcset="img/team/sandeep-ink-480.webp 480w, img/team/sandeep-ink-960.webp 960w" sizes="(max-width: 640px) calc(100vw - 40px), 320px" width="960" height="960" loading="lazy" decoding="async" alt="Pen and ink drawing of Sandeep Shridhar, Founder and Director of Brickloop Advisors, arms folded, in a jacket and open-collared shirt"></figure>
+        <div class="bl-founder-bio"><h3>Sandeep Shridhar</h3><span class="role">Founder &amp; Director, Brickloop Advisors</span>
+          <p class="lede">An entrepreneur’s perspective on real estate.</p>
+          <p>Before founding Brickloop, Sandeep worked across technology, financial services and hospitality, with companies including Paytm, PhonePe, Petpooja and Pine Labs. His entrepreneurial journey subsequently led him to build and operate three restaurants under Shikara Hospitality.</p>
+          <p>Having experienced business both as a service provider and an operator, he understands that real estate is never simply about space. It influences how families live, how businesses operate and how communities grow.</p>
+          <p>At Brickloop, he brings this perspective to residential advisory, land acquisition and retail leasing, combining on-ground understanding, commercial judgement and a research-led approach.</p>
+          <p class="principle">His guiding principle is simple: the right decision matters more than the next transaction.</p>
+          <a class="lk" href="https://www.linkedin.com/in/sandeepshridhar96/" target="_blank" rel="noopener">Connect on LinkedIn</a></div></div></div></section>
     <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
       <article class="bl-note"><dl>
         <div><dt>Selection</dt><dd>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</dd></div>
