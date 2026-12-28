@@ -1,0 +1,44 @@
+/* A day in Bengaluru: the homepage hero as a scroll story (day.js). html.day = the long layout, html.day-live = the drawing is running.
+   Without html.day (reduced motion, a phone held sideways, no script) the hero is the still one in ink.css. */
+.day-canvas,.day-cap,.day-end,.day-skip { display: none; }
+/* The drawing fades into the paper at its sides instead of ending in a straight cut */
+.day-wrap .city img { -webkit-mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
+
+html.day .day-wrap { height: 440vh; scroll-margin-top: var(--day-top,64px); }
+html.day .day-stage { position: sticky; top: var(--day-top,64px); height: calc(100vh - var(--day-top,64px) - var(--day-bar,0px)); height: calc(100svh - var(--day-top,64px) - var(--day-bar,0px)); overflow: hidden; overflow: clip; }
+html.day .day-stage .edition { position: relative; height: 100%; padding-block: 16px; }
+html.day .day-wrap .city::before { display: none; }   /* the sun is still the full stop */
+html.day-live .day-stage .edition { will-change: transform; }
+html.day-live .day-wrap .dot { color: transparent; }
+html.day-live .day-wrap .city { visibility: hidden; }
+html.day-live .day-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+
+html.day-live .day-cap { display: block; position: absolute; margin: 0; max-width: none; font: 400 clamp(44px,6vw,104px)/1.02 var(--serif); letter-spacing: -.028em; pointer-events: none; visibility: hidden; }
+.day-cap span { display: block; overflow: hidden; overflow: clip; padding: .06em .08em .2em 0; margin-bottom: -.2em; white-space: nowrap; }
+.day-cap i { display: block; font-style: normal; will-change: transform; }
+.day-cap em { letter-spacing: -.02em; }
+
+html.day-live .day-skip { display: inline-flex; align-items: center; position: absolute; right: var(--pad); bottom: 20px; min-height: 44px; padding: 0 16px; background: var(--white); border: 1px solid var(--black); color: var(--black); font: 500 14px/1 var(--sans); text-decoration: none; visibility: hidden; }
+.day-skip:hover { background: var(--black); color: var(--white); }
+
+html.day-live .day-end { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: var(--wrap); margin: auto; padding: 0 var(--pad); color: var(--white); visibility: hidden; }
+.day-end .day-t { margin: 0; max-width: none; font: 400 clamp(52px,9vw,140px)/.98 var(--serif); letter-spacing: -.03em; }
+.day-end .day-t span { display: block; overflow: hidden; overflow: clip; padding-bottom: .16em; margin-bottom: -.16em; }
+.day-end .day-t i { display: block; font-style: normal; }
+.day-end .day-s { margin: 28px 0 0; font: 400 clamp(24px,2vw,30px)/1.35 var(--serif); }
+.day-end .day-go { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin-top: clamp(20px,2.6vw,38px); padding: 0 22px; background: var(--black); color: var(--white); font: 500 15px/1 var(--sans); text-decoration: none; }
+.day-end .day-go:hover { text-decoration: underline; text-underline-offset: 5px; }
+.day-end :focus-visible { outline-color: var(--black); }
+
+@media (max-width: 900px) {
+  html.day .day-wrap { height: 360vh; }
+  html.day .day-stage .edition { align-content: start; padding-block: 28px 0; }
+}
+@media (max-width: 760px) { html.day { --day-bar: calc(57px + env(safe-area-inset-bottom)); } }   /* the phone contact bar (.abar) */
+@media (max-width: 900px) and (max-height: 720px) { html.day .day-stage .edition { padding-top: 18px; } html.day .day-wrap .city { margin-top: 20px; } }
+@media (min-width: 901px) and (max-height: 640px) {   /* short laptop windows: the whole hero still fits */
+  html.day .day-wrap .opening h1 { font-size: min(68px,14.2cqi,11.5vh); }
+  html.day .day-wrap .opening .intro { margin-top: 14px; }
+  html.day .day-wrap .opening .hx-close { margin-top: 8px; }
+  html.day .day-wrap .actions { margin-top: 16px; gap: 6px; }
+}

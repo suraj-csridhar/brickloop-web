@@ -40,6 +40,10 @@
 })();
 </script>
 <style>html.deep #home-view{display:none}</style>
+<script>
+/* The scroll story in the hero (day.js): on unless the visitor asked for less motion or holds a phone sideways. Off again if its script does not arrive. */
+if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-reduced-motion: reduce), (max-height: 480px) and (orientation: landscape)').matches) document.documentElement.classList.add('day');
+</script>
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
@@ -59,6 +63,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Brickloop","alternateName":"Brickloop Advisors","url":"https://www.brickloop.co.in/","logo":"https://www.brickloop.co.in/horizontal_two_color.svg","image":"https://www.brickloop.co.in/og-image.jpg","telephone":"+91 63628 80197","email":"info@brickloop.co.in","address":{"@type":"PostalAddress","streetAddress":"Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura","addressLocality":"Bengaluru","postalCode":"560016","addressRegion":"Karnataka","addressCountry":"IN"},"areaServed":"Bengaluru"}</script>
 <link rel="stylesheet" href="nav.css?v=20261223s6">
 <link rel="stylesheet" href="opinion.css?v=20261224so">
+<link rel="stylesheet" href="day.css?v=20261228day">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -95,7 +100,11 @@
 </header>
 
 <main id="home-view">
-  <section class="edition wrap" id="top" aria-labelledby="vh-h">
+  <!-- 01 The hero, and the scroll story it opens into (day.js, day.css). The captions and the last card repeat words found elsewhere on the page, so screen readers skip them. -->
+  <section class="day-wrap" id="top" aria-labelledby="vh-h">
+  <div class="day-stage">
+  <canvas class="day-canvas" aria-hidden="true"></canvas>
+  <div class="edition wrap">
     <div class="opening">
       <h1 id="vh-h"><span class="ln">A home changes</span> <span class="ln">more than your</span> <span class="ln"><em>address</em><span class="dot">.</span></span></h1>
       <p class="intro">Your commute. Your mornings. Your evenings together.</p>
@@ -106,6 +115,17 @@
       </div>
     </div>
     <figure class="city"><img data-src="bengaluru.webp?v=landmarks" data-srcset="bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w" sizes="(max-width: 900px) calc(100vw - 40px), 48vw" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"><script>if (!document.documentElement.classList.contains('deep')) BLHero();</script></figure>
+  </div>
+  <p class="day-cap" aria-hidden="true"><span><i>Your commute.</i></span></p>
+  <p class="day-cap" aria-hidden="true"><span><i>Your mornings.</i></span></p>
+  <p class="day-cap" aria-hidden="true"><span><i>Your evenings</i></span><span><i><em>together.</em></i></span></p>
+  <div class="day-end">
+    <p class="day-t" aria-hidden="true"><span><i>The Brickloop</i></span><span><i><em>Selection</em></i></span></p>
+    <p class="day-s" aria-hidden="true">Homes we believe are worth a closer look.</p>
+    <a class="day-go" href="#discover" data-to="discover">Explore our selection <span aria-hidden="true">→</span></a>
+  </div>
+  <a class="day-skip" href="#discover" data-to="discover">Skip to the homes&nbsp;<span aria-hidden="true">↓</span></a>
+  </div>
   </section>
   <!-- 02 The Brickloop Selection: up to three published homes from the editorial shortlist (featured, in their position order),
        each with the Super Admin's "Why we selected it" and "The compromise". Kinds of home and filters live on Homes. -->
@@ -205,5 +225,6 @@
 <script src="boot.js?v=20261228fd"></script>
 <!-- The lifestyle stories and the time calculator (BL-005 + BL-006) now sit inside the Life Profile, which reads them from here -->
 <script src="stories-core.js?v=20261224sel" defer></script>
+<script src="day.js?v=20261228day" defer onerror="document.documentElement.classList.remove('day')"></script>
 </body>
 </html>

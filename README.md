@@ -14,6 +14,7 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 
 ## Files
 - `index.html` page structure; `site.css`, `pages.css` styles
+- `day.js`, `day.css` the homepage hero's scroll story: the full stop after "address" becomes the sun over the Bengaluru drawing and leads to The Brickloop Selection. Timing, framing and caption positions are in the `SETTINGS` block of `day.js`. Reduced motion, phones held sideways and browsers without the script get the still hero
 - `app.js` homepage, search and property pages; `pages.js` all other pages
 - `assess.js`, `assess.css` the 32-check Bangalore assessment (a colour per check, the Brickloop Score from checks 1 to 25 and a separate Growth outlook from checks 26 to 32) on property pages, Compare, How we assess and the Yes Test (approved assessments only); `assess-console.js` the team console screens for assessments, corridors (market figures and metro, roads and job hubs) and second opinions, and the buyer's `#/opinion/<id>` page. `hideScore` and `hideGrowth` in `config.js` hide either number and keep the colours
 - `supabase/migrations/20261217134548_homebuyer_assessments.sql` the assessment tables, access rules and actions; `20261219115602_bangalore_assessment.sql` the 32 checks, colours, stored scores and corridor data (applied to the Brickloop Supabase project on 19 Dec 2026). `supabase/rollback/` undoes each, `supabase/tests/assessment_test.sql` tests them and `supabase/seed/qa_assessments.sql` adds labelled QA cases kept off the public site
