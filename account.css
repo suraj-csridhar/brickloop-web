@@ -314,3 +314,17 @@ body.in-console{background:var(--white)}
   .cstrip a{border-bottom:1px solid var(--line)}
 }
 @media (prefers-reduced-motion:no-preference){.cside{transition:transform 180ms ease-out,visibility 180ms}}
+/* 29 Dec 2026: Delete for good (Super Admin only). Square, no gradients, like the rest of the console. */
+.btn.danger{background:#9b1c1c;border-color:#9b1c1c;color:#fff}
+.btn.danger:hover{background:#7a1515;border-color:#7a1515}
+.btn.danger[disabled],.btn.ghost[disabled]{opacity:.55;cursor:wait}
+.cdel-scrim{position:fixed;inset:0;z-index:90;background:rgba(20,20,19,.5);display:grid;place-items:center;padding:16px}
+.cdel{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fffdf8;border:1px solid var(--black);padding:clamp(20px,3vw,32px);display:grid;gap:12px;box-sizing:border-box}
+.cdel .h-m{margin:0;outline:none}
+.cdel p{margin:0}
+.cdel-l{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.cdel-l.go li::marker{color:#9b1c1c}
+.cdel-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:8px}
+@media (max-width:560px){.cdel-b .btn{flex:1 1 100%}}
+/* The table scrolls sideways, which clips a menu opened on its last rows: make room under the table while one is open */
+.ctable-wrap:has(details.rmenu[open]){padding-bottom:340px}
