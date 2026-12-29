@@ -390,8 +390,20 @@
   function about(v, arg) {
     // Section 6: About ▸ Credentials opens #/about/credentials, the registration details further down this page.
     if (arg === 'credentials') requestAnimationFrame(() => { const c = $('#credentials'); if (c) { c.scrollIntoView(); c.focus({ preventScroll: true }); } });
-    v.innerHTML = hero('About Brickloop', 'How we advise <em>homebuyers.</em>', 'Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.') + `
-    <section class="sec"><div class="wrap"><div class="plate abplate rv">${U.drawing("advisors")}</div></div></section>
+    // The opening is a scroll story (advise.js, advise.css). Less motion, a phone held sideways or no script: the same words as a still page.
+    const story = window.IntersectionObserver && window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce), (max-height: 480px) and (orientation: landscape)').matches;
+    v.innerHTML = `<section class="adv${story ? ' adv-on' : ''}" aria-labelledby="adv-h"><div class="adv-stage">
+      <canvas class="adv-canvas" aria-hidden="true"></canvas>
+      <div class="adv-top wrap"><div><nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">About Brickloop</span></nav>
+        <h1 id="adv-h"><span class="ln">How we advise</span> <span class="ln"><em>homebuyers</em><span class="adv-dot">.</span></span></h1>
+        <p class="lede">Brickloop Advisors helps people buy homes in Bengaluru with clear, careful advice.</p></div>
+        <figure class="adv-fig">${U.drawing('advisors', 'Pen and ink drawing of an advisor and a homebuyer talking across a table with a model house and papers', '(max-width: 760px) 90vw, 540px')}</figure></div>
+      <div class="adv-notes wrap"><h2 class="h-l">Who works for you?</h2>
+        <div class="adv-note"><h3>Selection</h3><p>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</p></div>
+        <div class="adv-note"><h3>Advisor</h3><p>Your advisor compares the homes against your priorities. Ask for their name, the project relationship and the source behind each claim.</p></div>
+        <div class="adv-note"><h3>Review</h3><p>A second team member reviews findings before publication. Ask a qualified lawyer or engineer to review issues that need specialist advice.</p></div>
+        <div class="adv-note"><h3>Your information</h3><p>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</p><a class="lk" href="#/decision-note">Example Decision Note</a></div>
+      </div></div></section>
     <section class="sec" aria-labelledby="founder-h"><div class="wrap bl-paper"><h2 class="h-l" id="founder-h">Meet the Founder</h2>
       <div class="bl-founder"><figure><img src="img/team/sandeep-ink-480.webp" srcset="img/team/sandeep-ink-480.webp 480w, img/team/sandeep-ink-960.webp 960w" sizes="(max-width: 640px) calc(100vw - 40px), 320px" width="960" height="960" loading="lazy" decoding="async" alt="Pen and ink drawing of Sandeep Shridhar, Founder and Director of Brickloop Advisors, arms folded, in a jacket and open-collared shirt"></figure>
         <div class="bl-founder-bio"><h3>Sandeep Shridhar</h3><span class="role">Founder &amp; Director, Brickloop Advisors</span>
@@ -401,14 +413,11 @@
           <p>At Brickloop, he brings this perspective to residential advisory, land acquisition and retail leasing, combining on-ground understanding, commercial judgement and a research-led approach.</p>
           <p class="principle">His guiding principle is simple: the right decision matters more than the next transaction.</p>
           <a class="lk" href="https://www.linkedin.com/in/sandeepshridhar96/" target="_blank" rel="noopener">Connect on LinkedIn</a></div></div></div></section>
-    <section class="sec"><div class="wrap bl-paper"><h2 class="h-l">Who works for you?</h2>
-      <article class="bl-note"><dl>
-        <div><dt>Selection</dt><dd>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</dd></div>
-        <div><dt>Advisor</dt><dd>Your advisor compares the homes against your priorities. Ask for their name, the project relationship and the source behind each claim.</dd></div>
-        <div><dt>Review</dt><dd>A second team member reviews findings before publication. Ask a qualified lawyer or engineer to review issues that need specialist advice.</dd></div>
-        <div><dt>Your information</dt><dd>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</dd></div>
-      </dl></article><div class="bl-actions"><a class="lk" href="#/decision-note">Example Decision Note</a></div></div></section>
     <section class="sec" id="credentials" aria-labelledby="cred-h" tabindex="-1"><div class="wrap"><h2 class="h-l" id="cred-h">Credentials</h2><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
+    if (story) {
+      if (window.BLAdvise) window.BLAdvise($('.adv', v));
+      else if (!$('#advise-js')) { const s = document.createElement('script'); s.id = 'advise-js'; s.src = 'advise.js?v=20261229adv'; s.onerror = () => { s.remove(); $$('.adv-on').forEach(x => x.classList.remove('adv-on')); }; document.head.appendChild(s); }
+    }
     return 'About Brickloop';
   }
 
