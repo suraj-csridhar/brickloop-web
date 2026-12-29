@@ -184,7 +184,7 @@ const ok = m => console.log('  ok', m);
   assert.equal(rows[0].state, 'published');
   ok('only a Super Admin other than the last editor sees Approve and publish');
 
-  assert.deepEqual(labels(id), ['Unpublish', 'Archive', 'Change order', 'Feature', 'Client withdrew consent', 'History']);
+  assert.deepEqual(labels(id), ['Unpublish', 'Archive', 'Change order', 'Feature', 'Client withdrew consent', 'History', 'Delete for good']);  // 29 Dec 2026: Super Admin only
   btn(id, 'Feature').click(); await settle();
   assert.equal(rows[0].featured, true);
   btn(id, 'Change order').click();
@@ -204,7 +204,7 @@ const ok = m => console.log('  ok', m);
   btn(id, 'Archive').click(); await settle();
   assert.equal(rows[0].state, 'archived');
   assert.equal(rows[0].featured, false);
-  assert.deepEqual(labels(id), ['Restore to draft', 'Client withdrew consent', 'History']);
+  assert.deepEqual(labels(id), ['Restore to draft', 'Client withdrew consent', 'History', 'Delete for good']);
   btn(id, 'Restore to draft').click(); await settle();
   assert.equal(rows[0].state, 'draft');
   ok('unpublish keeps wording and consent; archive and restore work');

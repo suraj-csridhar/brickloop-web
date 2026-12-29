@@ -161,7 +161,9 @@
       if (boss && (r.state === 'draft' || r.state === 'published')) a.push(['feature', r.featured ? 'Remove from featured' : 'Feature']);
       if (r.permission) a.push(['withdraw', 'Client withdrew consent']);
       if (boss) a.push(['history', 'History']);
-      return a.map(([k, t]) => `<button class="lk" type="button" data-action="${k}" data-id="${esc(r.id)}">${t}</button>`).join('');
+      // 29 Dec 2026: only a Super Admin deletes a testimonial for good, with its photograph
+      if (boss && window.BLAcct && window.BLAcct.superDelete) a.push(['delete', 'Delete for good']);
+      return a.map(([k, t]) => `<button class="lk${k === 'delete' ? ' danger' : ''}" type="button" data-action="${k}" data-id="${esc(r.id)}">${t}</button>`).join('');
     };
     const facts = r => [STATE[r.state] || r.state, r.featured ? 'Featured' : '', `Order ${r.position}`,
       r.permission ? `Consent recorded${r.consent_at ? ' ' + when(r.consent_at) : ''}${r.consent_note ? ': ' + r.consent_note : ''}` : 'Consent needed',
@@ -281,6 +283,7 @@
       if (action === 'edit') return openEditor(r);
       if (!r) return;
       if (action === 'feature') return write(r, {featured: !r.featured});
+      if (action === 'delete') return window.BLAcct.superDelete('testimonial', r.id, async text => { refresh(); await manage(box, sb, opt); const m = $('[role=status]', box); if (m) { m.textContent = text; m.focus(); } });
       if (action === 'order') {
         const slot = $(`[data-row="${r.id}"] [data-inline]`, box);
         slot.innerHTML = `<form class="bl-actions"><label class="inp"><span>Display order (1 shows first)</span><input name="position" type="number" min="1" max="999" value="${r.position}"></label><button class="btn">Save order</button></form>`;

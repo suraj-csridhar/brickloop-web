@@ -831,6 +831,158 @@
     const q = $('#csq'); if (q) { e.preventDefault(); q.focus(); }
   });
 
+  /* ================= 29 Dec 2026: Delete for good (Super Admin only) =================
+     Suraj asked for a Delete on each console tab that only Super Admins see, removing the record for good with its brochures
+     and images. The database checks the role again (admin_delete), shows what would go (admin_delete_preview) and refuses
+     what must be deleted in another order. Stored files are removed through Storage right after, since the database
+     cannot remove them itself; any that fail wait in file_deletions and are tried again on the next delete or Overview. */
+  const DEL_NOUN = { enquiry: 'enquiry', eoi: 'EOI', opinion: 'second opinion', listing: 'listing', assessment: 'assessment', corridor: 'corridor',
+    testimonial: 'testimonial', crm: 'CRM queue entry', person: 'account', builder: 'builder' };
+  const nOf = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  // What goes, what stays and what has to happen first, in plain words, from the database's own count.
+  function delWords(p) {
+    const c = p.counts || {}, f = p.flags || {}, crm = p.crm || {}, k = p.kind, go = [], stay = [], first = [];
+    const files = (p.files || []).length;
+    const crmLines = () => {
+      if (crm.waiting) go.push(`${nOf(crm.waiting, 'enquiry', 'enquiries')} waiting for the CRM, so ${crm.waiting === 1 ? 'it is' : 'they are'} never sent`);
+      if (crm.delivered) stay.push(`${crm.delivered === 1 ? 'The lead already sent' : nOf(crm.delivered, 'lead') + ' already sent'} to the Brickloop CRM ${crm.delivered === 1 ? 'stays' : 'stay'} there. Delete ${crm.delivered === 1 ? 'it' : 'them'} in the CRM if ${crm.delivered === 1 ? 'it was a test' : 'they were tests'}.`);
+      if (crm.uncertain) stay.push(`${nOf(crm.uncertain, 'enquiry', 'enquiries')} may already be in the CRM (the CRM did not reply clearly). Check the CRM.`);
+    };
+    if (k === 'enquiry' || k === 'eoi') {
+      go.push(`The ${DEL_NOUN[k]} ${p.label}, with what the client sent`);
+      if (c.timeline) go.push(`Its timeline (${nOf(c.timeline, 'entry', 'entries')})`);
+      if (c.opinions) go.push('Its second opinion, so the buyer no longer sees it in their account');
+      if (crm.entries) go.push(`Its ${nOf(crm.entries, 'entry', 'entries')} in the CRM queue`);
+      crmLines();
+    } else if (k === 'opinion') {
+      go.push(`The second opinion for ${p.label}${c.homes ? `, with its ${nOf(c.homes, 'home')}` : ''}`);
+      if (f.shared) go.push('The buyer no longer sees it in their account');
+      stay.push('The enquiry stays under Enquiries.');
+    } else if (k === 'listing') {
+      go.push(`The listing ${p.label}${f.published ? ', which is live on the website now' : ''}${f.featured ? ' and featured on the homepage' : ''}`);
+      if (c.photos) go.push(nOf(c.photos, 'photo, render or floor plan', 'photos, renders and floor plans'));
+      if (c.brochures) go.push('Its brochure');
+      if (files) go.push(`${nOf(files, 'stored file')} removed from storage`);
+      if (c.assessments) go.push(nOf(c.assessments, 'assessment') + ', with every version');
+      if (c.changes) go.push(nOf(c.changes, 'proposed change'));
+      if (c.saved) go.push(`It leaves ${nOf(c.saved, 'buyer')}’s saved homes`);
+      if (c.testimonials) stay.push(`${nOf(c.testimonials, 'testimonial')} that named this home ${c.testimonials === 1 ? 'stays' : 'stay'}, without the home.`);
+    } else if (k === 'assessment') {
+      go.push(`The assessment for ${p.label}, all ${nOf(c.versions || 0, 'version')} and their checks`);
+      if (f.public) go.push('Its score and checks on the property page');
+      if (f.opinions) stay.push(`${nOf(f.opinions, 'second opinion')} that used it ${f.opinions === 1 ? 'keeps' : 'keep'} the home, without this assessment.`);
+    } else if (k === 'corridor') {
+      go.push(`The corridor ${p.label}`);
+      if (c.figures) go.push(nOf(c.figures, 'set of market figures', 'sets of market figures'));
+      if (c.projects) go.push(`Its link to ${nOf(c.projects, 'project')}`);
+      if (c.infra) go.push(`Its link to ${nOf(c.infra, 'metro line, road or job hub', 'metro lines, roads and job hubs')}`);
+      stay.push('The homes and the metro lines, roads and job hubs themselves stay.');
+    } else if (k === 'testimonial') {
+      go.push(`The testimonial from ${p.label}${f.published ? ', which is on the website now' : ''}`);
+      if (files) go.push('Its photograph, removed from storage');
+    } else if (k === 'crm') {
+      go.push(`The website’s queue entry for ${p.label}`);
+      crmLines();
+      stay.push('The enquiry stays under Enquiries.');
+    } else if (k === 'person') {
+      go.push(`${p.label}’s account, so they can no longer sign in`);
+      if (c.roles) go.push(`Their ${nOf(c.roles, 'team role')}`);
+      if (c.enquiries) go.push(nOf(c.enquiries, 'enquiry', 'enquiries') + ' they sent');
+      if (c.eois) go.push(nOf(c.eois, 'EOI') + ' they registered');
+      if (c.saved) go.push(nOf(c.saved, 'saved home'));
+      crmLines();
+      if (c.assigned) stay.push(`${nOf(c.assigned, 'enquiry', 'enquiries')} assigned to them ${c.assigned === 1 ? 'stays' : 'stay'}, unassigned.`);
+      stay.push('Listings, photos and assessments they worked on stay.');
+    } else if (k === 'builder') {
+      go.push(`The builder ${p.label}`);
+    }
+    (p.blockers || []).forEach(b => {
+      if (b.what === 'enquiries') first.push(`Delete its ${nOf(b.n, 'enquiry or EOI', 'enquiries and EOIs')} under Enquiries first${b.refs ? ` (${b.refs})` : ''}.`);
+      if (b.what === 'opinions') first.push(`Delete the ${nOf(b.n, 'second opinion')} that ${b.n === 1 ? 'compares' : 'compare'} this home first.`);
+      if (b.what === 'findings') first.push(`${nOf(b.n, 'assessment check')} ${b.n === 1 ? 'uses' : 'use'} these market figures. Delete those assessments first.`);
+      if (b.what === 'listings') first.push(`${nOf(b.n, 'listing')} ${b.n === 1 ? 'uses' : 'use'} this builder. Change ${b.n === 1 ? 'its' : 'their'} developer first.`);
+      if (b.what === 'self') first.push('You cannot delete your own account.');
+      if (b.what === 'super_admin') first.push('Remove their Super Admin role first. A Super Admin’s account cannot be deleted.');
+    });
+    return { go, stay, first };
+  }
+  // Remove queued files through Storage, then clear them from the list. A file Storage no longer has counts as removed.
+  async function purgeFiles(list) {
+    if (!has('admin')) return { done: 0, left: 0 };
+    if (!list) { const { data } = await sb.from('file_deletions').select('id, bucket, path').limit(500); list = data || []; }
+    let done = 0, left = 0;
+    const byBucket = {};
+    list.forEach(x => { (byBucket[x.bucket] = byBucket[x.bucket] || []).push(x); });
+    for (const [bucket, xs] of Object.entries(byBucket)) {
+      for (let i = 0; i < xs.length; i += 100) {
+        const part = xs.slice(i, i + 100);
+        let ok = false;
+        try { const r = await sb.storage.from(bucket).remove(part.map(x => x.path)); ok = !r.error; } catch (e) { ok = false; }
+        if (ok) {
+          const { error } = await sb.from('file_deletions').delete().in('id', part.map(x => x.id));
+          if (!error) { done += part.length; continue; }
+        }
+        left += part.length;
+      }
+    }
+    return { done, left };
+  }
+  // Ask, then delete. onDone(message) redraws the tab. Only a Super Admin ever sees the button that calls this.
+  async function superDelete(kind, target, onDone) {
+    if (!has('admin')) return;
+    const { data: p, error } = await sb.rpc('admin_delete_preview', { kind, target: String(target) });
+    if (error) { alert(/not found/.test(error.message || '') ? 'This was already deleted. Refresh the page.' : nice(error)); return; }
+    const w = delWords(p), back = document.activeElement;
+    const box = document.createElement('div');
+    box.className = 'cdel-scrim';
+    box.innerHTML = `<div class="cdel" role="${w.first.length ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="cdel-h" aria-describedby="cdel-d">
+      <h2 class="h-m" id="cdel-h" tabindex="-1">${w.first.length ? `This ${DEL_NOUN[kind]} cannot be deleted yet` : `Delete this ${DEL_NOUN[kind]} for good?`}</h2>
+      <div id="cdel-d">${w.first.length ? `<ul class="cdel-l">${w.first.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+        : `<p class="mute">This removes:</p><ul class="cdel-l go">${w.go.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+           ${w.stay.length ? `<p class="mute">What stays:</p><ul class="cdel-l">${w.stay.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+           <p class="mute">It cannot be undone. The audit log keeps one line saying you deleted it.</p>`}</div>
+      <p class="done" role="status" hidden></p>
+      <div class="cdel-b"><button class="btn ghost" type="button" data-no>${w.first.length ? 'Close' : 'Cancel'}</button>${w.first.length ? '' : '<button class="btn danger" type="button" data-yes>Delete for good</button>'}</div></div>`;
+    document.body.appendChild(box);
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); back && back.focus && back.isConnected && back.focus(); };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = $$('button:not([disabled]), [tabindex="-1"]', box), a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', e => { if (e.target === box) close(); });
+    $('[data-no]', box).addEventListener('click', close);
+    $('#cdel-h', box).focus();
+    const yes = $('[data-yes]', box);
+    if (!yes) return;
+    yes.addEventListener('click', async () => {
+      const m = $('.done', box);
+      yes.disabled = true; $('[data-no]', box).disabled = true; m.hidden = false; m.textContent = 'Deleting…';
+      const { data: r, error: er } = await sb.rpc('admin_delete', { kind, target: String(target) });
+      if (er) {
+        yes.disabled = false; $('[data-no]', box).disabled = false;
+        m.textContent = /cannot delete yet/.test(er.message || '') ? 'Something changed since you opened this. Close and try again.' : /not found/.test(er.message || '') ? 'This was already deleted.' : nice(er);
+        return;
+      }
+      const files = (r && r.files) || [];
+      if (files.length) m.textContent = `Deleted. Removing ${nOf(files.length, 'file')} from storage…`;
+      const pf = files.length ? await purgeFiles(files) : { done: 0, left: 0 };
+      close();
+      const name = `${DEL_NOUN[kind][0].toUpperCase() + DEL_NOUN[kind].slice(1)} ${(r && r.label) || p.label}`;
+      onDone && onDone(`${name} deleted for good.${pf.done ? ` ${nOf(pf.done, 'file')} removed from storage.` : ''}${pf.left ? ` ${nOf(pf.left, 'file')} could not be removed from storage yet; the console tries again on the next delete or when you open the Overview.` : ''}`);
+    });
+  }
+  const delBtn = (kind, id, text = 'Delete') => has('admin') ? `<button class="lk danger" type="button" data-del="${esc(kind)}" data-delid="${esc(id)}">${text}</button>` : '';
+  // Wires every Delete button in a box; after a delete the tab redraws and says what happened.
+  function wireDelete(box, redraw) {
+    $$('[data-del]', box).forEach(b => b.addEventListener('click', e => {
+      e.preventDefault();
+      superDelete(b.dataset.del, b.dataset.delid, async text => { await redraw(); const m = $('[data-delmsg]', box.isConnected ? box : document) || $('[role=status]', box); if (m) { m.hidden = false; m.textContent = text; m.tabIndex = -1; m.focus(); } });
+    }));
+  }
+
   async function cEnq(box, openId) {
     const [inb, adv, off] = await Promise.all([
       sb.from('advisor_inbox').select('*').order('created_at', { ascending: false }).limit(has('admin') ? 2000 : 300),
@@ -850,9 +1002,9 @@
       ${rows.length ? fbar('fe', 'Ref, name, mobile, email or home', [['status', 'Status', sts.map(x => [x, STATUS[x] || x])], ['kind', 'Kind', kinds.map((x, i) => ['k' + i, x])],
         ['acct', 'Account', [['user', 'Signed in'], ['guest', 'Guest']]],
         ...(has('admin') ? [['adv', 'Assigned to', [['none', 'Not assigned'], ...advIds.map(a => [a, esc(names[a] || 'Team member')])]]] : [])]) : ''}
-      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, mailOf(r), r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-acct="${r.user_id ? 'user' : 'guest'}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || 'No name given') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : '') + (mailOf(r) ? '<br><span class="mute">' + esc(mailOf(r)) + '</span>' : '') + '<br><span class="mute">' + acctOf(r) + '</span>')}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}</tr>`).join('') || '<tr><td colspan="7" class="mute">Nothing yet.</td></tr>'}
-      </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<div id="cdetail"></div>`;
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Home</th><th>Client</th><th>Status</th><th>Advisor</th><th>Received</th>${has('admin') ? '<th><span class="sr">Delete</span></th>' : ''}</tr></thead><tbody>
+      ${rows.map(r => `<tr data-s="${srch(r.ref, r.full_name, r.phone, mailOf(r), r.project_name, kindOf(r))}" data-f-status="${esc(r.status)}" data-f-kind="k${kinds.indexOf(kindOf(r))}" data-f-acct="${r.user_id ? 'user' : 'guest'}" data-f-adv="${esc(r.assigned_advisor || 'none')}"><td><button class="lk" data-open="${r.id}">${esc(r.ref)}</button></td>${cell(esc(r.item === 'eoi' ? 'EOI' : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.project_name || ''))}${cell(esc(r.full_name || 'No name given') + (r.phone ? '<br><span class="mute">' + esc(r.phone) + '</span>' : '') + (mailOf(r) ? '<br><span class="mute">' + esc(mailOf(r)) + '</span>' : '') + '<br><span class="mute">' + acctOf(r) + '</span>')}${cell(esc(STATUS[r.status] || r.status))}${cell(esc(r.assigned_advisor ? (names[r.assigned_advisor] || 'Assigned') : ''))}${cell(when(r.created_at))}${has('admin') ? `<td>${delBtn(r.item === 'eoi' ? 'eoi' : 'enquiry', r.id)}</td>` : ''}</tr>`).join('') || `<tr><td colspan="${has('admin') ? 8 : 7}" class="mute">Nothing yet.</td></tr>`}
+      </tbody></table></div>${rows.length ? '' : '<p class="mute">No enquiries yet.</p>'}<p class="done" data-delmsg role="status" hidden></p><div id="cdetail"></div>`;
     if (rows.length) {
       const shown = wireFilter(box, 'fe', 'enquiries'), byId = Object.fromEntries(rows.map(r => [r.id, r]));
       const b = $('[data-csv]', box);
@@ -905,6 +1057,7 @@
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     $$('[data-open]', box).forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+    wireDelete(box, () => cEnq(box));
     if (openId) open(openId);
   }
 
@@ -1051,6 +1204,7 @@
       if (canPub && r.listing_state === 'delisted') b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Restore as draft</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk" data-st="draft" data-ask="unpublish" data-id="${r.id}">Unpublish</button>`, `<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       if (has('admin')) b.push(`<button class="lk" data-hist="${r.id}">History</button>`);
+      if (has('admin')) b.push(delBtn('listing', r.id, 'Delete for good'));
       // 29 Dec 2026: the first action stays on the row; the rest open from a "More actions" menu.
       const main = b.find(x => /data-(edit|prop)=/.test(x)) || b.find(x => /data-st="draft"/.test(x) && r.listing_state === 'delisted') || b[0];
       const first = main, more = b.filter(x => x !== main), flag = waiting[r.id] ? `<span class="rm-dot" aria-hidden="true"></span>` : '';
@@ -1063,10 +1217,11 @@
       ${fbar('fl', 'Name, developer or area', [['state', 'State', Object.entries(LSTATE)], ['feat', 'Featured', [['yes', 'Featured'], ['no', 'Not featured']]], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Listing</th><th>Area</th><th>State</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
       ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-feat="${r.featured ? 'yes' : 'no'}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}<br><span class="mute">${esc(r.id)}</span></td>${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span><br><span class="mute">' + esc(stageName(r.sales_stage)) + (r.eoi_open ? ' · <b>EOI on</b>' : '') + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.featured ? '<br><b>Featured</b><span class="mute"> · position ' + esc(r.featured_order || 'not set') + '</span>' : '') + (r.delist_reason && r.listing_state === 'delisted' ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : '') + trail(r))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
-      </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" role="status" hidden></p>`;
+      </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" data-delmsg role="status" hidden></p>`;
     const msg = $('#clmsg');
     const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
     if (notice) report(notice);
+    wireDelete(box, () => cList(box));
     if (ch.error && canPub) report('Change requests could not be loaded. Refresh to retry.');
     wireFilter(box, 'fl', 'listings');
     const editor = r => {
@@ -1329,11 +1484,12 @@
       <form class="crow" data-add novalidate><label class="inp"><span>New builder</span><input name="name" maxlength="120" autocomplete="off"></label><button class="btn" type="submit">Add builder</button></form>
       ${fbar('fb', 'Builder name', [])}
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Builder</th><th>Listings</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>
-      ${builders.map(b => `<tr data-s="${srch(b.name)}"><td>${esc(b.name)}</td>${cell(used(b.id))}${admin ? `<td><button class="lk" data-ren="${esc(b.id)}">Rename</button></td>` : ''}</tr>`).join('') || `<tr><td colspan="3" class="mute">No builders yet.</td></tr>`}
+      ${builders.map(b => `<tr data-s="${srch(b.name)}"><td>${esc(b.name)}</td>${cell(used(b.id))}${admin ? `<td><button class="lk" data-ren="${esc(b.id)}">Rename</button> ${used(b.id) ? '' : delBtn('builder', b.id)}</td>` : ''}</tr>`).join('') || `<tr><td colspan="3" class="mute">No builders yet.</td></tr>`}
       </tbody></table></div>
       <button class="lk" type="button" data-close>Close</button> <p class="done" role="status" hidden></p></div>`;
     const msg = $('.done', d), say = t => { msg.hidden = false; msg.textContent = t; };
     wireFilter(d, 'fb', 'builders');
+    wireDelete(d, onChange);
     $('[data-close]', d).addEventListener('click', () => { d.innerHTML = ''; });
     const clash = (name, except) => builders.find(b => b.id !== except && b.name_key === name.toLowerCase());
     $('[data-add]', d).addEventListener('submit', async e => {
@@ -1526,6 +1682,7 @@
       if (['failed', 'duplicate', 'held'].includes(o.state)) return `${mode === 'on' ? `<button class="lk" data-retry="${o.id}">Send now</button>` : ''}${o.state === 'failed' ? ` <button class="lk" data-found="${o.id}">Found in CRM</button>` : ''}`;
       return '';
     };
+    const actDel = o => `${act(o)} ${o.state === 'sending' ? '' : delBtn('crm', o.id)}`;
     const tile = (k, t) => `<div class="ttile st"><b>${n(k)}</b><span>${t}</span></div>`;
     box.innerHTML = `<div class="cpanel"><h2 class="h-s">Sending to the CRM is ${mode === 'on' ? '<b>on</b>' : '<b>held</b>'}.</h2>
       <p class="mute">${mode === 'on' ? 'New enquiries go to the CRM automatically.' : 'Enquiries wait here. Nothing is sent to the CRM until you turn sending on.'}</p>
@@ -1536,9 +1693,10 @@
       <div class="ttiles">${tile('pending', 'Pending')}${tile('sending', 'Processing')}${tile('delivered', 'Synced')}${tile('failed', 'Failed')}${tile('uncertain', 'Reconciliation required')}${n('held') ? tile('held', 'Held') : ''}</div>
       ${rows.length ? fbar('fc', 'Reference, name or CRM id', [['state', 'Status', [['attention', 'Needs a look (failed or reconciliation)'], ...Object.keys(SYNC).filter(k => n(k)).map(k => [k, SYNC[k]])]]]) : ''}
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Enquiry</th><th>Type</th><th>Lead</th><th>Status</th><th>CRM lead id</th><th>Tries</th><th>Last attempt</th><th>Reason</th><th></th></tr></thead><tbody>
-      ${rows.map(o => `<tr data-s="${srch(o.enquiry_ref, o.payload.lead_name, o.crm_lead_id, o.id)}" data-f-state="${esc(o.state)}${['failed', 'uncertain'].includes(o.state) ? ' attention' : ''}">${cell(esc(o.enquiry_ref || '#' + o.id))}${cell(esc(kind(o)))}${cell(esc(o.payload.lead_name || ''))}${cell('<span class="tag ' + esc(o.state) + '">' + esc(SYNC[o.state] || o.state) + '</span>')}${cell(o.crm_lead_id ? '<code>' + esc(o.crm_lead_id) + '</code>' : '')}${cell(o.attempts)}${cell(whenT(o.last_attempt_at))}${cell(esc(o.last_error || ''))}<td>${act(o)}</td></tr>`).join('') || '<tr><td colspan="9" class="mute">No website enquiries yet.</td></tr>'}
-      </tbody></table></div>`;
+      ${rows.map(o => `<tr data-s="${srch(o.enquiry_ref, o.payload.lead_name, o.crm_lead_id, o.id)}" data-f-state="${esc(o.state)}${['failed', 'uncertain'].includes(o.state) ? ' attention' : ''}">${cell(esc(o.enquiry_ref || '#' + o.id))}${cell(esc(kind(o)))}${cell(esc(o.payload.lead_name || ''))}${cell('<span class="tag ' + esc(o.state) + '">' + esc(SYNC[o.state] || o.state) + '</span>')}${cell(o.crm_lead_id ? '<code>' + esc(o.crm_lead_id) + '</code>' : '')}${cell(o.attempts)}${cell(whenT(o.last_attempt_at))}${cell(esc(o.last_error || ''))}<td>${actDel(o)}</td></tr>`).join('') || '<tr><td colspan="9" class="mute">No website enquiries yet.</td></tr>'}
+      </tbody></table></div><p class="done" data-delmsg role="status" hidden></p>`;
     if (rows.length) wireFilter(box, 'fc', 'enquiries');
+    wireDelete(box, () => cCrm(box));
     const msg = $('.done', box), again = () => { syncKick(); setTimeout(() => { if (box.isConnected) cCrm(box); }, 2500); };
     $('[data-mode]', box).addEventListener('click', async e => {
       const m = e.currentTarget.dataset.mode;
@@ -1582,13 +1740,14 @@
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Person</th><th>Signed in</th><th>Roles</th><th>Add a role</th></tr></thead><tbody>
       ${list.map(p => { const extra = p.roles.filter(r => r !== 'member'); return `<tr data-s="${srch(p.full_name, p.email, p.phone)}" data-f-role="${esc([...p.roles, extra.length ? 'team' : '', isOff(p) ? 'off' : ''].join(' '))}">
         <td><b>${esc(p.full_name || 'No name yet')}</b>${p.id === me ? ' <span class="label">You</span>' : ''}${isOff(p) ? ' <span class="label">Deactivated</span>' : ''}<br><span class="mute">${esc(p.email || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</span>
-          ${isOff(p) ? `<br><span class="mute">Deactivated ${when(p.deactivated_at)}: ${esc(p.deactivation_reason || '')}</span> <button class="lk" data-react="${p.id}">Reactivate</button>` : p.id !== me && 'deactivated_at' in p ? `<br><button class="lk" data-deact="${p.id}">Deactivate</button>` : ''}</td>
+          ${isOff(p) ? `<br><span class="mute">Deactivated ${when(p.deactivated_at)}: ${esc(p.deactivation_reason || '')}</span> <button class="lk" data-react="${p.id}">Reactivate</button>` : p.id !== me && 'deactivated_at' in p ? `<br><button class="lk" data-deact="${p.id}">Deactivate</button>` : ''}${p.id !== me && !p.roles.includes('admin') ? ` ${delBtn('person', p.id, 'Delete account')}` : ''}</td>
         ${cell(p.last_sign_in_at ? whenT(p.last_sign_in_at) : '<span class="mute">Never</span>')}
         <td class="roles">${p.roles.map(r => r === 'member' || (r === 'admin' && p.id === me) ? `<span class="label">${ROLE_NAME[r] || esc(r)}</span>` : `<button class="chip" data-rev="${esc(r)}" data-u="${p.id}" aria-label="Remove ${ROLE_NAME[r] || esc(r)} from ${esc(p.full_name || p.email || 'this person')}">${ROLE_NAME[r] || esc(r)} <i aria-hidden="true">×</i></button>`).join(' ')}</td>
         <td><label class="sr" for="g-${p.id}">Role to add for ${esc(p.full_name || p.email || 'this person')}</label><select id="g-${p.id}" class="mini"><option value="">Choose</option>${ROLES.filter(r => !p.roles.includes(r)).map(r => `<option value="${r}">${ROLE_NAME[r]}</option>`).join('')}</select> <button class="lk" data-grant="${p.id}">Add</button></td></tr>`; }).join('')}
-      </tbody></table></div><p class="done" id="pmsg" role="status" hidden></p>`;
+      </tbody></table></div><p class="done" id="pmsg" data-delmsg role="status" hidden></p>`;
     const msg = $('#pmsg'), nameOf = id => whoName(id, list);
     wireFilter(box, 'fp', 'people');
+    wireDelete(box, () => cPeople(box));
     const f = $('.padd', box), fm = $('.done', f);
     f.addEventListener('submit', async e => {
       e.preventDefault();
@@ -1749,6 +1908,8 @@
   // BL-028: every number is an exact count from the database (not a capped list), and each tile opens the matching filtered list.
   // Tiles the person cannot act on are left out; the people counts live on People and roles.
   async function cToday(box) {
+    // 29 Dec 2026: files a Super Admin's earlier delete could not remove from storage are tried again here.
+    if (has('admin')) purgeFiles().catch(() => {});
     const canEnq = has('advisor'), canList = has('listings_editor') || has('approver'), admin = has('admin'), media = canMedia();
     const none = Promise.resolve({ count: 0, data: [] });
     // QA 23 Dec (BL-QA-005): count with one column the person may read. select('*') asks for every column, and the
@@ -1826,7 +1987,7 @@
     if (again) again.addEventListener('click', () => { box.innerHTML = '<p class="mute" role="status">Loading…</p>'; cToday(box); });
   }
 
-  window.BLAcct = { setView, getView, sb, has, isStaff, uid, nice, when, whenT, sel, hero, isReady: () => ready, signedIn: () => !!session, roles: () => roles.slice(), reload: async () => { session = (await sb.auth.getSession()).data.session; await loadRoles(); saved = null; navLink(); ready = true; } };
+  window.BLAcct = { setView, getView, sb, has, isStaff, uid, nice, when, whenT, sel, hero, superDelete, delBtn, wireDelete, purgeFiles, isReady: () => ready, signedIn: () => !!session, roles: () => roles.slice(), reload: async () => { session = (await sb.auth.getSession()).data.session; await loadRoles(); saved = null; navLink(); ready = true; } };
 
   /* ================= Wiring ================= */
   P.add('account', account);

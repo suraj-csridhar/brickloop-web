@@ -111,9 +111,10 @@
         return `<tr><td><b>${esc(name(a.project_id))}</b>${a.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${esc(a.phase)}</td>
           <td>${pub ? `Version ${pub.version_no}<br><span class="mute">${esc(AS.day(pub.approved_at))}</span>` : '<span class="mute">Assessment pending</span>'}</td>
           <td>${work ? `<span class="aed-state ${work.state}">${esc(STATE[work.state])}</span><br><span class="mute">Version ${work.version_no}</span>` : '<span class="mute">None</span>'}</td>
-          <td class="acts">${work ? `<a class="lk" href="#/console/assess/v-${work.id}">Open</a>` : ''}${pub ? `<a class="lk" href="#/console/assess/v-${pub.id}">View approved</a>` : ''}${pub && !work && canEdit() ? `<button class="lk" data-rev="${a.id}">Start a revision</button>` : ''}</td></tr>`; }).join('')
+          <td class="acts">${work ? `<a class="lk" href="#/console/assess/v-${work.id}">Open</a>` : ''}${pub ? `<a class="lk" href="#/console/assess/v-${pub.id}">View approved</a>` : ''}${pub && !work && canEdit() ? `<button class="lk" data-rev="${a.id}">Start a revision</button>` : ''}${A().delBtn ? A().delBtn('assessment', a.id) : ''}</td></tr>`; }).join('')
         || `<tr><td colspan="5" class="mute">${focus ? 'No assessment for this project yet.' : 'No assessments yet.'}</td></tr>`}
-      </tbody></table></div><p class="done" id="aMsg" role="status" hidden></p>`;
+      </tbody></table></div><p class="done" id="aMsg" data-delmsg role="status" hidden></p>`;
+    if (A().wireDelete) A().wireDelete(box, () => assessTab(box, arg));
     const f = $('#aNew', box);
     if (f) {
       f.elements.project.addEventListener('change', () => { const p = projects.find(x => x.id === f.elements.project.value); if (p) f.elements.kind.value = KIND_OF[p.home_type] || 'apartment'; });
@@ -377,8 +378,9 @@
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Corridor</th><th>Projects</th><th>Approved figures</th><th></th></tr></thead><tbody>
       ${rows.map(r => { const ap = (sn.data || []).find(x => x.market_area_id === r.id && x.state === 'approved'), dr = (sn.data || []).some(x => x.market_area_id === r.id && x.state === 'draft');
         return `<tr><td><b>${esc(r.name)}</b>${r.is_qa ? ' <span class="label">QA</span>' : ''}</td><td>${(pm.data || []).filter(x => x.market_area_id === r.id).length}</td>
-          <td>${ap ? `As of ${esc(AS.day(ap.as_of))}${AS.stale(ap.as_of) ? ' <b>(over six months old)</b>' : ''}` : '<span class="mute">None yet</span>'}${dr ? '<br><span class="mute">New figures in draft</span>' : ''}</td><td><a class="lk" href="#/console/corridors/${esc(r.id)}">Open</a></td></tr>`; }).join('') || '<tr><td colspan="4" class="mute">No corridors yet.</td></tr>'}
-      </tbody></table></div>`;
+          <td>${ap ? `As of ${esc(AS.day(ap.as_of))}${AS.stale(ap.as_of) ? ' <b>(over six months old)</b>' : ''}` : '<span class="mute">None yet</span>'}${dr ? '<br><span class="mute">New figures in draft</span>' : ''}</td><td class="acts"><a class="lk" href="#/console/corridors/${esc(r.id)}">Open</a>${A().delBtn ? A().delBtn('corridor', r.id) : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="mute">No corridors yet.</td></tr>'}
+      </tbody></table></div><p class="done" data-delmsg role="status" hidden></p>`;
+    if (A().wireDelete) A().wireDelete(box, () => corridorTab(box));
     const f = $('#cNew', box);
     f && f.addEventListener('submit', async e => {
       e.preventDefault(); const m = $('.done', f); m.hidden = false;
@@ -501,9 +503,10 @@
     box.innerHTML = `<p class="mute">Second-opinion requests from the website and from signed-in buyers. The team prepares each one; a Super Admin shares it with the buyer’s account. Nothing here is ever public.</p>
       <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Client</th><th>Home</th><th>Second opinion</th><th></th></tr></thead><tbody>
       ${reqs.map(r => { const o = ops.find(x => x.brief_id === r.id && x.state !== 'withdrawn');
-        return `<tr><td>${esc(r.ref)}</td><td>${esc(r.full_name || '')}</td><td>${esc(r.project_name || '')}</td><td>${o ? `<span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span>` : '<span class="mute">Not started</span>'}</td><td><a class="lk" href="#/console/opinions/${esc(r.id)}">Open</a></td></tr>`; }).join('')}
-      ${extra.map(o => `<tr><td colspan="3" class="mute">Request assigned to another advisor</td><td><span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span></td><td><a class="lk" href="#/console/opinions/${esc(o.brief_id)}">Open</a></td></tr>`).join('')}
-      ${reqs.length + extra.length ? '' : '<tr><td colspan="5" class="mute">No second-opinion requests yet.</td></tr>'}</tbody></table></div>`;
+        return `<tr><td>${esc(r.ref)}</td><td>${esc(r.full_name || '')}</td><td>${esc(r.project_name || '')}</td><td>${o ? `<span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span>` : '<span class="mute">Not started</span>'}</td><td class="acts"><a class="lk" href="#/console/opinions/${esc(r.id)}">Open</a>${o && A().delBtn ? A().delBtn('opinion', o.id) : ''}</td></tr>`; }).join('')}
+      ${extra.map(o => `<tr><td colspan="3" class="mute">Request assigned to another advisor</td><td><span class="aed-state ${o.state === 'shared' ? 'approved' : o.state}">${esc(OSTATE[o.state])}</span></td><td class="acts"><a class="lk" href="#/console/opinions/${esc(o.brief_id)}">Open</a>${A().delBtn ? A().delBtn('opinion', o.id) : ''}</td></tr>`).join('')}
+      ${reqs.length + extra.length ? '' : '<tr><td colspan="5" class="mute">No second-opinion requests yet.</td></tr>'}</tbody></table></div><p class="done" data-delmsg role="status" hidden></p>`;
+    if (A().wireDelete) A().wireDelete(box, () => opinionTab(box));
   }
 
   async function opinionEditor(box, briefId, flash) {
