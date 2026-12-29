@@ -45,7 +45,7 @@ async function consoleTests() {
       const q = {
         select() { return q; }, order() { return q; }, limit() { return q; }, gte() { return q; }, lte() { return q; }, not() { return q; }, is() { return q; }, 
         eq(k, v) { f[k] = v; return q; }, in(k, v) { f[k + ':in'] = v; return q; }, or(x) { f.or = x; return q; },
-        insert(row) { rows.push({ updated_at: 1, featured: false, featured_order: null, ...row }); saved.push(row); return Promise.resolve({}); },
+        insert(row) { const x = { updated_at: 1, featured: false, featured_order: null, ...row }; rows.push(x); saved.push(row); const done = Promise.resolve({ data: { id: x.id, updated_at: x.updated_at } }); return { select: () => ({ single: () => done }), then: (a, b) => Promise.resolve({}).then(a, b) }; },
         update(row) { f.row = row; return q; },
         maybeSingle() {
           const r = rows.find(x => x.id === f.id && x.updated_at === f.updated_at);
@@ -91,7 +91,7 @@ async function consoleTests() {
     w.eval(file('account.js')); await tick();
     w.location.hash = '#/console/listings'; await tick();
   };
-  const save = '.lform button[type=submit]';
+  const save = '.lform button[type=submit]:not([data-send])'; // Save as draft / Save changes (29 Dec: Save and send for approval sits beside it)
 
   await login('listings_editor');
   await act('[data-new]');

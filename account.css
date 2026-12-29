@@ -93,6 +93,8 @@ i.req{font-style:normal;color:var(--pend)}
 .checks{display:flex;gap:24px;flex-wrap:wrap}
 .checks .consent{margin:0}
 .lform .btn{width:auto}
+.lform-acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+@media (max-width:560px){.lform-acts .btn{flex:1 1 100%}}
 .chg{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
 .chg .lk{margin-left:10px;font-size:13px}
 .roles{display:flex;gap:8px;flex-wrap:wrap}
@@ -290,6 +292,11 @@ body.in-console{background:var(--white)}
 .rm-list .lk:hover{background:var(--ivory)}
 .rm-list .lk.danger{color:#b42a14}
 .rm-list .lk::after{content:none;display:none}
+/* The listing's next step (Send for approval, Approve and publish, Restore as draft) shows as a small button on the row */
+.ct .acts .lk.next{min-height:32px;padding:0 12px;margin:0;background:var(--black);color:var(--white);border:1px solid var(--black);font-size:13px}
+.ct .acts .lk.next:hover{background:#262626}
+.ct .acts .lk.next::after{content:none;display:none}
+.ct .acts .lk.next[disabled]{opacity:.55;cursor:wait}
 .ccard .ct{min-width:600px}
 /* Phones and small tablets: the sidebar slides in from the left */
 @media (max-width:900px){

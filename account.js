@@ -1205,10 +1205,16 @@
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk" data-st="draft" data-ask="unpublish" data-id="${r.id}">Unpublish</button>`, `<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       if (has('admin')) b.push(`<button class="lk" data-hist="${r.id}">History</button>`);
       if (has('admin')) b.push(delBtn('listing', r.id, 'Delete for good'));
-      // 29 Dec 2026: the first action stays on the row; the rest open from a "More actions" menu.
-      const main = b.find(x => /data-(edit|prop)=/.test(x)) || b.find(x => /data-st="draft"/.test(x) && r.listing_state === 'delisted') || b[0];
-      const first = main, more = b.filter(x => x !== main), flag = waiting[r.id] ? `<span class="rm-dot" aria-hidden="true"></span>` : '';
-      return `<span class="ract">${first || ''}${more.length ? `<details class="rmenu"><summary aria-label="More actions for ${esc(r.name)}${waiting[r.id] ? ', media waiting for approval' : ''}">${ICO('dots')}${flag}</summary><div class="rm-list">${more.join('')}</div></details>` : ''}</span>`;
+      // 29 Dec 2026: Edit and the listing's next step (Send for approval; Approve and publish, or Take back to draft without publishing rights; Restore as draft) stay on the row,
+      // so a listing can always be moved on without opening a menu; the rest open from a "More actions" menu.
+      const STEP = { draft: 'in_review', in_review: canPub ? 'published' : 'draft', delisted: 'draft' }[r.listing_state];
+      const step = STEP && b.find(x => x.includes(`data-st="${STEP}"`));
+      const edit = b.find(x => /data-(edit|prop)=/.test(x));
+      const shown = [edit, step].filter(Boolean);
+      if (!shown.length && b.length) shown.push(b[0]);
+      const more = b.filter(x => !shown.includes(x)), flag = waiting[r.id] ? `<span class="rm-dot" aria-hidden="true"></span>` : '';
+      const first = shown.map(x => x === step ? x.replace('class="lk"', 'class="lk next"') : x).join('');
+      return `<span class="ract">${first}${more.length ? `<details class="rmenu"><summary aria-label="More actions for ${esc(r.name)}${waiting[r.id] ? ', media waiting for approval' : ''}">${ICO('dots')}${flag}</summary><div class="rm-list">${more.join('')}</div></details>` : ''}</span>`;
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}${builders ? ' <button class="lk" data-builders>Builders</button>' : ''}</div>
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
@@ -1269,7 +1275,8 @@
           <p class="fine dk" id="lf-notes-hint">The homepage's Brickloop Selection shows the first three featured, published homes that have both notes, in this order. Up to 400 characters each. Only a Super Admin can change them.</p>` : ''}
         </fieldset>` : ''}
         <p class="fine dk">A real listing needs at least one source and a checked-on date before it can be published.</p>
-        <button class="btn" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button> <button class="lk" type="button" data-close>Cancel</button>
+        <div class="lform-acts">${isNew || r.listing_state === 'draft' ? `<button class="btn" type="submit" data-send="1">Save and send for approval</button> <button class="btn ghost" type="submit">${isNew ? 'Save as draft' : 'Save changes'}</button>` : `<button class="btn" type="submit">Save changes</button>`} <button class="lk" type="button" data-close>Cancel</button></div>
+        ${isNew || r.listing_state === 'draft' ? '<p class="fine dk">A draft stays off the site. Send it for approval when it is ready; a Super Admin then publishes it.</p>' : ''}
         <p class="done" role="status" hidden></p></form>`;
       const f = $('form', d), m = $('.done', f);
       f.querySelectorAll('[data-tag]').forEach(input => input.addEventListener('change', () => {
@@ -1292,6 +1299,8 @@
       $('[data-close]', f).addEventListener('click', () => { d.innerHTML = ''; });
       f.addEventListener('submit', async e => {
         e.preventDefault();
+        // 29 Dec 2026: "Save and send for approval" saves, then moves the draft on in one step.
+        const send = !!(e.submitter && e.submitter.dataset.send);
         const row = {};
         if ($('#lf-life', f)) {
           try {
@@ -1339,20 +1348,28 @@
           row.builder_id = b.id; row.developer = b.name;
         }
         if (row.name.length < 2 || row.name.length > 120) { m.textContent = 'Use 2 to 120 characters for the project name.'; return; }
-        const save = $('button[type=submit]', f);
-        if (save.disabled) return;
-        save.disabled = true;
+        const btns = $$('button[type=submit]', f);
+        if (btns.some(x => x.disabled)) return;
+        if (send && row.is_sample && !confirm(`${row.name} is marked "This is an invented sample", so the site shows it with a Sample label. Send it for approval anyway?`)) {
+          m.textContent = 'Not sent. Untick "This is an invented sample" for a real listing, then send it for approval.'; return;
+        }
+        btns.forEach(x => { x.disabled = true; });
+        m.textContent = send ? 'Saving and sending for approval…' : 'Saving…';
         let res;
         if (isNew) {
           row.id = row.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'listing';
           if (row.id.length < 2 || rows.some(x => x.id === row.id)) row.id += '-' + Math.random().toString(36).slice(2, 6);
           row.listing_state = 'draft';
-          res = await sb.from('projects').insert(row);
-        } else res = await sb.from('projects').update(row).eq('id', r.id).eq('updated_at', r.updated_at).select('id').maybeSingle();
-        save.disabled = false;
+          res = await sb.from('projects').insert(row).select('id, updated_at').single();
+        } else res = await sb.from('projects').update(row).eq('id', r.id).eq('updated_at', r.updated_at).select('id, updated_at').maybeSingle();
+        btns.forEach(x => { x.disabled = false; });
         if (res.error) { m.textContent = res.error.code === '23505' ? 'Listing ID already exists. Refresh and try again.' : nice(res.error); return; }
-        if (!isNew && !res.data) { m.textContent = 'Listing changed or unavailable. Copy your edits and refresh.'; return; }
-        cList(box, null, isNew ? 'Draft saved.' : 'Changes saved.');
+        if (!res.data) { m.textContent = 'Listing changed or unavailable. Copy your edits and refresh.'; return; }
+        if (!send) return cList(box, null, isNew ? `Draft saved. Use Send for approval on ${row.name} when it is ready.` : 'Changes saved.');
+        // The draft is saved either way; if sending fails, the list says why and the listing stays a draft to fix with Edit.
+        const sent = await rpc('transition_listing', { project: res.data.id, new_state: 'in_review', expected_at: res.data.updated_at, reason: null }, m);
+        if (!sent) return cList(box, null, `${row.name} is saved as a draft but was not sent for approval: ${m.textContent} Fix it with Edit, then use Send for approval.`);
+        cList(box, null, `${row.name} · Saved and sent for approval.${has('approver') ? ' Approve and publish it from the list.' : ' A Super Admin publishes it.'}`);
       });
       d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -1415,6 +1432,7 @@
         if (reason === null) return;
         if (!reason.trim()) return report('A reason is needed to unpublish.');
       }
+      if (b.dataset.st === 'in_review' && r.is_sample && !confirm(`${r.name} is marked "This is an invented sample", so the site shows it with a Sample label. Send it for approval anyway? For a real listing, use Edit and untick that box first.`)) return;
       if (b.dataset.st === 'published' && !confirm('Publish ' + r.name + ' (' + (r.is_sample ? 'sample' : 'real listing') + ')? Enquiries ' + (r.accepts_enquiries ? 'on' : 'off') + '. EOIs ' + (r.eoi_open ? 'on' : 'off') + '.')) return;
       if (b.dataset.st === 'delisted') {
         reason = prompt('Why is this listing coming down? The reason is kept with the listing.');
