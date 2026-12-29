@@ -29,7 +29,7 @@ const sb = {
         return q;
       },
       order(){return {data:name==='projects'?structuredClone(rows):[]}},
-      insert(row){rows.push({...row,updated_at:1});return {}},
+      insert(row){const x={...row,updated_at:1};rows.push(x);return {select:()=>({single:async()=>({data:{id:x.id,updated_at:1}})}),then:(a,b)=>Promise.resolve({}).then(a,b)}},
       update(row){q.row=row;return q},
       maybeSingle(){
         const r=rows.find(x=>x.id===q.id && x.updated_at===q.updated_at);
@@ -76,7 +76,7 @@ async function login(next){
   await tick();
   await act('[data-new]');
   for(const [key,v] of Object.entries({name:'Test Home',developer:'Fixture',locality:'Test',micro_market:'East Bengaluru',home_type:'apartment',sales_stage:'new_launch'})) $('#lf-'+key).value=v;
-  const save='.lform button[type=submit]';
+  const save='.lform button[type=submit]:not([data-send])';
   await act(save);
   assert.equal(rows[0].listing_state,'draft');
   assert.ok(!$('[data-st=published]'));
