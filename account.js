@@ -681,6 +681,7 @@
     return !error;
   }
   async function consoleP(v, tab, rest) {
+    document.body.classList.remove('in-console');
     if (!ready) { v.innerHTML = `<section class="sec"><div class="wrap"><p class="mute" role="status">Loading…</p></div></section>`; return 'Team console'; }
     if (!session) {
       v.innerHTML = hero('Brickloop team','Console <em>sign-in.</em>', 'Use the email associated with your team account.') +
@@ -703,22 +704,132 @@
       v.innerHTML = hero('Team console', 'For the <em>Brickloop team.</em>', 'Your account does not have a team role. A Super Admin can add one.');
       return 'Team console';
     }
-    const tabs = [['today', 'Today', true], ['enquiries', 'Enquiries', has('advisor')], ['listings', 'Listings', has('listings_editor') || has('approver')],
-      ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver')], ['opinions', 'Second opinions', has('advisor') || has('approver')], ['corridors', 'Corridors', has('advisor') || has('listings_editor') || has('approver')],
-      ['clients', 'Testimonials', canMedia()], ['people', 'People and roles', has('admin')], ['crm', 'CRM queue', has('admin')], ['discovery', 'Life Profile', has('admin')], ['audit', 'Audit log', has('admin')]].filter(t => t[2]);
+    // 29 Dec 2026: the console is a full-screen app with a left sidebar (design approved by Suraj the same day).
+    // Sections and who sees them are unchanged; only the layout moved. Keys stay the same so old links still work.
+    const groups = [
+      ['', [['today', 'Overview', true, 'grid']]],
+      ['Clients', [['enquiries', 'Enquiries', has('advisor'), 'inbox'], ['opinions', 'Second opinions', has('advisor') || has('approver'), 'chat']]],
+      ['Homes', [['listings', 'Listings', has('listings_editor') || has('approver'), 'building'], ['assess', 'Assessments', has('advisor') || has('listings_editor') || has('approver'), 'check'],
+        ['corridors', 'Corridors', has('advisor') || has('listings_editor') || has('approver'), 'map'], ['clients', 'Testimonials', canMedia(), 'quote']]],
+      ['Super Admin', [['people', 'People and roles', has('admin'), 'people'], ['crm', 'CRM queue', has('admin'), 'send'], ['discovery', 'Life Profile visits', has('admin'), 'chart'], ['audit', 'Audit log', has('admin'), 'clock']]],
+    ].map(([g, items]) => [g, items.filter(t => t[2])]).filter(([, items]) => items.length);
+    const tabs = groups.flatMap(([g, items]) => items.map(t => [...t, g]));
     const title = has('admin') ? 'Admin console' : 'Team console';
     if (!tab) PEOPLE = null;
     CT.tab = tabs.some(t => t[0] === tab) ? tab : tabs[0][0];
-    v.innerHTML = `<section class="console"><div class="wrap">
-      <div class="chead"><h1 class="h-l">${title}</h1>${has('admin') ? '<span class="label">Super Admin</span>' : ''}<a class="lk" href="#/account">Your account</a><button class="lk" data-signout>Sign out</button></div>
-      <nav class="ctabs" aria-label="Console sections">${tabs.map(([k, t]) => `<a href="#/console/${k}" ${k === CT.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-      <div id="cbody"><p class="mute" role="status">Loading…</p></div>
-    </div></section>`;
+    const cur = tabs.find(t => t[0] === CT.tab);
+    const me = (session.user.user_metadata || {}).full_name || (session.user.email || '').split('@')[0] || 'Team member';
+    const roleLabel = has('admin') ? 'Super Admin' : roles.includes('listings_editor') ? 'Content Manager' : 'Sales';
+    const mini = (() => { try { return localStorage.getItem('bl-console-mini') === '1'; } catch (e) { return false; } })();
+    document.body.classList.add('in-console');
+    v.innerHTML = `<div class="cshell${mini ? ' mini' : ''}">
+      <div class="cs-scrim" data-cs-close hidden></div>
+      <aside class="cside" id="cside" aria-label="${title}">
+        <div class="cs-top"><a class="cs-logo" href="#/console/today"><img src="horizontal_two_color.svg" alt="Brickloop, ${title}"><img class="cs-mono" src="monogram_b.svg" alt=""></a>
+          <button class="cs-ico cs-collapse" type="button" data-cs-mini aria-label="${mini ? 'Expand' : 'Collapse'} the sidebar" aria-pressed="${mini}">${ICO('panel')}</button>
+          <button class="cs-ico cs-x" type="button" data-cs-close aria-label="Close menu">${ICO('x')}</button></div>
+        <form class="cs-search" role="search" data-cs-search><label><span class="sr">Search the console</span>${ICO('search')}<input id="csq" type="search" placeholder="Search refs or homes" autocomplete="off"></label><kbd aria-hidden="true">/</kbd></form>
+        <nav class="cs-nav" aria-label="Console sections">${groups.map(([g, items]) => `${g ? `<p class="cs-g">${g}</p>` : ''}${items.map(([k, t, , ic]) =>
+          `<a class="cs-i" href="#/console/${k}" data-k="${k}" title="${t}"${k === CT.tab ? ' aria-current="page"' : ''}>${ICO(ic)}<span class="cs-t">${t}</span><span class="cs-n" data-n="${k}" hidden></span></a>`).join('')}`).join('')}</nav>
+        <div class="cs-foot">
+          <a class="cs-i" href="#top" title="View website">${ICO('out')}<span class="cs-t">View website</span></a>
+          <div class="cs-me"><span class="cs-av" aria-hidden="true">${esc(me.slice(0, 1).toUpperCase())}</span><span class="cs-t"><b>${esc(me)}</b><small>${roleLabel}</small></span></div>
+          <div class="cs-links"><a class="cs-i" href="#/account" title="Your account">${ICO('user')}<span class="cs-t">Your account</span></a><button class="cs-i" type="button" data-signout title="Sign out">${ICO('exit')}<span class="cs-t">Sign out</span></button></div>
+        </div>
+      </aside>
+      <div class="cmain">
+        <header class="cbar"><button class="cs-ico cs-open" type="button" data-cs-open aria-label="Open menu" aria-controls="cside" aria-expanded="false">${ICO('menu')}</button>
+          <p class="ccrumb">${cur[4] ? `<span>${esc(cur[4])}</span><span aria-hidden="true">/</span>` : '<span>Console</span><span aria-hidden="true">/</span>'}<b>${esc(cur[1])}</b></p>
+          <div class="cbar-act">${CT.tab === 'today' ? `${has('admin') ? '<a class="btn ghost" href="#/console/people">Invite a team member</a>' : ''}${has('listings_editor') ? '<a class="btn" href="#/console/listings?new=1">Add listing</a>' : ''}` : ''}</div></header>
+        <div class="cpage"><h1 class="h-l">${esc(cur[1])}</h1>${CT.tab === 'today' ? `<p class="mute csub">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}. What needs the team next.</p>` : ''}
+          <div id="cbody"><p class="mute" role="status">Loading…</p></div></div>
+      </div></div>`;
+    wireShell(v);
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
     await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit, discovery: cDiscovery,
       assess: (b, x) => AC ? AC.assessTab(b, x) : later(), opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
+
+  /* ================= Console shell: sidebar, phone menu, search, counts ================= */
+  const ICONS = {
+    grid: '<path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/>', inbox: '<path d="M2 9h3l1 2h4l1-2h3M2 9l2-6h8l2 6v4H2z"/>', chat: '<path d="M2 3h12v8H6l-3 3v-3H2z"/>',
+    building: '<path d="M3 14V2h7v12M10 6h3v8M1 14h14M5 5h2M5 8h2M5 11h2"/>', check: '<path d="M3 2h10v12H3zM5.5 8l2 2 3-4"/>', map: '<path d="M1 4l4-2 6 2 4-2v10l-4 2-6-2-4 2zM5 2v10M11 4v10"/>',
+    quote: '<path d="M3 9h3v4H2V8c0-3 1-4 3-5M10 9h3v4H9V8c0-3 1-4 3-5"/>', people: '<circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5M11 2.6a2.5 2.5 0 010 4.8M12.5 10c1.5.5 2 2 2 4"/>',
+    send: '<path d="M14 2L1 7l5 2 2 5zM14 2L6 9"/>', chart: '<path d="M2 2v12h12M5 11V8M8 11V5M11 11V7"/>', clock: '<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/>',
+    out: '<path d="M9 2h5v5M14 2L7 9M12 9v5H2V4h5"/>', user: '<circle cx="8" cy="5" r="3"/><path d="M2.5 14.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>', exit: '<path d="M6 2H2v12h4M10 4l4 4-4 4M14 8H6"/>',
+    dots: '<circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/>',
+    search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>', panel: '<path d="M2 2h12v12H2zM6 2v12"/>', menu: '<path d="M2 4h12M2 8h12M2 12h12"/>', x: '<path d="M3 3l10 10M13 3L3 13"/>',
+  };
+  const ICO = k => `<svg class="cs-svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false">${ICONS[k] || ''}</svg>`;
+  function wireShell(v) {
+    const shell = $('.cshell', v), side = $('#cside', v), scrim = $('.cs-scrim', v), opener = $('[data-cs-open]', v);
+    const phone = () => matchMedia('(max-width: 900px)').matches;
+    const setOpen = open => {
+      shell.classList.toggle('open', open); scrim.hidden = !open; opener.setAttribute('aria-expanded', open);
+      if (open) { const a = $('[aria-current]', side) || $('a', side); a && a.focus(); } else if (phone()) opener.focus();
+    };
+    opener.addEventListener('click', () => setOpen(true));
+    $$('[data-cs-close]', v).forEach(b => b.addEventListener('click', () => setOpen(false)));
+    side.addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) setOpen(false); });
+    side.addEventListener('click', e => { if (e.target.closest('a[href]') && phone()) { shell.classList.remove('open'); scrim.hidden = true; opener.setAttribute('aria-expanded', 'false'); } });
+    $('[data-cs-mini]', v).addEventListener('click', e => {
+      const on = shell.classList.toggle('mini'), b = e.currentTarget;
+      b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', (on ? 'Expand' : 'Collapse') + ' the sidebar');
+      try { localStorage.setItem('bl-console-mini', on ? '1' : '0'); } catch (x) { /* the toggle still works for this visit */ }
+    });
+    // Search: typing narrows the sidebar; Enter opens a matching section, an enquiry ref, or a listing search.
+    const q = $('#csq', v), items = $$('.cs-nav .cs-i', v);
+    q.addEventListener('input', () => {
+      const t = q.value.trim().toLowerCase();
+      items.forEach(a => { a.hidden = !!t && !a.textContent.toLowerCase().includes(t); });
+      $$('.cs-g', v).forEach(g => { let n = g.nextElementSibling, any = false; while (n && !n.classList.contains('cs-g')) { if (!n.hidden) any = true; n = n.nextElementSibling; } g.hidden = !!t && !any; });
+    });
+    $('[data-cs-search]', v).addEventListener('submit', e => {
+      e.preventDefault();
+      const t = q.value.trim(); if (!t) return;
+      const hit = items.filter(a => !a.hidden);
+      const go = h => { q.value = ''; q.dispatchEvent(new Event('input')); location.hash = h; };
+      if (/^BL-/i.test(t) && has('advisor')) return go('#/console/enquiries?q=' + encodeURIComponent(t));
+      if (hit.length === 1) return go(hit[0].getAttribute('href'));
+      if (has('listings_editor') || has('approver')) return go('#/console/listings?q=' + encodeURIComponent(t));
+      if (has('advisor')) go('#/console/enquiries?q=' + encodeURIComponent(t));
+    });
+    // Row menus (Listings): close after a choice, on a click elsewhere or on Escape.
+    v.addEventListener('click', e => {
+      const inMenu = e.target.closest('details.rmenu');
+      $$('details.rmenu[open]', v).forEach(d => { if (d !== inMenu || e.target.closest('.rm-list button, .rm-list a')) d.open = false; });
+    });
+    v.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = e.target.closest('details.rmenu[open]'); if (d) { d.open = false; $('summary', d).focus(); } } });
+    // The counts are a convenience: if any cannot be read, the sidebar simply shows none.
+    sideCounts(v).catch(() => {});
+  }
+  // Square count marks beside the sidebar items, from exact counts the person may read.
+  async function sideCounts(v) {
+    const cnt = (t, f) => f(sb.from(t).select(t === 'pending_roles' ? 'email' : 'id', { count: 'exact', head: true }));
+    const want = [
+      has('advisor') && ['enquiries', cnt('advisor_inbox', q => q.eq('status', 'received')), ''],
+      has('admin') && ['crm', cnt('outbox', q => q.in('state', ['failed', 'uncertain'])), 'warn'],
+      has('admin') && ['people', cnt('pending_roles', q => q), 'soft'],
+    ].filter(Boolean);
+    Promise.resolve(sb.from('profiles').select('full_name').eq('id', uid()).limit(1)).then(({ data }) => {
+      const n = data && data[0] && data[0].full_name && String(data[0].full_name).trim(), b = $('.cs-me b', v), av = $('.cs-av', v);
+      if (n && b) { b.textContent = n; av.textContent = n.slice(0, 1).toUpperCase(); }
+    }, () => {});
+    const got = await Promise.all(want.map(w => w[1]));
+    want.forEach(([k, , tone], i) => {
+      const n = got[i] && !got[i].error ? got[i].count || 0 : 0, el = $(`[data-n="${k}"]`, v); if (!el || !n) return;
+      el.hidden = false; el.textContent = n > 99 ? '99+' : n; if (tone) el.classList.add(tone);
+      el.setAttribute('aria-label', `${n} ${k === 'crm' ? 'failed' : k === 'people' ? 'invitations open' : 'new'}`);
+    });
+  }
+  addEventListener('hashchange', () => { if (!location.hash.startsWith('#/console')) document.body.classList.remove('in-console'); });
+  // Press / to search the console, as in most dashboards, unless typing somewhere already.
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || !document.body.classList.contains('in-console')) return;
+    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const q = $('#csq'); if (q) { e.preventDefault(); q.focus(); }
+  });
 
   async function cEnq(box, openId) {
     const [inb, adv, off] = await Promise.all([
@@ -940,7 +1051,10 @@
       if (canPub && r.listing_state === 'delisted') b.push(`<button class="lk" data-st="draft" data-id="${r.id}">Restore as draft</button>`);
       if (canPub && r.listing_state === 'published') b.push(`<button class="lk" data-st="draft" data-ask="unpublish" data-id="${r.id}">Unpublish</button>`, `<button class="lk danger" data-st="delisted" data-id="${r.id}">Delist</button>`);
       if (has('admin')) b.push(`<button class="lk" data-hist="${r.id}">History</button>`);
-      return b.join(' ');
+      // 29 Dec 2026: the first action stays on the row; the rest open from a "More actions" menu.
+      const main = b.find(x => /data-(edit|prop)=/.test(x)) || b.find(x => /data-st="draft"/.test(x) && r.listing_state === 'delisted') || b[0];
+      const first = main, more = b.filter(x => x !== main), flag = waiting[r.id] ? `<span class="rm-dot" aria-hidden="true"></span>` : '';
+      return `<span class="ract">${first || ''}${more.length ? `<details class="rmenu"><summary aria-label="More actions for ${esc(r.name)}${waiting[r.id] ? ', media waiting for approval' : ''}">${ICO('dots')}${flag}</summary><div class="rm-list">${more.join('')}</div></details>` : ''}</span>`;
     };
     box.innerHTML = `<div class="crow"><p class="mute">${rows.length} listings. Add a draft, attach media, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project manually</button>' : ''}${builders ? ' <button class="lk" data-builders>Builders</button>' : ''}</div>
       ${has('admin') && Object.keys(waiting).length ? `<div class="cpanel"><h2 class="h-s">Media waiting for approval</h2><ul class="chg">${Object.entries(waiting).map(([id, n]) => `<li><b>${esc((rows.find(r => r.id === id) || {}).name || id)}</b> <span class="mute">${n} ${n === 1 ? 'file' : 'files'}</span> <button class="lk" data-media="${esc(id)}">Review media</button></li>`).join('')}</ul></div>` : ''}
@@ -1125,6 +1239,8 @@
       });
     };
     $('[data-new]', box)?.addEventListener('click', () => editor(null));
+    // The Overview's Add listing button opens the new-listing form here.
+    if (hashQuery().get('new') && $('[data-new]', box) && !editId) { history.replaceState(null, '', '#/console/listings'); editor(null); }
     $('[data-builders]', box)?.addEventListener('click', () => cBuilders($('#cdetail'), rows, builders, () => cList(box)));
     $$('[data-edit]', box).forEach(b => b.addEventListener('click', () => editor(rows.find(r => r.id === b.dataset.edit))));
     $$('[data-media]', box).forEach(b => b.addEventListener('click', () => { const r = rows.find(x => x.id === b.dataset.media); if (r) cMedia($('#cdetail'), r, () => cList(box)); }));
@@ -1657,6 +1773,7 @@
       eois: canEnq ? cnt('advisor_inbox', q => q.eq('status', 'registered')) : none,
       failed: admin ? cnt('outbox', q => q.in('state', ['failed', 'uncertain'])) : none,
       held: admin ? cnt('outbox', q => q.eq('state', 'held')) : none,
+      delivered: admin ? cnt('outbox', q => q.eq('state', 'delivered')) : none,
       invites: admin ? cnt('pending_roles') : none,
       next: canEnq ? sb.from('advisor_inbox').select('id, ref, item, kind, payload, project_name, full_name, status, created_at').in('status', ['received', 'needs_info', 'registered']).order('created_at').limit(6) : none,
     };
@@ -1665,47 +1782,44 @@
     // A count that could not be read shows a dash and a note, never a misleading zero.
     const broken = keys.filter(k => k !== 'next' && R[k].error && !/review_note|column/i.test(R[k].error.message || ''));
     const n = k => R[k].error ? null : R[k].count || 0;
-    const tile = (k, t, href, warn) => { const v = n(k); return `<a class="ttile${v ? (warn ? ' warn' : '') : ' zero'}" href="${href}"><b>${v == null ? '·' : v}</b><span>${esc(t)}</span></a>`; };
     let h = broken.length ? `<p class="done" role="status">Some figures could not be loaded (${broken.length}). <button class="lk" data-today-retry>Try again</button></p>` : '';
+    // 29 Dec 2026 Overview layout: headline numbers, then Next up beside what waits for approval, then listings at a glance.
+    const shown = k => n(k) == null ? '·' : n(k);
+    const kpi = (k, label, sub, href, tone) => `<a class="ckpi${tone && n(k) ? ' ' + tone : ''}" href="${href}"><span>${esc(label)}</span><b>${shown(k)}</b><small>${esc(sub)}</small></a>`;
+    const kp = [];
+    if (canEnq) kp.push(kpi('fresh', 'New enquiries', 'Not yet reviewed', '#/console/enquiries?status=received', 'hot'));
+    if (admin) kp.push(kpi('unassigned', 'Not assigned', 'Open enquiries with no advisor', '#/console/enquiries?adv=none', 'hot'));
+    else if (canList) kp.push(kpi('returned', 'Sent back to you', 'Listings returned with a note', '#/console/listings?state=draft', 'hot'));
+    if (canList) kp.push(kpi('published', 'Published homes', n('featured') ? `${n('featured')} featured` : 'None featured yet', '#/console/listings?state=published'));
+    if (admin) kp.push(`<a class="ckpi${n('failed') ? ' warn' : ''}" href="#/console/crm?state=attention"><span>CRM delivery</span><b>${n('failed') == null ? '·' : n('failed') ? n('failed') + ' failed' : 'All sent'}</b><small>${n('delivered') == null ? '' : n('delivered') + ' delivered'}${n('held') ? ` · ${n('held')} held` : ''}</small></a>`);
+    if (kp.length) h += `<div class="ckpis">${kp.join('')}</div>`;
+    const row = (k, t, href, tone) => { const x = n(k); return `<a class="crw" href="${href}"><span>${esc(t)}</span><b class="${x ? tone || '' : 'zero'}">${x == null ? '·' : x}</b></a>`; };
+    const card = (title, extra, body) => `<section class="ccard"><div class="cch"><h2 class="h-s">${title}</h2>${extra || ''}</div>${body}</section>`;
+    const next = (R.next.data || []);
+    const left = canEnq ? card('Next up', '<a class="lk" href="#/console/enquiries">All enquiries</a>', next.length
+      ? `<div class="ctable-wrap" tabindex="0" role="region" aria-label="Next up, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Kind</th><th>Client</th><th>Status</th><th>Received</th></tr></thead><tbody>${next.map(r => `<tr><td><a class="lk" href="#/console/enquiries/${esc(r.id)}">${esc(r.ref)}</a></td>${cell(esc(r.item === 'eoi' ? 'EOI: ' + (r.project_name || '') : KIND_NAME(r.kind, r.payload)))}${cell(esc(r.full_name || ''))}<td><span class="tag ${r.status}">${esc(STATUS[r.status] || r.status)}</span></td>${cell(when(r.created_at))}</tr>`).join('')}</tbody></table></div>`
+      : '<p class="mute cpad">Nothing waiting.</p>') : '';
+    const right = [];
     if (admin) {
       const total = ['review', 'changes', 'mediaWait', 'stories', 'assess', 'opinions'].reduce((a, k) => a + (n(k) || 0), 0);
-      h += `<h2 class="h-s">Waiting for your approval${total ? ` (${total})` : ''}</h2><div class="ttiles">
-        ${tile('review', 'Listings to approve', '#/console/listings?state=in_review', true)}
-        ${tile('changes', 'Listing changes to approve', '#/console/listings', true)}
-        ${tile('mediaWait', 'Photos and files to approve', '#/console/listings', true)}
-        ${tile('stories', 'Testimonials to approve', '#/console/clients', true)}
-        ${tile('assess', 'Assessments to approve', '#/console/assess', true)}
-        ${tile('opinions', 'Second opinions to approve', '#/console/opinions', true)}</div>`;
+      right.push(card('Waiting for your approval', `<span class="mute">${total ? total + ' waiting' : 'All clear'}</span>`,
+        row('review', 'Listings', '#/console/listings?state=in_review', 'hot') + row('changes', 'Listing changes', '#/console/listings', 'hot') + row('mediaWait', 'Photos and files', '#/console/listings', 'hot') +
+        row('stories', 'Testimonials', '#/console/clients', 'hot') + row('assess', 'Assessments', '#/console/assess', 'hot') + row('opinions', 'Second opinions', '#/console/opinions', 'hot')));
     } else if (canList) {
-      h += `<h2 class="h-s">Your work</h2><div class="ttiles">
-        ${tile('returned', 'Listings sent back with a note', '#/console/listings?state=draft', true)}
-        ${tile('review', 'Listings waiting for approval', '#/console/listings?state=in_review')}
-        ${media ? tile('stories', 'Testimonials waiting for approval', '#/console/clients') : ''}</div>`;
+      right.push(card('Your work', '', row('returned', 'Listings sent back with a note', '#/console/listings?state=draft', 'hot') + row('review', 'Listings waiting for approval', '#/console/listings?state=in_review') +
+        (media ? row('stories', 'Testimonials waiting for approval', '#/console/clients') : '')));
     }
-    if (canEnq) h += `<h2 class="h-s">Enquiries${admin ? '' : ' assigned to you'}</h2><div class="ttiles">
-        ${tile('fresh', 'New, not yet reviewed', '#/console/enquiries?status=received', true)}
-        ${admin ? tile('unassigned', 'Not assigned yet', '#/console/enquiries?adv=none', true) : ''}
-        ${tile('waiting', 'Waiting on the client', '#/console/enquiries?status=needs_info')}
-        ${tile('eois', 'EOIs to send to the developer', '#/console/enquiries?status=registered')}</div>`;
-    if (canList) h += `<h2 class="h-s">Listings</h2><div class="ttiles">
-        ${tile('published', 'Published', '#/console/listings?state=published')}
-        ${tile('featured', 'Featured', '#/console/listings?state=published&feat=yes')}
-        ${tile('draft', 'Drafts', '#/console/listings?state=draft')}
-        ${tile('review', 'Waiting for approval', '#/console/listings?state=in_review')}
-        ${tile('delisted', 'Delisted', '#/console/listings?state=delisted')}</div>`;
-    if (admin) {
-      h += `<h2 class="h-s">CRM and team</h2><div class="ttiles">
-        ${tile('failed', 'CRM delivery failures', '#/console/crm?state=attention', true)}
-        ${n('held') ? tile('held', 'Enquiries held, CRM sending is off', '#/console/crm?state=held') : ''}
-        ${tile('invites', 'Team invitations not yet accepted', '#/console/people')}</div>`;
-    }
-    const next = (R.next.data || []);
-    if (canEnq) h += `<h3 class="h-s">Next up</h3>
-      ${next.length ? `<ul class="reqs">${next.map(r => `<li class="req"><div class="rh"><a class="lk" href="#/console/enquiries/${esc(r.id)}">${esc(r.ref)}</a><span class="tag ${r.status}">${esc(STATUS[r.status] || r.status)}</span></div><p class="mute">${esc(r.item === 'eoi' ? 'EOI: ' + (r.project_name || '') : KIND_NAME(r.kind, r.payload))} · ${esc(r.full_name || '')} · ${when(r.created_at)}</p></li>`).join('')}</ul>` : '<p class="mute">Nothing waiting.</p>'}`;
+    if (canEnq) right.push(card(admin ? 'Enquiries' : 'Enquiries assigned to you', '', row('waiting', 'Waiting on the client', '#/console/enquiries?status=needs_info') + row('eois', 'EOIs to send to the developer', '#/console/enquiries?status=registered', 'hot')));
+    if (admin) right.push(card('CRM and team', '', row('failed', 'CRM delivery failures', '#/console/crm?state=attention', 'warn') + (n('held') ? row('held', 'Enquiries held, CRM sending is off', '#/console/crm?state=held') : '') +
+      row('invites', 'Invitations not yet accepted', '#/console/people')));
+    if (left || right.length) h += `<div class="cgrid">${left ? `<div class="cgl">${left}</div>` : ''}${right.length ? `<div class="cgr">${right.join('')}</div>` : ''}</div>`;
+    if (canList) h += card('Listings at a glance', '<a class="lk" href="#/console/listings">Open listings</a>', `<div class="cstrip">${[['published', 'Published', 'state=published'], ['featured', 'Featured', 'state=published&feat=yes'], ['draft', 'Drafts', 'state=draft'], ['review', 'Waiting for approval', 'state=in_review'], ['delisted', 'Delisted', 'state=delisted']]
+      .map(([k, t, f]) => `<a href="#/console/listings?${f}"><b>${shown(k)}</b><span>${t}</span></a>`).join('')}</div>`);
     if (admin) {
       const [list, lg] = await Promise.all([people(), sb.from('audit_log').select('id, at, actor, action, table_name, row_id, before, after').order('at', { ascending: false }).limit(5)]);
-      h += `<h3 class="h-s">Latest changes</h3>
-        ${(lg.data || []).length ? `<ul class="reqs">${lg.data.map(a => `<li class="req"><div class="rh"><span>${esc(auditSays(a))}</span><span class="mute">${whenT(a.at)}</span></div><p class="mute">${esc(AREA[a.table_name] || a.table_name)} · ${esc(a.actor ? whoName(a.actor, list) : 'System or website')}</p></li>`).join('')}</ul><p><a class="lk" href="#/console/audit">See the full audit log</a></p>` : '<p class="mute">No changes yet.</p>'}`;
+      h += card('Latest changes', '<a class="lk" href="#/console/audit">Full audit log</a>', (lg.data || []).length
+        ? `<ul class="clog">${lg.data.map(a => `<li><span>${esc(auditSays(a))}<small class="mute">${esc(AREA[a.table_name] || a.table_name)} · ${esc(a.actor ? whoName(a.actor, list) : 'System or website')}</small></span><span class="mute">${whenT(a.at)}</span></li>`).join('')}</ul>`
+        : '<p class="mute cpad">No changes yet.</p>');
     }
     box.innerHTML = h || '<p class="mute">Nothing to show for your role yet.</p>';
     const again = $('[data-today-retry]', box);

@@ -85,11 +85,11 @@ function page(hash,role='admin',storage={}) {
   const persisted={...w.localStorage};
   const restored=page('#/console/listings','admin',persisted);
   await wait(()=>restored.$('[data-new]'));
-  const tabs=Array.from(restored.w.document.querySelectorAll('.ctabs a'),a=>a.hash);
+  const tabs=Array.from(restored.w.document.querySelectorAll('.cs-nav a'),a=>a.hash);
   assert.equal(tabs.length,11);
   for(const hash of tabs){
     restored.w.location.hash=hash;
-    await wait(()=>restored.$('.ctabs [aria-current]')?.hash===hash && restored.$('#cbody')?.textContent.trim() && !/Loading…/.test(restored.$('#cbody').textContent));
+    await wait(()=>restored.$('.cs-nav [aria-current]')?.hash===hash && restored.$('#cbody')?.textContent.trim() && !/Loading…/.test(restored.$('#cbody').textContent));
     console.log('Rendered',hash,restored.$('#cbody').textContent.trim().slice(0,48));
   }
   const member=page('#/console/listings','member',persisted);
