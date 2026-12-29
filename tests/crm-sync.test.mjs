@@ -211,8 +211,9 @@ test('a run sends each entry once and records each outcome', async () => {
     assert.equal(c.headers['Content-Type'], 'application/json');
     fits(c.body);
   }
-  // Logs carry item ids and outcomes only
+  // Logs carry item ids and outcomes only, and only for what went wrong (29 Dec 2026: no line for a delivered entry)
   const all = logs.join('\n');
+  assert.deepEqual(logs.filter(l => l.startsWith('outbox')), ['outbox 2: failed', 'outbox 3: retry', 'outbox 4: retry', 'outbox 5: uncertain', 'outbox 7: uncertain', 'outbox 99: failed']);
   for (const secret of ['crm-pass', 'crm-user', 'service-key', 'Test Buyer', '+919845012345', 'test.buyer@example.com']) assert.ok(!all.includes(secret), secret);
   // Stored failure reasons never repeat the CRM's own words or the credentials
   for (const f of h.calls.finish) assert.ok(!String(f.err).includes('crm-pass') && !String(f.err).includes('too short'));

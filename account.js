@@ -1806,6 +1806,14 @@
     if (t === 'user_deactivations') return a.action === 'insert' ? `Account deactivated: ${x.reason || ''}` : 'Account reactivated';
     if (t === 'pending_roles') return a.action === 'insert' ? `${ROLE_NAME[x.role] || x.role} role kept for ${x.email}` : `Waiting ${ROLE_NAME[b.role] || b.role} role cleared for ${b.email}`;
     if (t === 'settings' && typeof a.after === 'string') return `CRM sending ${a.after === 'on' ? 'turned on' : 'held'}`;
+    // 29 Dec 2026: a CRM sync run is recorded only when it had a problem, so say what the problem was
+    if (t === 'settings' && x.key === 'crm_sync_last_run') {
+      const v = x.value || {}, c = v.counts || {};
+      if (!v.configured) return 'CRM sync ran without the CRM login, so nothing was sent';
+      const bits = [['failed', 'failed'], ['retry', 'to try again'], ['uncertain', 'to reconcile']].filter(([k]) => +c[k] > 0).map(([k, w]) => `${c[k]} ${w}`);
+      return `CRM sync problem${c.auth_failed ? ': the CRM refused the login' : ''}${bits.length ? (c.auth_failed ? '; ' : ': ') + bits.join(', ') : ''}`;
+    }
+    if (t === 'settings' && x.key === 'quiet_logs_since') return 'Routine successes stopped being logged; only errors and warnings are kept';
     if (t === 'settings') return `${String(x.key || '').replace(/_/g, ' ')} set to ${JSON.stringify(x.value)}`;
     if (t === 'projects' && a.action === 'update' && b.listing_state !== x.listing_state) {
       const why = x.listing_state === 'delisted' ? x.delist_reason : x.listing_state === 'draft' && b.listing_state !== 'delisted' ? x.review_note : '';

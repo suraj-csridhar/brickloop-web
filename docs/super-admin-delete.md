@@ -30,3 +30,9 @@ Stored files: Supabase does not let the database delete files, so `admin_delete`
 - Together about 0.3 MB a day, roughly 110 MB a year at today's rate: no risk of filling 500 MB soon, but about nine tenths of it is the CRM sync's routine noise.
 
 Nothing has been purged. The options are in the pull request for Suraj to pick.
+
+## Decision, 29 Dec 2026
+Suraj: "Add logs only when there is an error or warning, not for every success." Done in `supabase/migrations/20261229120000_quiet_logs.sql` and `supabase/functions/crm-sync/sync.js`:
+- The CRM sync's last-run note is still updated every 5 minutes (the CRM queue tab uses it), but the audit log records it only when that run had a problem. Changes by people are recorded as before.
+- A tidy job removes successful scheduled-job runs an hour after they ran, from the moment the change is applied; failed runs and earlier history stay.
+- The crm-sync function writes no log line for a delivered entry.

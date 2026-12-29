@@ -65,7 +65,9 @@ export async function runSync({ env, fetch: http = globalThis.fetch, batches = 6
       }
       counts[res.outcome] = (counts[res.outcome] || 0) + 1;
       // Item ids and outcomes only: no names, numbers or credentials in the function's logs.
-      log(`outbox ${item.id}: ${res.outcome}`);
+      // 29 Dec 2026 (Suraj: "Add logs only when there is an error or warning, not for every success"): a delivered entry
+      // writes no log line; retries, failures and entries to reconcile still do.
+      if (res.outcome !== 'delivered') log(`outbox ${item.id}: ${res.outcome}`);
       await rpc('finish_outbox', { item: item.id, outcome: res.outcome, err: res.reason || null, crm_id: res.crmId || null });
       if (res.stop) { stop = true; counts.auth_failed = 1; log('crm-sync: the CRM refused the login; run stopped'); }
     }
