@@ -1,0 +1,50 @@
+/* About: How we advise homebuyers, as a scroll story (advise.js). .adv-on = the long layout, .adv-live = the drawing is running.
+   Without .adv-on (reduced motion, a phone held sideways, no script) it is a still page: title, drawing, four notes. */
+.adv-canvas { display: none; }
+.adv-top { display: grid; grid-template-columns: minmax(0,54fr) minmax(0,46fr); align-items: center; gap: clamp(20px,4vw,64px); padding-block: clamp(36px,4.5vw,72px); }
+.adv-top h1 { margin: 0; font: 400 clamp(2.9rem,1.2rem + 4.4vw,5.75rem)/1.02 var(--serif); letter-spacing: -.028em; }
+.adv-top h1 em { font-style: italic; letter-spacing: -.02em; }
+.adv-top h1 .ln { display: block; white-space: nowrap; }
+.adv-dot { color: var(--spot); }
+.adv-top .lede { margin: clamp(18px,2vw,28px) 0 0; max-width: 40ch; }
+.adv-fig { margin: 0; background: var(--white); }   /* the drawing prints onto the page's paper */
+.adv-fig .etch { width: 100%; max-width: 540px; margin: auto; }
+.adv-notes { padding-block: clamp(20px,3vw,40px) clamp(56px,7vw,100px); }
+.adv-notes h2 { margin: 0 0 clamp(24px,3vw,38px); }
+.adv-note { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr); gap: 8px 32px; padding: 26px 0; border-top: 1px solid var(--line); }
+.adv-note h3 { margin: 0; font: 400 clamp(1.6rem,1.3rem + 1vw,2.2rem)/1.1 var(--serif); letter-spacing: -.02em; }
+.adv-note p { margin: 0; line-height: 1.65; }
+.adv-note .lk { grid-column: 2; justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 760px) {
+  .adv-top { grid-template-columns: 1fr; padding-block: 28px; }
+  .adv-fig .etch { max-width: 380px; }
+  .adv-note { grid-template-columns: 1fr; }
+  .adv-note .lk { grid-column: 1; }
+}
+
+/* ---- the long layout ---- */
+.adv-on { height: 540vh; }
+.adv-on .adv-stage { position: sticky; top: var(--day-top,64px); height: calc(100vh - var(--day-top,64px) - var(--adv-bar,0px)); height: calc(100svh - var(--day-top,64px) - var(--adv-bar,0px)); overflow: hidden; overflow: clip; }
+.adv-on .adv-top { height: 100%; padding-block: 16px; }
+.adv-on .adv-notes { position: absolute; inset: 0; padding-block: 0; pointer-events: none; }
+.adv-on .adv-notes h2, .adv-on .adv-note { position: absolute; left: var(--pad); clip-path: inset(0 0 100% 0); }
+.adv-live .adv-canvas { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.adv-live .adv-notes { z-index: 2; }
+.adv-live .adv-top { position: relative; will-change: transform; }
+.adv-live .adv-dot { color: transparent; }
+.adv-on .adv-notes h2 { top: clamp(28px,6vh,64px); margin: 0; font: 500 12px/1.55 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.adv-on .adv-note { display: block; width: min(30vw,400px); top: 50%; transform: translateY(-50%); padding: 0; border: 0; pointer-events: auto; }
+.adv-on .adv-note h3 { font-size: clamp(2.6rem,1.2rem + 3.3vw,5rem); line-height: 1; letter-spacing: -.028em; }
+.adv-on .adv-note p { margin-top: clamp(14px,1.6vw,24px); font-size: clamp(17px,1.25vw,19px); }
+.adv-on .adv-note .lk { margin-top: 14px; }
+@media (max-width: 760px) {
+  .adv-on { height: 480vh; --adv-bar: calc(57px + env(safe-area-inset-bottom)); }
+  .adv-on .adv-top { align-content: start; gap: 16px; padding-block: 24px 0; }
+  .adv-on .adv-fig .etch { max-width: min(100%,46vh); }
+}
+/* phones and upright tablets: the home above, the words below */
+.adv-tall .adv-notes h2 { top: 20px; }
+.adv-tall .adv-note { right: var(--pad); width: auto; max-width: 560px; top: 60%; transform: none; }
+.adv-tall .adv-note p { margin-top: 10px; font-size: clamp(16px,2.2vw,19px); line-height: 1.55; }
+.adv-tall .adv-note .lk { margin-top: 4px; }
+@media (min-width: 761px) and (max-width: 1100px) { .adv-on:not(.adv-tall) .adv-note { width: 29vw; } .adv-on:not(.adv-tall) .adv-note h3 { font-size: 4.2vw; } .adv-on:not(.adv-tall) .adv-note p { font-size: 16px; } }
