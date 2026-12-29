@@ -95,7 +95,7 @@ w.supabase = { createClient: () => sb };
 w.confirm = () => true;
 w.eval(file('account.js'));
 const go = async h => { if (w.location.hash === h) { w.location.hash = '#/console/today'; await tick(); } w.location.hash = h; await tick(); await tick(); };
-const tabs = () => $$('.ctabs a').map(a => a.textContent);
+const tabs = () => $$('.cs-nav a .cs-t').map(a => a.textContent);
 const say = () => $('#cbody [role=status]').textContent;
 const btn = (id, label) => $$(`[data-row="${id}"] button`).find(b => b.textContent === label);
 const labels = id => $$(`[data-row="${id}"] button`).map(b => b.textContent);
@@ -112,7 +112,7 @@ const ok = m => console.log('  ok', m);
 
   roles = ['advisor', 'member'];
   await go('#/console/today');
-  await until(() => $('.ctabs'), 'console');
+  await until(() => $('.cs-nav'), 'console');
   assert.ok(tabs().includes('Testimonials'));
   ok('Sales has the Testimonials tab, like a Content Manager (BL-028)');
 

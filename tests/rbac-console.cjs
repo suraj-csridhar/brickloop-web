@@ -51,14 +51,14 @@ w.supabase = { createClient: () => sb };
 w.confirm = () => true;
 w.eval(file('account.js'));
 const go = async h => { w.location.hash = h; await tick(); await tick(); };
-const tabs = () => $$('.ctabs a').map(a => a.textContent);
+const tabs = () => $$('.cs-nav a .cs-t').map(a => a.textContent);
 
 (async () => {
   await tick(60);
   // Super Admin
   await go('#/console/people');
-  assert.equal($('.chead h1').textContent, 'Admin console');
-  assert.ok($('.chead .label').textContent === 'Super Admin');
+  assert.equal($('#cside').getAttribute('aria-label'), 'Admin console');
+  assert.ok($('.cs-me small').textContent === 'Super Admin');
   assert.deepEqual(tabs().filter(t => ['People and roles', 'Audit log', 'CRM queue'].includes(t)).length, 3);
   const page = $('#cbody').textContent;
   for (const t of ['Sales', 'Content Manager', 'Super Admin', 'Deactivated 1', 'Super Admins']) assert.ok(page.replace(/\s+/g, ' ').includes(t) || page.includes(t.split(' ')[0]), t);
@@ -92,11 +92,11 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   // Content Manager: roles are read again on every console visit, so a change applies without signing out
   access = { active: true, roles: ['listings_editor', 'member'] };
   await go('#/console/people');
-  assert.equal($('.chead h1').textContent, 'Team console');
+  assert.equal($('#cside').getAttribute('aria-label'), 'Team console');
   const cmTabs = tabs();
   assert.ok(!cmTabs.includes('People and roles') && !cmTabs.includes('Audit log') && !cmTabs.includes('CRM queue'));
   assert.ok(cmTabs.includes('Listings') && cmTabs.includes('Enquiries') && cmTabs.includes('Assessments'));
-  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Today', 'a People address falls back to Today');
+  assert.equal($('.cs-nav a[aria-current="page"] .cs-t').textContent, 'Overview', 'a People address falls back to the Overview');
   console.log('  ok Content Manager gets the team tabs, never People, Audit log or CRM queue, even by typing the address');
 
   // Sales: the same access as Content Manager for now
@@ -106,7 +106,7 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   assert.ok(cmTabs.includes('Testimonials'));
   assert.equal(tabs().join('|'), cmTabs.join('|'));
   await go('#/console/clients');
-  assert.equal($('.ctabs a[aria-current="page"]').textContent, 'Testimonials', 'Sales opens Testimonials');
+  assert.equal($('.cs-nav a[aria-current="page"] .cs-t').textContent, 'Testimonials', 'Sales opens Testimonials');
   console.log('  ok Sales gets exactly the same tabs as Content Manager (BL-028)');
 
   // A leftover approver role is part of Super Admin now and opens nothing
@@ -119,7 +119,7 @@ const tabs = () => $$('.ctabs a').map(a => a.textContent);
   access = { active: false, roles: ['admin', 'member'] };
   await go('#/console/people');
   assert.match($('#page-view').textContent, /deactivated/);
-  assert.ok(!$('.ctabs'));
+  assert.ok(!$('.cs-nav'));
   console.log('  ok a deactivated account sees no console, whatever roles it had');
 
   // Older database without my_access: roles come from user_roles

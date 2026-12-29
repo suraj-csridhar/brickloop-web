@@ -125,16 +125,17 @@ function sbFor(state) {
 
   // Dashboard
   await go('admin', '#/console/today');
-  const tile = t => $$('#cbody .ttile').find(a => a.querySelector('span').textContent === t);
+  // 29 Dec 2026 Overview: headline numbers (.ckpi), card rows (.crw) and the listings strip (.cstrip a)
+  const tile = t => $$('#cbody .ckpi, #cbody .crw, #cbody .cstrip a').find(a => [...a.children].some(c => c.textContent === t));
   const num = t => tile(t).querySelector('b').textContent;
-  assert.equal(num('Listings to approve'), '1'); assert.equal(num('Listing changes to approve'), '1');
-  assert.equal(num('Photos and files to approve'), '1'); assert.equal(num('Testimonials to approve'), '1');
-  assert.equal(num('Assessments to approve'), '1'); assert.equal(num('Second opinions to approve'), '0');
+  assert.equal(num('Listings'), '1'); assert.equal(num('Listing changes'), '1');
+  assert.equal(num('Photos and files'), '1'); assert.equal(num('Testimonials'), '1');
+  assert.equal(num('Assessments'), '1'); assert.equal(num('Second opinions'), '0');
   assert.equal(num('Published'), '1'); assert.equal(num('Drafts'), '1'); assert.equal(num('Delisted'), '1'); assert.equal(num('Featured'), '1');
-  assert.equal(num('New, not yet reviewed'), '1'); assert.equal(num('Not assigned yet'), '1'); assert.equal(num('CRM delivery failures'), '1');
-  assert.equal(num('Team invitations not yet accepted'), '1');
-  assert.equal(tile('Listings to approve').getAttribute('href'), '#/console/listings?state=in_review');
-  assert.equal(tile('Not assigned yet').getAttribute('href'), '#/console/enquiries?adv=none');
+  assert.equal(num('New enquiries'), '1'); assert.equal(num('Not assigned'), '1'); assert.equal(num('CRM delivery failures'), '1');
+  assert.equal(num('Invitations not yet accepted'), '1');
+  assert.equal(tile('Listings').getAttribute('href'), '#/console/listings?state=in_review');
+  assert.equal(tile('Not assigned').getAttribute('href'), '#/console/enquiries?adv=none');
   assert.equal(tile('Featured').getAttribute('href'), '#/console/listings?state=published&feat=yes');
   assert.ok(!tile('People with an account') && !tile('Joined this week'), 'people counts moved off the dashboard');
   assert.match($('#cbody').textContent, /CRM sending held/);
@@ -220,12 +221,12 @@ function sbFor(state) {
 
   // Sales = Content Manager in the console
   await go('advisor', '#/console/today');
-  const salesTabs = $$('.ctabs a').map(a => a.textContent).join('|');
+  const salesTabs = $$('.cs-nav a .cs-t').map(a => a.textContent).join('|');
   await go('listings_editor', '#/console/today');
-  assert.equal($$('.ctabs a').map(a => a.textContent).join('|'), salesTabs);
+  assert.equal($$('.cs-nav a .cs-t').map(a => a.textContent).join('|'), salesTabs);
   assert.match(salesTabs, /Testimonials/); assert.ok(!/People|Audit|CRM/.test(salesTabs));
-  assert.ok($$('#cbody .ttile span').some(s => s.textContent === 'Listings sent back with a note'));
-  assert.ok(!$$('#cbody .ttile span').some(s => /to approve|CRM/.test(s.textContent)));
+  assert.ok($$('#cbody .crw span').some(s => s.textContent === 'Listings sent back with a note'));
+  assert.ok(!$$('#cbody :is(.crw, .ckpi) span').some(s => /approval|CRM/.test(s.textContent) && !/waiting for approval/.test(s.textContent)));
   ok('Sales and Content Manager see the same tabs and their own dashboard (returned work), with no approvals or CRM');
 
   // Testimonial returned with a reason

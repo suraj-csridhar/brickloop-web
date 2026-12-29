@@ -207,7 +207,7 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   assert.ok(!asked.some(([, c]) => c === '*'), 'no count asks for every column: ' + JSON.stringify(asked.filter(x => x[1] === '*')));
   assert.deepEqual(asked.find(([t]) => t === 'client_stories'), ['client_stories', 'id']);
   assert.doesNotMatch(text($('#page-view')), /could not be loaded/);
-  const stories = $$('.ttile').find(t => /Testimonials to approve/.test(text(t)));
+  const stories = $$('#cbody .crw').find(t => /^Testimonials$/.test(text($('span', t))));
   assert.equal(text($('b', stories)), '2');
   console.log('  ok Today counts testimonials awaiting approval with an allowed column, and shows no load error');
 
