@@ -4,7 +4,7 @@
 /* The drawing fades into the paper at its sides instead of ending in a straight cut */
 .day-wrap .city img { -webkit-mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
 
-html.day .day-wrap { height: 440vh; scroll-margin-top: var(--day-top,64px); }
+html.day .day-wrap { height: 620vh; scroll-margin-top: var(--day-top,64px); }
 html.day .day-stage { position: sticky; top: var(--day-top,64px); height: calc(100vh - var(--day-top,64px) - var(--day-bar,0px)); height: calc(100svh - var(--day-top,64px) - var(--day-bar,0px)); overflow: hidden; overflow: clip; }
 html.day .day-stage .edition { position: relative; height: 100%; padding-block: 16px; }
 html.day .day-wrap .city::before { display: none; }   /* the sun is still the full stop */
@@ -31,7 +31,7 @@ html.day-live .day-end { position: absolute; inset: 0; display: flex; flex-direc
 .day-end :focus-visible { outline-color: var(--black); }
 
 @media (max-width: 900px) {
-  html.day .day-wrap { height: 360vh; }
+  html.day .day-wrap { height: 500vh; }
   html.day .day-stage .edition { align-content: start; padding-block: 28px 0; }
 }
 @media (max-width: 760px) { html.day { --day-bar: calc(57px + env(safe-area-inset-bottom)); } }   /* the phone contact bar (.abar) */

@@ -32,8 +32,8 @@
   };
   var TIME = {               /* when things happen, 0-1 through the scroll */
     dot: [.02, .27], leave: [.11, .225], open: [.13, .29],
-    toMorning: [.40, .51], toEvening: [.58, .69], sunset: [.71, .80], windows: [.72, .80],
-    enter: [.81, .925], end: [.915, .955],
+    toMorning: [.385, .525], toEvening: [.57, .71], sunset: [.71, .80], windows: [.72, .80],
+    enter: [.795, .93], end: [.92, .965],
     caps: [[.27, .31, .39, .42], [.48, .52, .575, .605], [.665, .705, .80, .825]]
   };
   /* ==================================================================== */
@@ -57,7 +57,7 @@
     tree: [[0,215],[245,215],[245,374],[160,374],[155,468],[100,468],[90,456],[0,468]]
   };
   var img = null, loading = false, layers = [], W = 0, H = 0, dpr = 1, geo = null, shots = null, raf = 0, watcher = null, live = false;
-  var progress = 0, last = 0, visible = false, running = false, fresh = true;
+  var progress = 0, lead = 0, last = 0, visible = false, running = false, fresh = true;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -283,8 +283,10 @@
     if (!visible || !live) { running = false; return; }     // off screen: stop completely
     var t = target(), dt = clamp((now - last) / 1000, 0, .05); last = now;
     var was = progress;
-    progress = fresh ? t : progress + (t - progress) * (1 - Math.exp(-7 * dt));
-    if (Math.abs(t - progress) < .00005) progress = t;
+    /* Two easings in a row: the picture gathers speed and settles gently, even when a mouse wheel moves the page in jumps */
+    var k = 1 - Math.exp(-8 * dt);
+    lead = fresh ? t : lead + (t - lead) * k; progress = fresh ? t : progress + (lead - progress) * k;
+    if (Math.abs(t - progress) < .00005 && Math.abs(t - lead) < .00005) progress = lead = t;
     if (fresh || progress !== was) { draw(progress); words(progress); }
     fresh = false; raf = requestAnimationFrame(frame);
   }
