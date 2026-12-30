@@ -12,7 +12,7 @@
   const lakh = p => { const m = /([\d.]+)\s*(Cr|L)/.exec(p); return m ? +m[1] * (m[2] === 'Cr' ? 100 : 1) : 0; };
   const possKey = l => { const m = /(\w{3}) (\d{4})/.exec(l.poss || ''); return m ? +m[2] * 12 + 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3 : 0; };
 
-  /* ================= Compare tray (shared by Homes and Compare) ================= */
+  /* ================= Compare tray. Off the customer site since 30 Dec: no card offers Compare, so the tray stays hidden. Kept for later. ================= */
   const cmp = [];
   function tray() {
     let t = $('#cmpTray');
@@ -36,7 +36,7 @@
       <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
       <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
       <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
+      <div class="foot"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
     </div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
@@ -46,7 +46,7 @@
     <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
     <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
     <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><span class="btns"><button class="cmp" data-cmp="${l.id}" aria-pressed="false">Compare</button>${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
+    <div class="act"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
     <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
   </article>`;
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
@@ -151,7 +151,9 @@
   function homes(v, query) {
     if (catalog.message) return catalogPage(v, 'All homes');
     readHomeFilters(query);
-    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage. Pick up to three to compare side by side.`) + `
+    const profileOpen = new URLSearchParams(query).get('profile') === 'open';
+    v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage.`) + `
+    <details class="lp-fold" id="lpFold"${profileOpen ? ' open' : ''}><summary><span class="wrap"><b>Not sure where to start?</b> Answer three questions about the life you want, and see the homes that fit.</span></summary><div id="lpSlot"></div></details>
     <div class="hzone">
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
@@ -179,10 +181,13 @@
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
     stickBar();
+    // 30 Dec: the Life Profile is part of the selection journey, so it opens here, above the filters, instead of on the homepage.
+    const lp = $('#life-profile'); if (lp) $('#lpSlot').appendChild(lp);
+    if (profileOpen) requestAnimationFrame(() => { const f = $('#lpFold'); if (f) f.scrollIntoView({ block: 'start' }); });
     return 'All homes';
   }
 
-  /* ================= Compare ================= */
+  /* ================= Compare (not routed since 30 Dec; #/compare opens all homes) ================= */
   function compare(v, arg) {
     if (catalog.message) return catalogPage(v, 'Compare homes');
     const ids = (arg || '').split(',').filter(id => byId(id)).slice(0, 3);
@@ -563,7 +568,9 @@
   const missingHome = v => catalog.message ? catalogPage(v, 'Home listing') :
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
-  const routes = { homes, compare, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
+  // 30 Dec: Compare is off the customer site. Old links to it open all homes; compare() above is kept, unrouted, for later.
+  const toHomes = v => { try { history.replaceState(history.state, '', '#/homes'); } catch (e) { /* the page still shows all homes */ } return homes(v, ''); };
+  const routes = { homes, compare: toHomes, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
     'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners,
     // 24 Dec review, section 10: the second-opinion flow needs no account, so it draws before account.js arrives.
     // account.js replaces this route for its other request forms and hands second_opinion back to opinion.js.
@@ -575,6 +582,8 @@
     parts: { hero, draft, sel, cta },
     partners: { list: PARTNERS, inGroup, groups: PARTNER_GROUPS },
     render(path, v) {
+      // The Life Profile section visits the Homes page; put it back in its holder before a page redraws over it.
+      const lp = $('#life-profile'), hold = $('#lpHold'); if (lp && hold && lp.parentNode !== hold) hold.appendChild(lp);
       const [pathname, query] = path.split('?');
       const [k, arg, ...rest] = pathname.split('/');
       const t = k === 'homes' ? homes(v, query) : (routes[k] || nf)(v, arg, rest, query);
@@ -588,6 +597,9 @@
   /* ================= Events ================= */
   document.addEventListener('click', e => {
     const t = e.target;
+    // Inside the Life Profile on Homes, "show all homes" folds the questions away and moves to the list, rather than reloading the page.
+    const all = t.closest('#lpFold a[href="#/homes"]');
+    if (all) { e.preventDefault(); const f = $('#lpFold'); f.open = false; try { history.replaceState(history.state, '', '#/homes'); } catch (err) { /* fine */ } const h = $('#hfil'); if (h) h.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); return; }
     const c = t.closest('[data-cmp]');
     if (c) { e.preventDefault(); const id = c.dataset.cmp, i = cmp.indexOf(id); if (i > -1) cmp.splice(i, 1); else if (cmp.length < 3) cmp.push(id); tray(); return; }
     const u = t.closest('[data-uncmp]'); if (u) { cmp.splice(cmp.indexOf(u.dataset.uncmp), 1); tray(); return; }

@@ -95,7 +95,8 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   ok('a listing with a map pin shows a real map and a link to open it; the assessment section stays');
 
   const tools = $$('.xtools a', v).map(a => a.getAttribute('href'));
-  assert.deepEqual(tools, ['#/yes-test/full', '#/compare/full', '#/true-cost/full']);
+  assert.deepEqual(tools, ['#/yes-test/full', '#/true-cost/full']); // 30 Dec: Compare is off the customer site
+  assert.ok(!$('a[href^="#/compare"]', v), 'no Compare link on the property page');
   assert.ok($('#p-ask form', v), 'the site visit form beside the page');
   assert.ok($('.lnav [data-lead="site_visit"][data-project="full"]', v), 'Book a visit in the bar');
   const wa = $('.lnav a.wa', v);
@@ -169,9 +170,9 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.equal($('#tcready').checked, true, 'ready to move: no GST');
   assert.match($('#tcout').textContent, /Enter a quoted price/);
   await go('#/compare/full');
-  assert.match($('.ctable').textContent, /Full Home/);
-  assert.ok($$('.cmpadd a').some(a => a.getAttribute('href') === '#/compare/full,bare'));
-  ok('True Cost starts from the home\'s stated price (or asks for the quote), and Compare opens with the home in it');
+  assert.equal(w.location.hash, '#/homes', '30 Dec: an old Compare link opens all homes');
+  assert.ok(!$('.ctable') && !$('[data-cmp]'), 'no Compare table or Compare buttons');
+  ok('True Cost starts from the home\'s stated price (or asks for the quote), and an old Compare link opens all homes');
 
   /* ---------- Console: the property page fields ---------- */
   let role = 'listings_editor';

@@ -6,7 +6,7 @@ A static prototype of the Brickloop Advisors website. It is for review only and 
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.
 
 ## Pages
-- Homepage: `index.html`, with The Brickloop Selection at `#discover` and the Life Profile at `#life-profile` (see `docs/homepage-2026-12-23.md`)
+- Homepage: `index.html`, simplified on 30 Dec 2026 around The Brickloop Selection at `#discover`; the Life Profile now opens on Homes (`#/homes?profile=open`). See `docs/homepage-2026-12-30.md` (earlier: `docs/homepage-2026-12-23.md`)
 - Property pages: `#home/<project-id>`
 - Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`

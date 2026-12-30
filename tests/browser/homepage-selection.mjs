@@ -73,9 +73,9 @@ const sel = p => p.evaluate(() => {
     radius: cards.length ? getComputedStyle(cards[0]).borderRadius : '0px',
     all: vis('#selAll'), allHref: (document.querySelector('#selAll a') || {}).getAttribute?.('href'),
     status: vis('#catalog-status') ? document.querySelector('#catalog-status').innerText : '',
-    ask: !!document.querySelector('#catalog-status a[href="#advisor"][data-jump]'),
+    ask: !!document.querySelector('#catalog-status button.sel-ec[data-lead="shortlist"]'), // 30 Dec: opens the shortlist enquiry; the homepage has no form
     rail: !!document.querySelector('#rail, .tile, [data-rail]'), stories: !!document.querySelector('#life-stories, #lsBook'),
-    head: document.querySelector('#sel-h').textContent, line: document.querySelector('#discover .sel-copy').textContent,
+    head: document.querySelector('#sel-h').textContent, line: !!document.querySelector('#discover .sel-copy'),
   };
 });
 
@@ -115,7 +115,7 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
     if (width >= 768 || k === '3') await p.waitForFunction(() => [...document.querySelectorAll('#selHomes img')].every(i => i.complete), { timeout: 5000 }).catch(() => {});
     const s = await sel(p);
     const want = { 0: [], 1: ['Test First'], 2: ['Test First', 'Test Second'], 3: ['Test First', 'Test Second', 'Test Third'], samples: [] }[k];
-    check(`${width} ${k}: heading and line`, s.head === 'The Brickloop Selection' && s.line === 'Homes we believe are worth a closer look.');
+    check(`${width} ${k}: heading, without repeating the line that ends the hero story (30 Dec)`, s.head === 'The Brickloop Selection' && !s.line);
     check(`${width} ${k}: no category carousel or story carousel`, !s.rail && !s.stories);
     check(`${width} ${k}: shows ${want.length} homes in curated order`, JSON.stringify(s.names) === JSON.stringify(want), JSON.stringify(s.names));
     check(`${width} ${k}: no sideways scroll`, s.sw <= s.iw, `${s.sw}/${s.iw}`);
@@ -132,7 +132,7 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
         check(`${width} ${k}: ${width >= 900 ? 'three columns' : 'stacked'}`, width >= 900 ? row : stacked && s.lefts.every(l => l === s.lefts[0]), JSON.stringify(s.tops));
       }
     } else {
-      check(`${width} ${k}: offers Tell us what you need, linked to the advisor form`, s.ask && /Tell us what you need/.test(s.status), s.status);
+      check(`${width} ${k}: offers Tell us what you need, opening the shortlist enquiry`, s.ask && /Tell us what you need/.test(s.status), s.status);
       check(`${width} ${k}: no Explore all link without selected homes`, !s.all);
     }
     if (want.length) {
@@ -143,9 +143,10 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
     }
     if (k === '3' || k === '0') await p.screenshot({ path: `${out}/selection-${k}-${width}.png`, clip: await p.evaluate(() => { const r = document.querySelector('#discover').getBoundingClientRect(); return { x: 0, y: r.top + scrollY, width: innerWidth, height: Math.min(r.height, 2400) }; }), captureBeyondViewport: true });
     if (k === '0' && width === 390) {
-      await p.click('#catalog-status a'); await wait(700);
-      const f = await p.evaluate(() => ({ focus: !!document.activeElement.closest('#homeLead'), top: Math.round(document.querySelector('#advisor .xc-form').getBoundingClientRect().top) }));
-      check('390 0: Tell us what you need reaches the advisor form', f.focus, JSON.stringify(f));
+      await p.click('#catalog-status button.sel-ec'); await wait(700);
+      const f = await p.evaluate(() => ({ open: !!document.querySelector('dialog.lsheet[open]'), intent: (document.querySelector('dialog.lsheet form.lead') || {}).dataset?.intent, focus: !!document.activeElement.closest('dialog.lsheet') }));
+      check('390 0: Tell us what you need opens the shortlist enquiry (30 Dec)', f.open && f.intent === 'shortlist' && f.focus, JSON.stringify(f));
+      await p.keyboard.press('Escape'); await wait(200);
     }
     if (k === '3' && width === 1440) {
       await p.click('#selHomes .sel-card:nth-child(2) a.cover'); await wait(500);
@@ -203,7 +204,7 @@ for (const width of [390, 1440]) {
   const skip = await p.$eval('[data-lp=skip]', e => e.getAttribute('href'));
   check(`${width} Skip still shows all homes`, skip === '#/homes');
   await p.click('[data-lp=skip]'); await wait(500);
-  check(`${width} Skip opens Homes`, (await p.evaluate(() => location.hash)) === '#/homes');
+  check(`${width} Skip folds the questions away on Homes and shows all homes`, (await p.evaluate(() => location.hash + (document.querySelector('#lpFold').open ? ' open' : '')) ) === '#/homes');
   // A story nothing fits: none, the profile carries on (all six priorities have one today)
   await p.close();
 }
@@ -212,11 +213,11 @@ for (const width of [390, 1440]) {
 for (const width of [390, 1440]) {
   const p = await pageAt(width); await p.goto(site + '#life-stories'); await ready(p); await wait(600);
   const r = await p.evaluate(() => ({ hash: location.hash, top: Math.round(document.querySelector('#life-profile').getBoundingClientRect().top) }));
-  check(`${width} an old story link lands on the Life Profile`, r.hash === '#life-profile' && Math.abs(r.top) < 160, JSON.stringify(r));
+  check(`${width} an old story link lands on the Life Profile, now on Homes (30 Dec)`, r.hash === '#/homes?profile=open' && Math.abs(r.top) < 220, JSON.stringify(r));
   await p.goto(site); await ready(p);
   await p.evaluate(() => { location.hash = '#life-stories'; }); await wait(600);
   const r2 = await p.evaluate(() => location.hash);
-  check(`${width} following an old story link from the page redirects too`, r2 === '#life-profile', r2);
+  check(`${width} following an old story link from the page redirects too`, r2 === '#/homes?profile=open', r2);
   await p.close();
 }
 

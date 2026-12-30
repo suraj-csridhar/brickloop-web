@@ -33,14 +33,16 @@ async function pageAt(width, height = 900) {
   return p;
 }
 const vis = (p, s) => p.evaluate(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; }, s);
-const F = '#homeLead form';
+// 30 Dec: the homepage has no inline form; Speak to an advisor opens the shortlist form in the sheet
+const F = 'dialog.lsheet form';
 
 for (const width of [360, 390, 430, 768, 1024, 1440]) {
   sent = []; reply = { status: 200, json: 'BL-TEST0001' };
   const p = await pageAt(width);
   await p.goto(site + '?utm_source=instagram&utm_medium=paid_social&utm_campaign=dec-north&fbclid=xyz', { referer: 'https://l.instagram.com/some/path?private=1' });
+  await p.waitForSelector('#advisor [data-lead="shortlist"]', { timeout: 15000 });
+  await p.locator('#advisor [data-lead="shortlist"]').click();
   await p.waitForSelector(F + ' input[name=name]', { timeout: 15000 });
-  await p.locator('#homeLead').scrollIntoViewIfNeeded();
   const s = await p.evaluate(f => {
     const fm = document.querySelector(f), q = x => fm.querySelector(x);
     const tall = [...fm.querySelectorAll('input:not([type=hidden]):not([name=website]), select, button[type=submit]')]
@@ -62,7 +64,7 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
     s.email && s.purpose === 'self_use,investment' && s.budget && s.timeline === 'Within 3 months|Within 6 months|Within a year|Just exploring' && s.locs === 6 && s.more, JSON.stringify(s));
   check(`${width}px form: only name and consent are required, with a mobile or an email (QA 23 Dec); consent starts unticked`, s.required === 'name,consent' && s.consent, s.required);
   if (width < 760) check(`${width}px form: every control is at least 40px tall to tap on a phone`, s.minTall >= 40, `(${s.minTall})`);
-  await p.locator('#homeLead').screenshot({ path: `${out}/form-${width}.png` });
+  await p.locator('dialog.lsheet').screenshot({ path: `${out}/form-${width}.png` });
 
   // Empty: three things to fix, nothing sent
   await p.locator(F + ' button[type=submit]').click();
@@ -90,14 +92,14 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
   await p.locator(F + ' input[name=size][value="3 BHK"]').check({ force: true });
   await p.fill(F + ' input[name=localities]', 'Hebbal, thanisandra , north bengaluru');
   await p.fill(F + ' textarea[name=message]', 'Near a good school.');
-  if (width === 390 || width === 1440) await p.locator('#homeLead').screenshot({ path: `${out}/form-filled-${width}.png` });
+  if (width === 390 || width === 1440) await p.locator('dialog.lsheet').screenshot({ path: `${out}/form-filled-${width}.png` });
   if (axe && (width === 390 || width === 1440)) {
     await p.addScriptTag({ content: axe });
-    const v = await p.evaluate(async () => (await window.axe.run('#homeLead', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id + ':' + x.nodes.length));
+    const v = await p.evaluate(async () => (await window.axe.run('dialog.lsheet', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id + ':' + x.nodes.length));
     check(`${width}px axe (WCAG 2 A and AA) on the filled form: no violations`, v.length === 0, v.join(' '));
   }
   await p.locator(F + ' button[type=submit]').click();
-  await p.waitForSelector('#homeLead .lok', { timeout: 10000 });
+  await p.waitForSelector('dialog.lsheet .lok', { timeout: 10000 });
   const a = sent[0] || {}, d = a.details || {};
   check(`${width}px sends one request with the requirement`, sent.length === 1 && a.intent === 'shortlist' && a.consent === true && /may contact me/.test(a.consent_wording)
     && a.full_name === 'Test Buyer' && a.phone === '98450 12345' && a.message === 'Near a good school.', JSON.stringify(a).slice(0, 300));
@@ -108,10 +110,10 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
   check(`${width}px campaign sent: UTM tags, ad click, the referring site without its query, the first page`,
     d.attribution && d.attribution.utm_source === 'instagram' && d.attribution.utm_medium === 'paid_social' && d.attribution.utm_campaign === 'dec-north'
     && d.attribution.fbclid === 'xyz' && d.attribution.referrer === 'https://l.instagram.com/some/path' && /index\.html$/.test(d.attribution.landing_page || ''), JSON.stringify(d.attribution));
-  const ok = await p.locator('#homeLead .lok').innerText();
+  const ok = await p.locator('dialog.lsheet .lok').innerText();
   check(`${width}px confirmation: reference, honest about timing, no promise that a home is available`,
     /BL-TEST0001/.test(ok) && /can take some time/.test(ok) && !/available|guarantee|match(ed)? (now|today)/i.test(ok), ok.replace(/\s+/g, ' '));
-  if (width === 390 || width === 1440) await p.locator('#homeLead').screenshot({ path: `${out}/sent-${width}.png` });
+  if (width === 390 || width === 1440) await p.locator('dialog.lsheet').screenshot({ path: `${out}/sent-${width}.png` });
 
   // The same request again in this visit, from the sheet on the Homes page: nothing new is sent
   if (width === 390 || width === 1440) {

@@ -1,4 +1,5 @@
-/* Life Profile (BL-003 revision): three quick decisions on the homepage, then suggestions in the same place.
+/* Life Profile (BL-003 revision): three quick decisions, then suggestions in the same place. Since 30 Dec it opens on Homes
+   (#/homes?profile=open), inside the full selection; index.html keeps the section in a hidden holder between visits.
    1. What would you like more of? (one or two, the first leads)  2. One question about the first pick
    3. Comfortable budget, with "firm" on the same screen. Then results, "Refine my choices" and two optional
    checks (commute, EMI) that ask for a place or loan terms only when the buyer opens them.
@@ -428,7 +429,7 @@
       const item = t.closest('.lp-item');
       track('property_opened', { result_rank: +item.dataset.rank, elapsed_ms: since() });
       // Back from the home returns to these results, not the top of the page
-      try { history.replaceState(history.state, '', '#life-profile'); } catch (err) { /* fine */ }
+      try { history.replaceState(history.state, '', '#/homes?profile=open'); } catch (err) { /* fine */ }
       return;
     }
     switch (act) {
