@@ -38,8 +38,9 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   const acct = $('#acctLink');
   assert.ok(acct && acct.closest('.gnav') && !acct.closest('#mainnav') && $('svg', acct) && acct.textContent.trim() === 'Sign in');
   const items = id => $$(`#${id} a`).map(a => [a.textContent.trim(), a.getAttribute('href')]);
-  assert.deepEqual(items('ng-homes'), [['Brickloop Selection', '#discover'], ['Life Profile', '#life-profile'], ['How we assess', '#/how-we-assess'],
-    ['The YES Test', '#/yes-test'], ['Decision Note', '#/decision-note'], ['Get a second opinion', '#/brief/second_opinion']]);
+  // 30 Dec: Life Profile moved into Homes and the Decision Note is what a second opinion gives, so neither is a menu item; True Cost joins the YES Test
+  assert.deepEqual(items('ng-homes'), [['Brickloop Selection', '#discover'], ['How we assess', '#/how-we-assess'],
+    ['The YES Test', '#/yes-test'], ['True Cost', '#/true-cost'], ['Get a second opinion', '#/brief/second_opinion']]);
   assert.deepEqual(items('ng-about'), [['About', '#/about'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
   assert.equal($('a[href="#/land-acquisition"]', nav) && $('a[href="#/retail-leasing"]', nav) ? 1 : 0, 1);
   ok('the header reads Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
@@ -54,7 +55,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.equal(al.hidden, true, 'a click elsewhere closes the menu');
   hb.focus(); key(hb, 'ArrowDown');
   assert.equal(hl.hidden, false); assert.equal(d.activeElement.textContent, 'Brickloop Selection');
-  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Life Profile');
+  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'How we assess');
   key(d.activeElement, 'End'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
   key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Brickloop Selection', 'wraps round');
   key(d.activeElement, 'ArrowUp'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
@@ -230,9 +231,11 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.equal($('#page-view input[data-svc]:checked').value, 'homes'); assert.equal(cf().dataset.intent, 'callback');
   ok('Speak to us opens the contact page with a choice of Homes, Land Acquisition or Retail Leasing (Homes first, the existing form)');
 
-  // Homes flow unchanged: the homepage shortlist form still sends as before
+  // Homes flow unchanged: the homepage's Speak to an advisor (30 Dec: it opens the enquiry flow, no inline form) gives the same shortlist form
   await route('#top');
-  const hf = $('#homeLead form.lead');
+  assert.ok(!$('#homeLead'), 'no inline form on the homepage');
+  $('#advisor .hm-cta-acts [data-lead="shortlist"]').click();
+  const hf = $('dialog.lsheet form.lead');
   assert.equal(hf.dataset.intent, 'shortlist');
   console.log(`Section 6 UI: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

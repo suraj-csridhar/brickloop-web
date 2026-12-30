@@ -15,8 +15,9 @@ test('header order: logo, Homes menu, Land Acquisition, Retail Leasing, About me
   assert.match(header, /aria-controls="ng-homes"[^>]*>Homes</); assert.match(header, /aria-controls="ng-about"[^>]*>About</);
   assert.ok(!/Contact us/.test(header));
 });
-test('the homepage partners row sits above the footer, outside the homepage sections', () => {
-  assert.ok(html.indexOf('id="partnersRow"') > html.indexOf('<main id="page-view"') && html.indexOf('id="partnersRow"') < html.indexOf('<footer'));
+test('the homepage partners row sits inside the homepage, after the tools and before the call to action (30 Dec)', () => {
+  const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
+  assert.ok(main.indexOf('id="partnersRow"') > main.indexOf('id="tools"') && main.indexOf('id="partnersRow"') < main.indexOf('id="advisor"'));
 });
 test('partner lists: 20 residential, 20 land, 3 retail, no repeats within a group, Capstone in residential and land', () => {
   const src = pages.slice(pages.indexOf('const PARTNER_LISTS = {') + 'const PARTNER_LISTS = '.length, pages.indexOf('};', pages.indexOf('const PARTNER_LISTS')) + 1);

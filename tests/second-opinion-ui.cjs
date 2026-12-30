@@ -45,26 +45,19 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
 (async () => {
   const X = w.BL.decisionExample;
-  /* ---------- 1. The homepage example ---------- */
-  const sec = $('#intelligence'), ex = $('#dnExample');
-  assert.ok(ex && sec.contains(ex));
+  /* ---------- 1. The homepage (30 Dec): no Decision Note example; the call to action names the Decision Note as what a second opinion gives ---------- */
+  const sec = $('#intelligence');
+  assert.ok(!$('#dnExample') && !$('.bl-checks', sec) && !$('.bl-paths'), 'no example, accordion or tool row on the homepage');
   assert.match(text($("#method-h")), /Not Every Property ?Deserves Your ?YES\./, "the brand line stays");
-  const order = [...sec.querySelectorAll('#method-h, #dnExample, .bl-checks')];
-  assert.deepEqual(order.map(x => x.id || x.className), ['method-h', 'dnExample', 'bl-checks'], 'brand line, then the example, then the accordions');
-  assert.equal(text($('.eyebrow', ex)), 'Decision Note · Fictional example');
-  assert.equal(text($('.dn-rec', ex)), 'Visit the smaller home first.');
-  assert.ok(!$('.dn-rec', ex).closest('details'), 'the recommendation is visible without expanding anything');
-  assert.equal(text($('.dn-brief', ex)), X.brief);
-  assert.equal(text($('.dn-homes', ex)), 'Home A · ₹1.74 Cr A desk fits in the smaller bedroom. The school run took 22 minutes. Parking is included. Home B · ₹1.79 Cr quoted A separate study, but the school run took 39 minutes. Parking is still unpriced.');
-  assert.equal(text($('.dn-change', ex)), 'What could change our view? A school bus that brings the journey under 30 minutes and a written total for Home B within budget.');
-  assert.equal($('.dn-acts a.lk', ex).getAttribute('href'), '#/decision-note');
-  assert.equal(text($('.dn-acts a.lk', ex)), 'Read the full Decision Note');
-  assert.equal($('.dn-acts .btn', ex).dataset.lead, 'second_opinion');
-  assert.ok(!$('.dn-acts .btn', ex).dataset.project, 'the example carries no home');
-  assert.equal($$('#intelligence a[href="#/decision-note"]').length, 1, 'one Decision Note teaser, not two');
-  assert.deepEqual($$('.bl-paths a').map(a => a.getAttribute('href')), ['#/yes-test', '#/true-cost', '#/compare']);
+  assert.equal($('.bl-lead > a.lk', sec).getAttribute('href'), '#/how-we-assess', 'one link to our approach');
+  assert.equal($$('#home-view a[href="#/decision-note"]').length, 0, 'no Decision Note link on the homepage');
+  const cta = $('#advisor');
+  assert.match(text($('.hm-cta-p', cta)), /second opinion and we send you a Decision Note/);
+  assert.equal($('.hm-cta-acts [data-lead="second_opinion"]', cta).dataset.src, 'home-example');
+  assert.ok(!$('.hm-cta-acts [data-lead="second_opinion"]', cta).dataset.project, 'the call to action carries no home');
+  assert.deepEqual($$('#tools a').map(a => a.getAttribute('href')), ['#/yes-test', '#/true-cost']);
   assert.ok($('.hx-alt a[data-lead="second_opinion"]'), 'the hero shortcut stays');
-  ok('the homepage shows one compact fictional Decision Note after the brand line and before the checks; the old teaser is gone');
+  ok('the homepage has no Decision Note example; the call to action offers a second opinion with its Decision Note, and the hero shortcut stays');
 
   /* ---------- 2. The full note reads the same source ---------- */
   await route('#/decision-note');
@@ -95,17 +88,17 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   }
   let st = await entry('#top', '.hx-alt a[data-lead="second_opinion"]', 'hero');
   assert.equal(st.source, 'hero'); assert.deepEqual(st.homes, []);
-  st = await entry('#top', '#dnExample .btn', 'homepage example');
-  assert.equal(st.source, 'home-example'); assert.deepEqual(st.homes, [], 'no fictional home carried in');
+  st = await entry('#top', '#advisor .hm-cta-acts [data-lead="second_opinion"]', 'homepage call to action');
+  assert.equal(st.source, 'home-example'); assert.deepEqual(st.homes, [], 'no home carried in');
   st = await entry('#/decision-note', '#page-view [data-lead="second_opinion"]', 'full note');
   assert.equal(st.source, 'note');
   const L = w.BL.listings, p1 = L[0], p2 = L[1], p3 = L[2];
   st = await entry('#home/' + p1.id, '.acta [data-lead="second_opinion"]', 'property page');
   assert.equal(st.source, 'property'); assert.ok(st.homes.some(h => h.id === p1.id), 'the property carries through');
   w.sessionStorage.removeItem('bl-so-draft');
-  st = await entry(`#/compare/${p1.id},${p2.id}`, '#page-view [data-lead="second_opinion"][data-src="compare"]', 'compare');
-  assert.deepEqual(st.homes.map(h => h.id), [p1.id, p2.id]); assert.ok(st.concerns.includes('choose'));
-  w.sessionStorage.removeItem('bl-so-draft');
+  // 30 Dec: Compare is off the customer site; an old Compare link opens all homes and offers no Compare entry point
+  await route(`#/compare/${p1.id},${p2.id}`); await tick();
+  assert.equal(w.location.hash, '#/homes'); assert.ok(!$('#page-view [data-src="compare"]') && !$('#page-view [data-cmp]'));
   st = await entry('#/true-cost', '#page-view .pstrip [data-lead="second_opinion"]', 'true cost');
   assert.deepEqual(st.concerns, ['price']);
   w.sessionStorage.removeItem('bl-so-draft');
@@ -121,7 +114,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   await route('#/brief/second_opinion'); await tick();
   assert.equal(heading(), 'What are you unsure about?'); assert.equal(step(), 'Step 1 of 3');
   assert.ok($('#page-view .so-page')); assert.equal(sheet().open, false);
-  ok('hero, Homes menu, homepage example, full note, property, compare, true cost and a direct link all open step 1 first; focus returns on close; real homes carry through, the fictional example does not');
+  ok('hero, Homes menu, homepage call to action, full note, property, true cost and a direct link all open step 1 first; focus returns on close; real homes carry through, the fictional example does not');
 
   /* ---------- 4. Step 1 ---------- */
   submit();

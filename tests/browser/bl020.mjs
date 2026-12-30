@@ -80,7 +80,7 @@ for (const width of [360, 390, 430, 768, 1024, 1440]) {
   check(`${width}px full: four facts, none cut off`, m.facts === 4 && !m.factsOverflow);
   check(`${width}px full: 8 amenities and labelled specifications`, m.amen === 8 && m.specLabel === 'Structure');
   check(`${width}px full: map shows`, m.mapH > 150, `(${Math.round(m.mapH)}px)`);
-  check(`${width}px full: YES Test, Compare and True Cost links`, m.tools.length === 3);
+  check(`${width}px full: YES Test and True Cost links, no Compare (30 Dec)`, m.tools.length === 2 && !m.tools.some(h => /compare/.test(h)));
   check(`${width}px full: WhatsApp ${width < 760 ? 'in the phone bar' : 'in the page bar'}`, width < 760 ? m.phoneBar && !m.waBar : m.waBar);
 
   // Gallery viewer

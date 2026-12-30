@@ -65,6 +65,7 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 <link rel="stylesheet" href="opinion.css?v=20261224so">
 <link rel="stylesheet" href="day.css?v=20261229smooth">
 <link rel="stylesheet" href="advise.css?v=20261229adv">
+<link rel="stylesheet" href="home.css?v=20261230hm">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -79,10 +80,9 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
       <div class="ng"><button class="ngb" type="button" aria-expanded="false" aria-controls="ng-homes" id="ngb-homes">Homes</button>
         <ul class="ngm" id="ng-homes" hidden>
           <li><a href="#discover">Brickloop Selection</a></li>
-          <li><a href="#life-profile">Life Profile</a></li>
           <li><a href="#/how-we-assess">How we assess</a></li>
           <li><a href="#/yes-test">The YES Test</a></li>
-          <li><a href="#/decision-note">Decision Note</a></li>
+          <li><a href="#/true-cost">True Cost</a></li>
           <li><a href="#/brief/second_opinion" data-lead="second_opinion" data-src="menu">Get a second opinion</a></li>
         </ul></div>
       <a href="#/land-acquisition">Land Acquisition</a>
@@ -128,72 +128,76 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
   <a class="day-skip" href="#discover" data-to="discover">Skip to the homes&nbsp;<span aria-hidden="true">↓</span></a>
   </div>
   </section>
-  <!-- 02 The Brickloop Selection: up to three published homes from the editorial shortlist (featured, in their position order),
-       each with the Super Admin's "Why we selected it" and "The compromise". Kinds of home and filters live on Homes. -->
+  <!-- 02 The Brickloop Selection, the flagship: up to three published homes from the editorial shortlist (featured, in their position order),
+       each with the Super Admin's "Why we selected it" and "The compromise". The heading carries on from the end of the hero story,
+       so the line under it there is not repeated here (30 Dec). The Life Profile now lives inside the full selection on Homes. -->
   <section class="sec xb" id="discover" aria-labelledby="sel-h">
     <div class="wrap">
       <div class="sel-intro">
         <h2 class="h-l sel-h rv" id="sel-h" tabindex="-1">The Brickloop Selection</h2>
-        <p class="sel-copy rv d1">Homes we believe are worth a closer look.</p>
       </div>
       <div class="sel-grid" id="selHomes" hidden></div>
       <div class="sel-state" id="catalog-status" role="status" hidden></div>
-      <p class="sel-all" id="selAll" hidden><a class="lk" href="#/homes">Explore all selected homes <span class="sel-ar" aria-hidden="true">→</span></a></p>
+      <div class="sel-more">
+        <p class="sel-all" id="selAll" hidden><a class="lk" href="#/homes">Explore the full selection <span class="sel-ar" aria-hidden="true">→</span></a></p>
+        <p class="sel-fit"><a href="#/homes?profile=open">Not sure where to start? Answer three questions about the life you want.</a></p>
+      </div>
     </div>
   </section>
 
-  <!-- 03 Life Profile (BL-003 revision): three quick decisions, then suggestions in the same place -->
-  <section class="sec lp" id="life-profile" aria-label="Life Profile">
-    <div class="wrap"><div class="lp-stage" id="lpStage"><p class="lp-load">Loading…</p></div></div>
+  <!-- 03 Our businesses: one line each, linking to their own pages -->
+  <section class="sec hm-biz" id="businesses" aria-labelledby="biz-h">
+    <div class="wrap">
+      <h2 class="hm-h" id="biz-h">Our businesses</h2>
+      <ul class="hm-biz-list">
+        <li><a href="#/about"><b>Home Buying Advisory</b><span>Choosing and buying a home in Bengaluru, with an advisor beside you.</span></a></li>
+        <li><a href="#/land-acquisition"><b>Land Acquisition</b><span>Landowners and developers matched on clear terms.</span></a></li>
+        <li><a href="#/retail-leasing"><b>Retail Leasing</b><span>Locations for businesses, occupiers for owners.</span></a></li>
+      </ul>
+    </div>
   </section>
 
+  <!-- 04 The Brickloop Difference. The four questions and the 32 checks live on How we assess; the Decision Note is what a second opinion gives. -->
   <section class="sec bl-method" id="intelligence" aria-labelledby="method-h">
     <div class="wrap">
       <div class="bl-lead">
         <p class="eyebrow dk">The Brickloop Difference</p>
         <h2 class="h-xl" id="method-h">Not Every Property<br>Deserves Your <em>YES.</em></h2>
-        <p class="bl-intro">A bigger home can mean a longer drive. A lower quote can leave out parking. We check what could change your mind.</p>
-      </div>
-      <!-- Section 6 (24 Dec review): one compact Decision Note, drawn by opinion.js from BL.decisionExample (data.js),
-           the same source as the full note at #/decision-note. Fictional until an approved, consented case exists. -->
-      <article class="dn-ex" id="dnExample" aria-labelledby="dn-ex-h"><p class="eyebrow dk">Decision Note · Fictional example</p><h3 class="dn-rec" id="dn-ex-h">Visit the smaller home first.</h3></article>
-      <div class="bl-spread bl-checks-row">
-        <div>
-          <h3 class="bl-sub">What we check before you say yes</h3>
-          <a class="lk" href="#/how-we-assess">See our 32 checks</a>
-        </div>
-        <div class="bl-checks">
-          <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
-          <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
-          <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
-          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#life-profile">Compare your commute</a></details>
-        </div>
-      </div>
-      <div class="bl-paths">
-        <a href="#/yes-test"><img src="drawings/256/checklist.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Checking a home yourself?</small>Take the YES Test</span></a>
-        <a href="#/true-cost"><img src="drawings/256/cost.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Have a quote?</small>Estimate the true cost</span></a>
-        <a href="#/compare"><img src="drawings/256/brochure.webp" width="92" height="92" loading="lazy" decoding="async" alt=""><span><small>Comparing on your own?</small>Compare side by side</span></a>
+        <p class="bl-intro">A bigger home can mean a longer drive. A lower quote can leave out parking. We check what could change your mind before you commit.</p>
+        <a class="lk" href="#/how-we-assess">See how we assess a home</a>
       </div>
     </div>
   </section>
 
-  <!-- 06 Published client experiences only -->
+  <!-- 05 The two supporting tools -->
+  <section class="hm-tools" id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <h2 class="hm-h" id="tools-h">Checking a home yourself?</h2>
+      <ul class="hm-tools-list">
+        <li><a href="#/yes-test"><b>The YES Test</b><span>Questions to ask before you say yes to a home.</span></a></li>
+        <li><a href="#/true-cost"><b>True Cost</b><span>Estimate what you will pay beyond the quoted price.</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Published client experiences only; hidden until one is published (clients.js) -->
   <section id="stories" hidden aria-hidden="true"></section>
 
-  <!-- 07 Talk to an advisor: the homepage's one enquiry form -->
-  <section class="xc" id="advisor" aria-labelledby="xc-h">
-    <div class="wrap xc-grid">
-      <div class="xc-side dark">
-        <img class="etch" src="drawings/advisors.webp" srcset="drawings/256/advisors.webp 256w, drawings/advisors.webp 512w" sizes="(max-width: 760px) 65vw, 245px" width="512" height="512" alt="" loading="lazy" decoding="async">
-        <p class="eyebrow rv">Speak to an advisor</p>
-        <h2 class="h-l rv d1" id="xc-h">The best part of buying a home is <em>living in it.</em></h2>
-        <ol class="xc-steps rv d2"><li><b>A call back</b><span>An advisor calls to understand what you need.</span></li><li><b>A shortlist</b><span>Homes that fit, with what we know about each and what we do not yet.</span></li><li><b>Visits together</b><span>We come along and ask the questions with you.</span></li></ol>
-        
-      </div>
-      <div class="xc-form">
-        <h3 class="xc-fh">Get a shortlist</h3>
-        <p class="xc-fp">Tell us what matters. If our selection falls short, we can look beyond it.</p>
-        <div id="homeLead"></div>
+  <!-- 06 Partner credibility. Approved partner logos only (up to six, filled by pages.js); with none approved, the link alone. -->
+  <aside class="pt-row" id="partnersRow" aria-label="Our partners"><div class="wrap"><ul class="pt-logos" id="ptLogos" hidden></ul><a class="lk" href="#/partners">View all partners</a></div></aside>
+
+  <!-- 07 Final call to action. Both buttons open the site's existing enquiry flows; the homepage carries no form of its own (30 Dec).
+       The second opinion keeps the source "home-example" (the homepage spot that speaks of the Decision Note), a value the database and CRM already know. -->
+  <section class="xc hm-cta" id="advisor" aria-labelledby="xc-h">
+    <div class="wrap">
+      <img class="etch" src="drawings/advisors.webp" srcset="drawings/256/advisors.webp 256w, drawings/advisors.webp 512w" sizes="(max-width: 760px) 50vw, 200px" width="512" height="512" alt="" loading="lazy" decoding="async">
+      <div>
+        <h2 class="h-l" id="xc-h">The best part of buying a home is <em>living in it.</em></h2>
+        <p class="hm-cta-p">Speak to an advisor about what you need. Already have a home in mind? Ask for a second opinion and we send you a Decision Note: our recommendation and the reasons for it, in writing.</p>
+        <div class="hm-cta-acts">
+          <button class="btn" type="button" data-lead="shortlist">Speak to an advisor</button>
+          <a class="lk" href="#/brief/second_opinion" data-lead="second_opinion" data-src="home-example">Request a second opinion</a>
+        </div>
       </div>
     </div>
   </section>
@@ -201,19 +205,18 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 
 <main id="prop-view" hidden></main>
 <main id="page-view" hidden></main>
-<!-- Section 6: one quiet row above the homepage footer, shown with the homepage only. Approved partner logos only (up to six,
-     filled by pages.js); with none approved, the link alone. -->
-<aside class="pt-row" id="partnersRow" aria-label="Our partners"><div class="wrap"><ul class="pt-logos" id="ptLogos" hidden></ul><a class="lk" href="#/partners">View all partners</a></div></aside>
-
+<!-- 30 Dec: the Life Profile (discovery.js) lives here between visits to Homes, where pages.js shows it inside the full selection -->
+<div id="lpHold" hidden><section class="sec lp" id="life-profile" aria-label="Life Profile"><div class="wrap"><div class="lp-stage" id="lpStage"><p class="lp-load">Loading…</p></div></div></section></div>
 <!-- 08 Footer -->
 <footer>
   <div class="wrap">
     <div class="top"><img src="horizontal_two_color.svg" alt="Brickloop Advisors"><span class="footer-tagline">Not Every Property Deserves Your YES.</span></div>
+    <!-- Simplified footer (30 Dec): homes, the three businesses, Brickloop, contact. Zones open from one link. -->
     <div class="cols">
-      <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul></div>
-      <div><h2 class="fh">Zones</h2><ul id="fMarkets"></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
-      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#life-profile">Life Profile</a></li><li><a href="#/decision-note">Decision Note</a></li><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">The true cost</a></li><li><a href="#/about">About</a></li><li><a href="#/account">My account</a></li><li><a href="#/contact">Speak to an advisor</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
-      <div><h2 class="fh">Contact</h2><ul><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
+      <div><h2 class="fh">Homes</h2><ul id="fHomes"></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
+      <div><h2 class="fh">Businesses</h2><ul><li><a href="#/about">Home Buying Advisory</a></li><li><a href="#/land-acquisition">Land Acquisition</a></li><li><a href="#/retail-leasing">Retail Leasing</a></li></ul></div>
+      <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">True Cost</a></li><li><a href="#/partners">Our Partners</a></li><li><a href="#/account">My account</a></li></ul></div>
+      <div><h2 class="fh">Contact</h2><ul><li><a href="#/contact">Speak to an advisor</a></li><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Brickloop · GSTIN 29KENPS1135D1Z6</span><span>K-RERA agent registration PRM/KA/RERA/1251/446/AG/250514/005771 · <a href="#/privacy">Privacy notice</a></span></div>
   </div>
@@ -223,7 +226,7 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 <script src="config.js?v=20261223qa"></script>
 <script src="data.js?v=20261224so"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20261229sub"></script>
+<script src="boot.js?v=20261230hm"></script>
 <!-- The lifestyle stories and the time calculator (BL-005 + BL-006) now sit inside the Life Profile, which reads them from here -->
 <script src="stories-core.js?v=20261224sel" defer></script>
 <script src="day.js?v=20261229smooth" defer onerror="document.documentElement.classList.remove('day')"></script>

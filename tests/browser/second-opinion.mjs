@@ -62,36 +62,26 @@ const overlap = (a, b) => a && b && !(a.right <= b.left || b.right <= a.left || 
 for (const [width, height] of [[360, 760], [390, 844], [768, 1024], [1440, 900]]) {
   const p = await pageAt(width, height), tag = `${width}px`;
   await p.goto(site, { waitUntil: 'networkidle0' });
-  await p.waitForFunction(() => window.BLOpinion && document.querySelector('#dnExample .dn-homes'), { timeout: 15000 });
+  await p.waitForFunction(() => window.BLOpinion && document.querySelector('#advisor .hm-cta-acts [data-lead="second_opinion"]'), { timeout: 15000 });
 
-  /* ---------- Homepage example ---------- */
-  const ex = await p.evaluate(() => {
-    const e = document.querySelector('#dnExample'); e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90);
-    const r = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width }; };
-    const homes = [...e.querySelectorAll('.dn-homes > div')].map(r);
-    return { sw: document.scrollingElement.scrollWidth, iw: innerWidth, homes, rec: getComputedStyle(e.querySelector('.dn-rec')).display !== 'none',
-      fs: parseFloat(getComputedStyle(e.querySelector('.dn-homes dd')).fontSize) };
-  });
+  /* ---------- Homepage call to action (30 Dec: replaces the Decision Note example) ---------- */
+  const ex = await p.evaluate(() => ({ sw: document.scrollingElement.scrollWidth, iw: innerWidth, gone: !document.querySelector('#dnExample') }));
   check(`${tag} no sideways scroll on the homepage`, ex.sw <= ex.iw, `${ex.sw} > ${ex.iw}`);
-  check(`${tag} the recommendation shows without expanding`, ex.rec);
-  check(`${tag} the example text is readable (16px or more)`, ex.fs >= 15.5, String(ex.fs));
-  const side = ex.homes.length === 2 && Math.abs(ex.homes[0].top - ex.homes[1].top) < 2;
-  check(`${tag} Home A and Home B ${width > 760 ? 'side by side' : 'stacked'}`, width > 760 ? side : !side);
+  check(`${tag} no Decision Note example on the homepage`, ex.gone);
   await wait(400);
-  const exEl = await p.$('#dnExample'); await exEl.screenshot({ path: `${out}/home-example-${width}.png` });
-  // The mobile contact bar never covers the example's actions
+  const exEl = await p.$('#advisor'); await exEl.screenshot({ path: `${out}/home-cta-${width}.png` });
+  // The mobile contact bar never covers the call to action's buttons
   const bar = await p.evaluate(() => {
-    // Scrolled to where a reader would tap it: the bar stays at the bottom edge, and the page leaves room above it
-    const btn = document.querySelector('#dnExample .btn'); btn.scrollIntoView({ block: 'center' });
+    const btn = document.querySelector('#advisor .hm-cta-acts [data-lead="second_opinion"]'); btn.scrollIntoView({ block: 'center' });
     const abar = document.querySelector('#abar'), vis = abar && !abar.hidden && getComputedStyle(abar).display !== 'none';
     const r = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-    return { vis, a: vis ? r(abar) : null, b: r(btn), l: r(document.querySelector('#dnExample .dn-acts .lk')) };
+    return { vis, a: vis ? r(abar) : null, b: r(btn), l: r(document.querySelector('#advisor .hm-cta-acts .btn')) };
   });
-  check(`${tag} the contact bar does not cover the example's actions`, !bar.vis || (!overlap(bar.a, bar.b) && !overlap(bar.a, bar.l)));
+  check(`${tag} the contact bar does not cover the call to action's buttons`, !bar.vis || (!overlap(bar.a, bar.b) && !overlap(bar.a, bar.l)));
 
-  /* ---------- Open from the example by keyboard ---------- */
+  /* ---------- Open from the homepage call to action by keyboard ---------- */
   calls = []; crmKicks = 0; refs.clear();
-  await p.evaluate(() => { sessionStorage.removeItem('bl-so-draft'); document.querySelector('#dnExample .btn').focus(); });
+  await p.evaluate(() => { sessionStorage.removeItem('bl-so-draft'); document.querySelector('#advisor .hm-cta-acts [data-lead="second_opinion"]').focus(); });
   await p.keyboard.press('Enter'); await wait(300);
   let s = await p.evaluate(() => ({ open: document.querySelector('dialog.sosheet')?.open, h: document.querySelector('#so-h')?.textContent, step: document.querySelector('#so-step')?.textContent,
     contact: !!document.querySelector('dialog.sosheet input[name="phone"]'), lsopen: document.documentElement.classList.contains('lsopen') }));
@@ -159,7 +149,7 @@ for (const [width, height] of [[360, 760], [390, 844], [768, 1024], [1440, 900]]
 
   /* ---------- Escape closes; focus returns to the action ---------- */
   await p.keyboard.press('Escape'); await wait(200);
-  s = await p.evaluate(() => ({ open: document.querySelector('dialog.sosheet').open, focus: document.activeElement === document.querySelector('#dnExample .btn'), lsopen: document.documentElement.classList.contains('lsopen') }));
+  s = await p.evaluate(() => ({ open: document.querySelector('dialog.sosheet').open, focus: document.activeElement === document.querySelector('#advisor .hm-cta-acts [data-lead="second_opinion"]'), lsopen: document.documentElement.classList.contains('lsopen') }));
   check(`${tag} Escape closes and focus returns to Get a second opinion`, !s.open && s.focus && !s.lsopen, JSON.stringify(s));
 
   /* ---------- Hero shortcut and direct link ---------- */
@@ -189,11 +179,10 @@ for (const [width, height] of [[360, 760], [390, 844], [768, 1024], [1440, 900]]
     check(`${tag} the property page carries its home`, s.homes.some(h => h.id === 't1') && s.source === 'property');
     await p.evaluate(() => document.querySelector('[data-so="close"]').click()); await wait(150);
   }
+  // 30 Dec: Compare is off the customer site; an old Compare link opens all homes, with no Compare entry point
   await go(p, '#/compare/t1,t2'); await wait(300);
-  await p.evaluate(() => { sessionStorage.removeItem('bl-so-draft'); document.querySelector('#page-view [data-src="compare"]').click(); }); await wait(250);
-  s = await p.evaluate(() => window.BLOpinion.state());
-  check(`${tag} the compare page carries both homes and the choose question`, s.homes.map(h => h.id).join() === 't1,t2' && s.concerns.includes('choose'));
-  await p.evaluate(() => document.querySelector('[data-so="close"]').click()); await wait(150);
+  s = await p.evaluate(() => ({ hash: location.hash, none: !document.querySelector('#page-view [data-src="compare"], #page-view [data-cmp]') }));
+  check(`${tag} an old Compare link opens all homes, with no Compare`, s.hash === '#/homes' && s.none, JSON.stringify(s));
   await p.close();
 }
 await browser.close();

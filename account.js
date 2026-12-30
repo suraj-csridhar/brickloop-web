@@ -210,7 +210,7 @@
   const GROUPS = {
     buyers: { t: 'Home buyers', who: 'Buying a home to live in: just starting, ready to decide, or planning the interiors.', n: [1, 2, 17],
       kinds: ['requirements', 'second_opinion', 'interior_advisory'], also: ['general_enquiry'], homes: true,
-      h: ['Find the home that <em>earns your yes.</em>', 'Save homes, compare them side by side, and ask for a second opinion before you commit.'],
+      h: ['Find the home that <em>earns your yes.</em>', 'Save homes and ask for a second opinion before you commit.'],
       links: [['#/homes', 'Browse homes'], ['#/yes-test', 'The Yes Test'], ['#/true-cost', 'The true cost'], ['#/journal', 'Journal']] },
     investors: { t: 'Investors', who: 'Buying for rent or growth, or several homes at once.', n: [3, 4, 11],
       kinds: ['hni_bulk', 'requirements'], homes: true,

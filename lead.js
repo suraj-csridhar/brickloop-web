@@ -495,9 +495,12 @@
     const h = location.hash, pm = /^#home\/([a-z0-9-]+)$/.exec(h), l = pm && home(pm[1]);
     b.hidden = h.startsWith('#/') && hide.includes(h.slice(2).split('/')[0]);
     const go = $('.go', b);
-    const onHome = !h.startsWith('#/') && !pm && $('#homeLead');
-    go.toggleAttribute('data-jump', !!onHome);
-    if (onHome) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
+    // 30 Dec: the homepage no longer has its own form, so there its button opens the shortlist enquiry like everywhere else.
+    // A page that still has the homepage form box (#homeLead) keeps the jump to it.
+    const onHome = !h.startsWith('#/') && !pm, form = onHome && $('#homeLead');
+    go.toggleAttribute('data-jump', !!form);
+    if (form) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
+    else if (onHome) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
     else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }

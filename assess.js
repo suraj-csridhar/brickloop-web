@@ -529,6 +529,19 @@
         </ul>
         <p>We assess a project one phase at a time. Where a tower, building, plot or unit differs, it gets its own colour. A document checked for Tower A is never evidence for Tower B. <a class="lk" href="#/about">Who does the work</a></p>
       </div>
+      <!-- 30 Dec: the four questions moved here from the homepage, as the short way into the checks below -->
+      <div class="bl-spread bl-checks-row hwa-four">
+        <div>
+          <h2 class="bl-sub">What we check before you say yes</h2>
+          <p class="mute">Four questions sit behind the thirty-two checks.</p>
+        </div>
+        <div class="bl-checks">
+          <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
+          <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
+          <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
+          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#/homes?profile=open">Check your commute</a></details>
+        </div>
+      </div>
       <h2 class="h-l rv">Seven areas, <em>thirty-two checks.</em></h2>
       <p class="lede hwa-lede">Gate checks are the ones that can stop a purchase on their own. Each check says whether it applies to apartments, villas or plots.</p>
       <div class="hwa-grid">${AREAS.map(([k, t], i) => `<div class="hwa-area rv d${i % 4}"><p class="eyebrow dk">${esc(t)}</p><ol>${CHECKS.filter(c => c.a === k).map(c => `<li><span>${String(c.n).padStart(2, '0')}</span><div><h3>${esc(c.t)}</h3><p>${esc(c.w)}.</p><p class="tts">${typeTags(c)}</p></div></li>`).join('')}</ol></div>`).join('')}</div>

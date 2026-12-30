@@ -1,0 +1,65 @@
+/* Homepage simplification, 30 Dec 2026: one flagship (The Brickloop Selection), three businesses, two supporting tools,
+   one call to action. Ink on Paper: square corners, hairlines, no cards or gradients. The hero (day.css) is untouched. */
+
+/* The Selection: its empty-state ask is a button now (it opens the shortlist enquiry) */
+.sel-state button.sel-ec { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; font-size: inherit; }
+.sel-more { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px; margin-top: clamp(28px,3vw,44px); }
+.sel-more .sel-all { margin: 0; }
+.sel-fit { margin: 0; font-size: 15px; color: var(--mute); }
+.sel-fit a { color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.sel-fit a:hover { color: var(--spot); }
+.sel-none .sel-more { margin-top: clamp(20px,2.4vw,32px); }
+
+/* Shared quiet heading for the short sections */
+.hm-h { margin: 0 0 clamp(18px,2vw,28px); font: 400 clamp(26px,1.2rem + 1.4vw,38px)/1.12 var(--serif); letter-spacing: -.02em; }
+
+/* 03 Our businesses: three lines with a hairline above each */
+#home-view .sec.hm-biz { padding-block: clamp(56px,6vw,96px); border-top: 1px solid var(--line); }
+.hm-biz-list,.hm-tools-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 clamp(20px,3vw,44px); }
+.hm-tools-list { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 820px; }
+.hm-biz-list a,.hm-tools-list a { display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 18px 0; border-top: 1px solid var(--black); color: var(--black); text-decoration: none; }
+.hm-biz-list b,.hm-tools-list b { font: 400 clamp(1.3rem,1.8vw,1.6rem)/1.15 var(--serif); }
+.hm-biz-list b::after,.hm-tools-list b::after { content: ' →'; font-family: var(--sans); font-size: .8em; }
+.hm-biz-list span,.hm-tools-list span { font-size: 15px; line-height: 1.5; color: var(--mute); }
+.hm-biz-list a:hover b,.hm-tools-list a:hover b { color: var(--spot); }
+
+/* 04 The Brickloop Difference: heading, two sentences and one link */
+#home-view .bl-method .bl-lead > .lk { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
+
+/* 05 The two tools, set small */
+.hm-tools { padding-block: clamp(40px,4.5vw,72px); border-top: 1px solid var(--line); }
+.hm-tools .hm-h { font-size: clamp(20px,1rem + .8vw,26px); }
+
+/* 06 Partners sits inside the homepage now, above the call to action */
+#home-view .pt-row { border-top: 1px solid var(--line); }
+
+/* 07 One call to action, no form */
+#home-view .hm-cta { padding-block: clamp(64px,7vw,112px); border-top: 1px solid var(--line); }
+.hm-cta .wrap { display: grid; grid-template-columns: minmax(120px,200px) minmax(0,1fr); gap: clamp(24px,5vw,72px); align-items: center; }
+.hm-cta .etch { width: 100%; height: auto; mix-blend-mode: multiply; }
+.hm-cta .h-l { margin: 0; max-width: 18ch; }
+.hm-cta-p { margin: 18px 0 0; max-width: 56ch; color: var(--mute); }
+.hm-cta-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 26px; }
+.hm-cta-acts .lk { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* The Life Profile on Homes, folded until asked for */
+.lp-fold { border-block: 1px solid var(--line); }
+.lp-fold > summary { list-style: none; cursor: pointer; padding: 18px 0; }
+.lp-fold > summary::-webkit-details-marker { display: none; }
+.lp-fold > summary .wrap { display: block; font-size: 16px; color: var(--mute); }
+.lp-fold > summary b { color: var(--black); font-weight: 500; margin-right: 6px; }
+.lp-fold > summary .wrap::after { content: '+'; float: right; color: var(--spot); font: 400 22px/1 var(--sans); }
+.lp-fold[open] > summary .wrap::after { content: '−'; }
+.lp-fold > summary:hover b { color: var(--spot); }
+.lp-fold .sec.lp { padding-block: clamp(20px,3vw,40px) clamp(40px,5vw,72px); }
+#lpFold { scroll-margin-top: calc(var(--hh, 72px) + 8px); }
+
+/* How we assess: the four questions moved from the homepage */
+.hwa-four { margin: 0 0 clamp(40px,5vw,72px); }
+.hwa-four .mute { margin: 0; }
+
+@media (max-width: 850px) {
+  .hm-biz-list,.hm-tools-list { grid-template-columns: 1fr; }
+  .hm-cta .wrap { grid-template-columns: 1fr; }
+  .hm-cta .etch { width: min(45%, 180px); }
+}

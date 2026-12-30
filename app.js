@@ -164,16 +164,17 @@
     if (!picks.length) {
       // A load failure keeps its own message and Retry. Otherwise the buyer is asked what they need.
       st.innerHTML = (BL.source === 'unavailable' ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>` : `<h3 class="sel-eh">We're preparing our next selection.</h3>`)
-        + `<a class="sel-ec" href="#advisor" data-jump>Tell us what you need <span aria-hidden="true">→</span></a>`;
+        + `<button class="sel-ec" type="button" data-lead="shortlist">Tell us what you need <span aria-hidden="true">→</span></button>`;
       st.hidden = false;
       $('#discover').classList.add('sel-none');
     } else { st.hidden = true; st.innerHTML = ''; $('#discover').classList.remove('sel-none'); }
 
+    // 30 Dec: the homepage has no form of its own; its buttons open the enquiry flow (lead.js). A copy that still has the box fills it.
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
     $('#fHomes').innerHTML = kinds.length ? kinds.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('') : '<li><a href="#/contact">Speak to an advisor</a></li>';
-    $('#fMarkets').innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
+    const fm = $('#fMarkets'); if (fm) fm.innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
 
   /* ---------- Property view drawings ---------- */
@@ -292,7 +293,7 @@
           <p class="eyebrow dk">Brickloop assessment</p>
           <h2 class="h-m" id="p-assess-h">Brickloop Score, and what is still open</h2>
           <p class="xp-note">32 checks, each with a colour and how we know it, approved by a second person. <a class="lk" href="#/how-we-assess">How we assess</a></p>
-          <p class="bl-after xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a><a class="lk" href="#/compare/${esc(l.id)}">Compare it with other homes</a><a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a></p>
+          <p class="bl-after xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test for this home</a><a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a></p>
           <div id="p-assess-body">${window.BLAssess ? '' : '<p class="pendb">Score pending</p>'}</div>
           ${open ? `<div class="acta"><p>Deciding on this home? An advisor can weigh this assessment against your budget, commute and needs.</p><button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button></div>` : ''}
         </section>
@@ -420,11 +421,13 @@
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
   // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
   const HASH_ALIAS = { find: 'discover' };
-  // The lifestyle stories moved into the Life Profile: old links to them land there, and the address says so.
+  // The lifestyle stories moved into the Life Profile, and on 30 Dec the Life Profile moved from the homepage into the full
+  // selection on Homes (pages.js). Old links to either land there with it open, and the address says so.
   const MOVED = { 'life-stories': 'life-profile' };
+  const PROFILE = '#/homes?profile=open';
   function route() {
-    const moved = MOVED[location.hash.slice(1)];
-    if (moved) { try { history.replaceState(history.state, '', '#' + moved); } catch (e) { /* the alias below still scrolls there */ } }
+    const moved = MOVED[location.hash.slice(1)] || location.hash.slice(1);
+    if (moved === 'life-profile') { try { history.replaceState(history.state, '', PROFILE); } catch (e) { location.hash = PROFILE; return; } }
     const m = /^#home\/([a-z0-9-]+)$/.exec(location.hash), l = m && ((PREVIEW && PREVIEW.id === m[1] && PREVIEW) || byId(m[1]));
     if (!l || l !== PREVIEW) PREVIEW = null;
     const home = $('#home-view'), prop = $('#prop-view'), page = $('#page-view');
