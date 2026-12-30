@@ -120,13 +120,14 @@ function sbFor(state) {
   const dels = () => $$('#cbody [data-del]');
 
   // Who sees it
-  for (const hash of ['listings', 'enquiries', 'clients', 'assess', 'corridors', 'opinions']) {
+  for (const hash of ['listings', 'enquiries', 'clients', 'corridors', 'opinions', 'builders']) {
     await go('listings_editor', '#/console/' + hash);
     assert.equal(dels().length, 0, 'Content Manager sees a Delete on ' + hash);
   }
   ok('a Content Manager (and so Sales, who has the same access) sees no Delete on any tab');
 
-  const want = { listings: ['listing', 'listing'], enquiries: ['enquiry'], clients: [], assess: ['assessment'], corridors: ['corridor'], opinions: ['opinion'], crm: ['crm'], people: ['person'] };
+  // 30 Dec 2026: Assessments wait for Phase 2, so their tab is off the console (its address opens Listings, Projects).
+  const want = { listings: ['listing', 'listing'], enquiries: ['enquiry'], clients: [], corridors: ['corridor'], opinions: ['opinion'], crm: ['crm'], people: ['person'] };
   for (const [hash, kinds] of Object.entries(want)) {
     await go('admin', '#/console/' + hash);
     assert.deepEqual(dels().map(b => b.dataset.del), kinds, 'Super Admin on ' + hash);
@@ -135,7 +136,7 @@ function sbFor(state) {
   assert.ok($$('#cbody [data-action="delete"]').length === 1, 'testimonial delete');
   await go('admin', '#/console/people');
   assert.deepEqual(dels().map(b => b.dataset.delid), ['u-buyer'], 'no Delete for yourself or another Super Admin');
-  ok('a Super Admin sees Delete on Listings (in More actions), Enquiries, Second opinions, Assessments, Corridors, Testimonials, CRM queue and People');
+  ok('a Super Admin sees Delete on Listings (in More actions), Enquiries, Second opinions, Corridors, Testimonials, CRM queue and People');
   ok('People shows no Delete for your own account or another Super Admin');
 
   // Listing: the confirmation names what goes and what stays, and nothing happens on Cancel or Escape

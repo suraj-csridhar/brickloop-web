@@ -52,8 +52,11 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.equal(v.hidden, false);
   assert.equal($('#p-h', v).textContent, 'Full Home');
   assert.match($('.xp-l', v).textContent, /Hebbal, North Bengaluru · By Real Developer/);
-  assert.match($('.xp-price', v).textContent, /From₹1.6 CrIndicative price/);
-  assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), ['Configuration', 'Expected possession', 'Status', 'K-RERA']);
+  assert.match($('.xp-price', v).textContent, /From₹1.6 CrIndicative starting price/);
+  // 30 Dec 2026 listing simplification: six sections; the facts row keeps the same four facts
+  assert.deepEqual($$('.lnav nav button', v).map(x => x.dataset.to), ['p-over', 'p-why', 'p-dev', 'p-homes', 'p-loc', 'p-docs']);
+  assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), ['Configurations', 'Expected possession', 'Status', 'K-RERA']);
+  assert.match($('#p-over', v).textContent, /Prices are indicative and not all-inclusive/);
   assert.equal($('.xp-facts', v).style.getPropertyValue('--n'), '4');
   assert.match($('.xp-facts', v).textContent, /Dec 2028.*Under construction.*PRM\/KA\/RERA/);
   ok('a real listing shows name, developer, location, configuration, price, possession, status and K-RERA');
@@ -72,18 +75,20 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
 
   assert.equal($$('.xplans [data-fp]', v).length, 1);
   assert.ok(!$('#cfg', v) && !$('.cfg-tabs', v), 'no invented room layout on a real listing');
-  assert.match($('#p-homes .unitcta', v).textContent, /3 BHK/);
+  assert.match($('#p-homes .xdev', v).textContent, /Configurations3 BHK/);
   assert.ok($('#p-homes [data-lead="price"][data-project="full"]', v), 'price sheet request for this home');
-  assert.match($('.xp-doc a', v).textContent, /Download the brochure \(PDF, 2.3 MB\)/);
-  ok("floor plans and the brochure show, with no schematic layout on a real listing");
+  // 30 Dec 2026: no brochure or floor plan download; the brochure is requested by email
+  assert.ok(!$('.xp-doc', v) && !$('a[download]', v) && !/listing-brochures/.test(v.innerHTML), 'no brochure download');
+  assert.ok($('#p-docs [data-lead="brochure"][data-project="full"]', v), 'brochure and floor plans by email');
+  ok("floor plan previews show, the brochure is offered by email only, and there is no schematic layout on a real listing");
 
-  const feat = $('#p-feat', v);
-  assert.equal($('#p-feat-h', v).textContent, 'Amenities and specifications');
+  const feat = $('#p-dev', v);
+  assert.equal($('#p-dev-h', v).textContent, 'The development');
+  assert.ok($('details.xspecs', feat), 'specifications open on request');
   assert.deepEqual($$('.xam li', feat).map(x => x.textContent), ['Clubhouse', 'Swimming pool <b>'], 'text is escaped');
   assert.deepEqual($$('.xspec dt', feat).map(x => x.textContent), ['Flooring']);
   assert.deepEqual($$('.xspec dd', feat).map(x => x.textContent), ['Vitrified tiles', 'Earthquake resistant RCC frame']);
-  assert.match(feat.textContent, /checked 18 Dec 2026/);
-  assert.ok($('.lnav [data-to="p-feat"]', v));
+  assert.match($('.xp-proof', v).textContent, /checked these details on 18 Dec 2026/);
   ok('amenities and specifications show as listed, with the date they were checked');
 
   const frame = $('.mapreal iframe', v);
@@ -91,15 +96,16 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.equal(frame.getAttribute('loading'), 'lazy');
   assert.match($('.mapopen a', v).href, /google\.com\/maps\/search\/\?api=1&query=13\.035542%2C77\.597022/);
   assert.ok(!$('svg.map', v), 'no schematic map when there is a real one');
-  assert.ok($('#p-assess-body', v) && $('.acta [data-lead="second_opinion"]', v), 'assessment section and second opinion');
-  ok('a listing with a map pin shows a real map and a link to open it; the assessment section stays');
+  assert.ok(!$('#p-assess-body', v) && !/Brickloop Score/.test(v.textContent), '30 Dec: the Brickloop Score waits for Phase 2');
+  assert.ok($('#p-docs [data-lead="second_opinion"]', v), 'second opinion in Documents and enquiry');
+  ok('a listing with a map pin shows a real map and a link to open it; the score is off the page and the second opinion stays');
 
-  const tools = $$('.xtools a', v).map(a => a.getAttribute('href'));
+  const tools = $$('.xtools a:not(.wa)', v).map(a => a.getAttribute('href'));
   assert.deepEqual(tools, ['#/yes-test/full', '#/true-cost/full']); // 30 Dec: Compare is off the customer site
   assert.ok(!$('a[href^="#/compare"]', v), 'no Compare link on the property page');
   assert.ok($('#p-ask form', v), 'the site visit form beside the page');
   assert.ok($('.lnav [data-lead="site_visit"][data-project="full"]', v), 'Book a visit in the bar');
-  const wa = $('.lnav a.wa', v);
+  const wa = $('#p-docs a.wa', v);
   assert.equal(wa.href, 'https://wa.me/916362880197?text=' + encodeURIComponent('Hi Brickloop, I would like to know more about Full Home.'));
   assert.match($('#p-ask .lalt', v).textContent, /WhatsApp us/);
   assert.equal($('#abWa').href, wa.href, 'the phone bar WhatsApp names the home too');
@@ -120,22 +126,24 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   await go('#home/bare');
   assert.ok(!$('.xg', v), 'no drawing in place of photos');
   assert.equal($('.xp-price', v).textContent, 'Price on request');
-  assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), [], 'no configuration, possession, status or K-RERA rows');
-  assert.ok(!$('.xp-facts', v));
+  // 30 Dec 2026: what the listing does not state reads "Not yet confirmed", so it is never mistaken for a checked fact
+  assert.deepEqual($$('.xp-facts dd', v).map(x => x.textContent), ['Not yet confirmed', 'Not yet confirmed', 'Not yet confirmed', 'Not yet confirmed']);
+  assert.match($('.xp-proof', v).textContent, /has not yet checked these details/);
   assert.doesNotMatch(v.textContent, /To be checked|Status to be confirmed|Not applicable|Bedroom 1|schematic until/);
-  assert.ok(!$('#p-feat', v) && !$('.lnav [data-to="p-feat"]', v), 'no empty amenities section');
+  assert.ok(!$('#p-dev .xam', v) && /not yet confirmed/.test($('#p-dev', v).textContent), 'no empty amenities list; says what is not confirmed');
+  assert.match($('#p-why', v).textContent, /not yet published its reasons/);
   assert.ok(!$('.xp-doc', v) && !$('.xplans', v));
   assert.ok($('svg.map', v) && /Schematic, not to scale/.test($('.mapbox', v).textContent), 'schematic map, labelled');
   assert.ok($('#p-homes [data-lead="price"]', v), 'price sheet request still offered');
   assert.equal($('#bl-ld').textContent.includes('Bare Home'), true);
   assert.doesNotMatch(meta('description'), /request|confirmed/);
   assert.ok(!w.document.head.querySelector('meta[property="og:image"]'), 'no preview image when there is no photo');
-  ok('missing details are left out: no placeholders, invented layout, empty sections or stand-in pictures');
+  ok('missing details read Not yet confirmed: no invented layout, empty lists or stand-in pictures');
 
   /* ---------- A home not taking enquiries ---------- */
   await go('#home/shut');
   assert.match($('#p-ask-h', v).textContent, /Not taking enquiries/);
-  assert.ok(!$('[data-lead="site_visit"]', v) && !$('[data-lead="price"]', v) && !$('.lnav a.wa', v));
+  assert.ok(!$('[data-lead="site_visit"]', v) && !$('[data-lead="price"]', v) && !$('[data-lead="brochure"]', v) && !$('a.wa', v));
   assert.ok($('.lnav [data-lead="callback"]', v), 'asks about similar homes instead');
   ok('a home not taking enquiries offers a call about similar homes and no visit, price or WhatsApp button');
 

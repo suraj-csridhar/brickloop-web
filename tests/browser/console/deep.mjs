@@ -8,7 +8,7 @@ const results = [];
 const check = (name, cond, extra = '') => results.push(`${cond ? 'ok  ' : 'FAIL'} ${name}${extra ? ' · ' + extra : ''}`);
 const fill = (p, sel, v) => p.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const msg = p => p.$eval('#clmsg', e => e.hidden ? '' : e.textContent).catch(() => '');
-const formMsg = p => p.$eval('#cdetail form .done', e => e.hidden ? '' : e.textContent).catch(() => '');
+const formMsg = p => p.$eval('#cdetail .lfx > .done', e => e.hidden ? '' : e.textContent).catch(() => '');
 const openMenu = async (p, id) => { const s = await p.$(`tr[data-s*="${id}"] .rmenu summary`); await s.click(); await wait(250); };
 const browser = await launch();
 for (const width of [1440, 390]) {
@@ -22,8 +22,10 @@ for (const width of [1440, 390]) {
   check(`${tag} media panel has file pickers (photos, floor plans, brochure)`, fileInputs.length >= 1, `${fileInputs.length} pickers`);
   await p.screenshot({ path: `${out}/media-${width}.png` });
   // Builders
-  await (await p.$('[data-builders]')).click(); await wait(600);
-  check(`${tag} Builders list opens`, /Bulwark/.test(await p.$eval('#cdetail', e => e.innerText)));
+  // 30 Dec 2026: the builder list is Listings, Developers
+  await p.evaluate(() => { location.hash = '#/console/builders'; }); await wait(900);
+  check(`${tag} Developers list opens`, /Bulwark/.test(await p.$eval('#cbody', e => e.innerText)));
+  await p.evaluate(() => { location.hash = '#/console/listings'; }); await wait(900);
   // History
   await openMenu(p, 'p08'); await (await p.$('tr[data-s*="p08"] [data-hist]')).click(); await wait(700);
   check(`${tag} History opens`, /History of Bulwark Highgrove/.test(await p.$eval('#cdetail', e => e.innerText)));

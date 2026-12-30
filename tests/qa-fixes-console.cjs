@@ -207,7 +207,7 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   assert.ok(!asked.some(([, c]) => c === '*'), 'no count asks for every column: ' + JSON.stringify(asked.filter(x => x[1] === '*')));
   assert.deepEqual(asked.find(([t]) => t === 'client_stories'), ['client_stories', 'id']);
   assert.doesNotMatch(text($('#page-view')), /could not be loaded/);
-  const stories = $$('#cbody .crw').find(t => /^Testimonials$/.test(text($('span', t))));
+  const stories = $$('#cbody .crw').find(t => /^Testimonials to approve$/.test(text($('span', t))));
   assert.equal(text($('b', stories)), '2');
   console.log('  ok Today counts testimonials awaiting approval with an allowed column, and shows no load error');
 
@@ -234,8 +234,9 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   console.log('  ok BL-027: while held the CRM tab offers no way to send; once on it does, and a refused CRM login is named');
 
   // ---------- BL-QA-006: builder picker ----------
+  // 30 Dec 2026: the builder list is its own page, Listings, Developers
   await go('#/console/listings');
-  assert.ok($('[data-builders]'), 'Builders button');
+  assert.ok($('.cs-nav a[href="#/console/builders"]'), 'Developers in the sidebar');
   $('[data-edit="p1"]').click(); await tick(60);
   const dev = $('#lf-developer');
   assert.equal(dev.getAttribute('list'), 'lf-builders');
@@ -252,11 +253,10 @@ const submit = async fm => { fm.elements.consent.checked = true; fm.requestSubmi
   up = writes.filter(x => x[0] === 'projects').at(-1)[2];
   assert.equal(up.builder_id, 'b-new');
   console.log('  ok a new developer name is added to the builder list once, after a check, and the listing is linked to it');
-  await go('#/console/listings');
-  $('[data-builders]').click(); await tick(40);
-  assert.match(text($('#cdetail')), /Builders/); assert.ok($('[data-ren]'), 'a Super Admin can rename');
-  const addf = $('#cdetail [data-add]'); addf.elements.name.value = 'sample developer one'; addf.requestSubmit(); await tick(40);
-  assert.match(text($('#cdetail')), /is already in the list/);
+  await go('#/console/builders'); await tick(40);
+  assert.match(text($('#cbody')), /builders/); assert.ok($('[data-ren]'), 'a Super Admin can rename');
+  const addf = $('#cbody [data-add]'); addf.elements.name.value = 'sample developer one'; addf.requestSubmit(); await tick(40);
+  assert.match(text($('#cbody')), /is already in the list/);
   console.log('  ok the Builders panel lists builders, refuses a duplicate name and lets a Super Admin rename');
   console.log('\nAll QA console checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

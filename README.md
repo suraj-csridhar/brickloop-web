@@ -7,8 +7,8 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 
 ## Pages
 - Homepage: `index.html`, simplified on 30 Dec 2026 around The Brickloop Selection at `#discover`; the Life Profile now opens on Homes (`#/homes?profile=open`). See `docs/homepage-2026-12-30.md` (earlier: `docs/homepage-2026-12-23.md`)
-- Property pages: `#home/<project-id>`
-- Team console: `#/console/assess`, `#/console/corridors`, `#/console/opinions`, `#/console/discovery` (admins); a buyer's second opinion: `#/opinion/<id>`
+- Property pages: `#home/<project-id>`, six sections since 30 Dec 2026; listing cards and the console were simplified the same day. See `docs/listing-simplify-2026-12-30.md`
+- Team console: `#/console/today`, five modules (Overview, Listings, Enquiries, Content, Settings); Assessments and Life Profile visits are hidden until Phase 2. A buyer's second opinion: `#/opinion/<id>`
 - Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
 - Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
 

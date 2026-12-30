@@ -21,9 +21,11 @@ const extra = ({ path, json, out: o }) => {
   if (path === '/rest/v1/rpc/discovery_summary' || path === '/rest/v1/rpc/lifestyle_summary') return json({});
   return null;
 };
-const TABS = ['today', 'enquiries', 'opinions', 'listings', 'assess', 'corridors', 'clients', 'people', 'crm', 'discovery', 'audit'];
+// 30 Dec 2026: five modules (Overview, Listings, Enquiries, Content, Settings). Assessments and Life Profile visits are hidden.
+const TABS = ['today', 'listings', 'builders', 'corridors', 'media', 'enquiries', 'requirements', 'opinions', 'brochures', 'clients', 'people', 'crm', 'audit'];
+const TEAM_TABS = ['today', 'listings', 'builders', 'corridors', 'media', 'enquiries', 'requirements', 'opinions', 'brochures', 'clients'];
 const ROLES = { 'Super Admin': ['admin', 'member'], 'Content Manager': ['listings_editor', 'member'], Sales: ['advisor', 'member'] };
-const EXPECT = { 'Super Admin': TABS, 'Content Manager': ['today', 'enquiries', 'opinions', 'listings', 'assess', 'corridors', 'clients'], Sales: ['today', 'enquiries', 'opinions', 'listings', 'assess', 'corridors', 'clients'] };
+const EXPECT = { 'Super Admin': TABS, 'Content Manager': TEAM_TABS, Sales: TEAM_TABS };
 const browser = await launch();
 for (const [roleName, roles] of Object.entries(ROLES)) {
   for (const width of [1440, 768, 390]) {
@@ -70,11 +72,13 @@ for (const [roleName, roles] of Object.entries(ROLES)) {
       await p.screenshot({ path: `${out}/${roleName.replace(/ /g, '')}-${width}-${k}.png` });
       // Super Admin: Delete asks first and Cancel does nothing
       if (roleName === 'Super Admin' && width === 1440) {
-        const del = await p.$('#cbody [data-del]');
+        // the first Delete in a row the filter shows (Customer requirements and Brochure requests start filtered)
+        const del = (await p.evaluateHandle(() => [...document.querySelectorAll('#cbody [data-del]')].find(b => !b.closest('tr[hidden]')) || null)).asElement();
         if (del) {
           const menu = await del.evaluate(b => { const d = b.closest('details'); if (d) d.open = true; return !!d; });
           await wait(150);
           const n0 = log.filter(x => x.path.endsWith('/admin_delete')).length;
+          if (!await clickable(del)) { check(`${tag} ${k}: Delete can be pressed`, false); continue; }
           await del.click(); await wait(600);
           const dlg = await p.$('.cdel-scrim');
           check(`${tag} ${k}: Delete opens a confirmation first${menu ? ' (from More actions)' : ''}`, !!dlg);
@@ -84,7 +88,7 @@ for (const [roleName, roles] of Object.entries(ROLES)) {
       }
     }
     // the hidden sections stay closed by address too
-    for (const k of TABS.filter(t => !EXPECT[roleName].includes(t))) {
+    for (const k of [...TABS, 'discovery'].filter(t => !EXPECT[roleName].includes(t))) {
       await p.goto(site + '#/console/' + k, { waitUntil: 'networkidle0' }); await wait(900);
       const h = await p.$eval('.cpage h1', e => e.innerText).catch(() => '');
       check(`${tag}: typing the ${k} address does not open it`, !new RegExp({ people: 'People', crm: 'CRM', discovery: 'Life Profile', audit: 'Audit' }[k]).test(h), h);
