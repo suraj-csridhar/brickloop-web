@@ -26,6 +26,7 @@
   const BUY = ['Within 3 months', 'Within 6 months', 'Within a year', 'Just exploring'];
 
   // What each kind of request is called, what it promises, and its button
+  const INTEREST_TAG = 'Interest before launch';
   const INTENT = {
     site_visit: {
       h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
@@ -41,6 +42,15 @@
       h: l => l ? `Price sheet for ${l.name}` : 'Get the price sheet',
       p: 'An advisor shares the current price sheet and floor plans, with every extra charge listed.',
       b: 'Send me the price sheet', ok: 'Your request for the price sheet is in.',
+    },
+    // 31 Dec 2026 (Suraj): a project in its EOI stage has no K-RERA registration and only an expected launch price. Brickloop
+    // takes the buyer's interest and, once K-RERA and launch prices are out, calls to convert it if they are still interested.
+    // Saved as a call back marked "Interest before launch", so the database and the CRM need no change and the console can
+    // list them (Enquiries, Type: Interest before launch).
+    interest: {
+      h: l => l ? `Register your interest in ${l.name}` : 'Register your interest',
+      p: 'This project has not launched yet, so there is nothing to book or pay. Leave your details and an advisor calls you when its K-RERA registration and launch prices are out, to see if it still suits you.',
+      b: 'Register my interest', ok: 'Your interest is registered. An advisor will call you when it launches.', as: 'callback',
     },
     shortlist: {
       h: () => 'Tell us what you need',
@@ -400,6 +410,7 @@
     }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
     if (d.intent === 'brochure') details.open_items = 'Brochure and floor plans, by email';
+    if (d.intent === 'interest') details.open_items = INTEREST_TAG;
     if (svc) {
       // Only this service's answers go with the request (Section 6).
       ['budget', 'area', 'timeline', 'home', 'unit', 'visit_day'].forEach(k => delete details[k]);
@@ -425,7 +436,8 @@
         val('message')
       ].filter(Boolean).join('\n') : d.open
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
-        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.` : null), details, page: (location.hash || '#top').slice(0, 120),
+        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.`
+          : d.intent === 'interest' && home(d.project) ? `I would like to register my interest in ${home(d.project).name} before it launches.` : null), details, page: (location.hash || '#top').slice(0, 120),
     };
     // The same request again in this visit: show the reference it already has and send nothing
     const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, ''), email.toLowerCase()]);

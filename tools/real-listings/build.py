@@ -74,7 +74,7 @@ def report():
          'A listing goes on the site only with values from the developer or K-RERA. Values that only broker sites report are listed under "Brokers say" '
          'for you to confirm; they are not on any listing that would be published.', '',
          f'**Ready to publish ({len(ready)}):** ' + ', '.join(r['name'] for r in ready) + '.', '',
-         f'**Kept as drafts ({len(drafts)}):** ' + ', '.join(r['name'] for r in drafts) + '. The six EOI projects have no K-RERA registration yet, so no developer price or sizes exist.', '',
+         f'**Kept as drafts ({len(drafts)}):** ' + ', '.join(r['name'] for r in drafts) + '. An EOI listing needs no K-RERA number (it comes at launch) but needs an expected launch price to publish. None of the six developers has published one; broker sites quote figures for five, listed below.', '',
          '**Images:** no developer photos were copied, since their reuse is not clearly allowed. Each listing shows the site\'s own pen-and-ink drawing for its type, '
          'labelled "Illustrative sketch, not a photograph of this property". Real photos or renders can be added in the console from each developer\'s channel partner kit. '
          'For SOBHA OneWorld, the 22 images made from the sales deck you shared on 27 Dec are ready in the project files (not uploaded).', '']

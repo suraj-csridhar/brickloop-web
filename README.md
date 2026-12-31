@@ -52,6 +52,7 @@ Serve the folder over HTTP, for example with `python3 -m http.server 8000`. Ther
 
 ## Launch operations
 
+- EOI-stage listings (Project status Pre-launch) need only an expected launch price, take buyers' interest and are followed up at launch: `docs/eoi-stage-2026-12-31.md`.
 - Real listings of 31 Dec 2026: `supabase/seed/real_listings_2026-12-31.sql` adds 12 projects as drafts and completes the Bulwark Highgrove draft; `real_listings_2026-12-31_publish.sql` publishes the four that are complete. What is missing for each is in `docs/real-listings-2026-12-31.md` (built from `tools/real-listings/`).
 - Brochure requests also email the team at the address in `settings.brochure_notify_email` once the Edge Function `brochure-notify` is deployed with the secret `RESEND_API_KEY` (`supabase/migrations/20261231040000_brochure_notify.sql`). Test: `sh tests/brochure-notify-db.sh`, `node --test tests/brochure-notify.test.mjs`.
 - To add inventory, sign in as a listings editor or admin and open **Team console → Listings → Add project manually**. Save a draft, add its photos and brochure, then have an approver review and publish it. Only published non-sample listings appear in the normal catalog.

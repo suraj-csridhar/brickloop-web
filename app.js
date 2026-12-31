@@ -124,7 +124,10 @@
     const poss = l.ps === 'Expected possession' && l.pb ? 'Possession ' + l.pb : '';
     return [st, poss].filter(Boolean).join(' · ');
   };
+  // 31 Dec 2026 (Suraj): a project in its EOI stage (pre-launch) shows only the developer's expected launch price.
+  const preLaunch = l => l.stage === 'pre_launch';
   const cardPrice = l => l.priceKnown === false ? `<b>${esc(l.price)}</b>`
+    : preLaunch(l) ? `<span class="cp-k">Expected</span> <b>${esc(l.price)}</b> <small>at launch</small>`
     : `<span class="cp-k">${l.lifeQuote ? 'All-in' : 'From'}</span> <b>${esc(l.price)}</b> <small>${l.lifeQuote ? 'quoted' : 'indicative'}</small>`;
   const card = (l, size = 'm', i = 0, cls = '') => {
     const kinds = l.cfg || [l.cb, l.cs].filter(Boolean).join(' '), st = statusLine(l);
@@ -237,7 +240,9 @@
     const tn = single[l.type], ph = l.photos || [], n = ph.length, cover = ph[0], pl = l.plans || [];
     // A home that has stopped taking enquiries offers a call about similar homes instead
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
-    const visit = (cls, t) => open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
+    const pre = preLaunch(l);
+    const visit = (cls, t) => open && pre ? `<button class="${cls}" data-lead="interest" ${pj}>Register interest</button>`
+      : open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
@@ -258,7 +263,7 @@
       ['Configurations', kinds],
       l.type === 'plot' && !poss ? null : ['Expected possession', poss],
       ['Status', l.statusKnown !== false ? l.status : ''],
-      ['K-RERA', l.rera],
+      ['K-RERA', l.rera || (pre ? 'At launch' : '')],
     ].filter(Boolean);
     const checked = l.checked && fmtDay(l.checked);
     const proof = !real ? 'Sample listing. Every detail on this page is invented for illustration.'
@@ -288,11 +293,12 @@
             <div><p class="eyebrow dk">${real ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
               <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
               <p class="xp-l">${esc(l.loc)}, ${esc(l.mm)} · By ${esc(l.dev)}</p></div>
-            <p class="xp-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>From</span><b>${esc(l.price)}</b><small>${real ? 'Indicative starting price' : 'Indicative sample price'}</small>`}</p>
+            <p class="xp-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>${pre ? 'Expected' : 'From'}</span><b>${esc(l.price)}</b><small>${pre ? 'Expected launch price' : real ? 'Indicative starting price' : 'Indicative sample price'}</small>`}</p>
           </div>
           ${gallery}
           <dl class="xp-facts" style="--n:${facts.length}">${facts.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${val(d)}</dd></div>`).join('')}</dl>
-          <p class="xp-note">${l.priceKnown === false ? '' : 'Prices are indicative and not all-inclusive. The price sheet lists every charge. '}Which homes are still open changes often; an advisor confirms it with the developer before you decide.</p>
+          <p class="xp-note">${pre ? 'This project is in its expression of interest (EOI) stage. The developer has not registered it on K-RERA or released prices yet, so the expected launch price can change. Register your interest and an advisor calls you when it launches.'
+            : `${l.priceKnown === false ? '' : 'Prices are indicative and not all-inclusive. The price sheet lists every charge. '}Which homes are still open changes often; an advisor confirms it with the developer before you decide.`}</p>
           <p class="xp-proof">${esc(proof)}</p>
         </section>
 
@@ -356,9 +362,9 @@
 
       <aside class="xp-ask" id="p-ask" aria-labelledby="p-ask-h">
         <div class="xp-card">
-          <h2 id="p-ask-h">${open ? `See ${esc(l.name)} in person` : 'Not taking enquiries'}</h2>
-          <p class="xp-cp">${open ? 'An advisor confirms the time by phone and comes along with you.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
-          ${window.BLLead ? window.BLLead.form(open ? 'site_visit' : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
+          <h2 id="p-ask-h">${open && pre ? 'Register your interest' : open ? `See ${esc(l.name)} in person` : 'Not taking enquiries'}</h2>
+          <p class="xp-cp">${open && pre ? 'Nothing to book or pay before launch. When K-RERA registration and launch prices are out, an advisor calls to see if it still suits you.' : open ? 'An advisor confirms the time by phone and comes along with you.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
+          ${window.BLLead ? window.BLLead.form(open ? (pre ? 'interest' : 'site_visit') : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
           ${l.eoi ? `<p class="xp-more">This launch is taking expressions of interest. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>` : ''}
         </div>
       </aside>
@@ -374,7 +380,7 @@
       $$('.cfg-tabs button', v).forEach(b => b.setAttribute('aria-pressed', +b.dataset.u === i));
       $('#cfg').innerHTML = `<div class="planbox">${plan(nm, n, kind)}</div>
         <div class="unitcta"><h3>${esc(nm)}</h3><p>${kind === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} come from the developer's current price sheet. We send it with every extra charge listed.</p>
-        ${open ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}" data-title="${esc(`Price sheet: ${l.name}, ${nm}`)}">Get the price sheet</button>` : ''}</div>`;
+        ${open && !preLaunch(l) ? `<button class="btn" data-lead="price" data-project="${esc(l.id)}" data-unit="${esc(nm)}" data-title="${esc(`Price sheet: ${l.name}, ${nm}`)}">Get the price sheet</button>` : ''}</div>`;
     };
     $$('.cfg-tabs button', v).forEach(b => b.addEventListener('click', () => drawUnit(+b.dataset.u)));
     if ($('#cfg', v)) drawUnit(0);

@@ -1002,11 +1002,13 @@
   // than one type (a site visit is also about a project). YES Test and True Cost requests are those sent from those pages,
   // which always carry the client's consent. Second opinions also have their own work screen (Second opinions).
   const ENQ_TYPES = [['general', 'General enquiry'], ['project', 'About a project'], ['requirements', 'Home requirements'], ['opinion', 'Second opinion'],
-    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['service', 'Land or retail leasing']];
+    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['interest', 'Interest before launch'], ['service', 'Land or retail leasing']];
+  const INTEREST_TAG = 'Interest before launch'; // set by the register-interest form on EOI-stage projects (lead.js)
   const TOOL_PAGE = /(^|[#/])(yes-test|true-cost)(\/|$)/;
   const enqTypes = r => {
     const pl = r.payload || {}, t = [];
-    if (r.item === 'eoi') t.push('eoi');
+    if (r.item === 'eoi') t.push('eoi', 'interest');
+    else if (pl.open_items === INTEREST_TAG) t.push('interest');
     else if (r.kind === 'second_opinion' || pl.intent === 'second_opinion') t.push('opinion');
     else if (pl.intent === 'price') t.push('brochure');
     else if (pl.intent === 'shortlist' || r.kind === 'requirements' || pl.life_profile) t.push('requirements');
@@ -1202,9 +1204,13 @@
   // What a listing still lacks before it can go to the site, from its saved row or from the form.
   const gapsOf = (v, real) => {
     const out = [];
+    // 31 Dec 2026 (Suraj): a project in its EOI stage (pre-launch) has no K-RERA registration and only an expected launch
+    // price, so it needs that price but not configurations before it goes for approval.
+    const pre = v.sales_stage === 'pre_launch';
     LF.forEach(([k, t, , req, tab]) => {
       const x = v[k], empty = Array.isArray(x) ? !x.length : x == null || String(x).trim() === '';
-      if ((req === 1 || (req === 2 && real)) && empty) out.push([tab, 'Fill in ' + t.replace(/, one link per line$/, '')]);
+      if (pre && k === 'configuration') return;
+      if ((req === 1 || (req === 2 && real)) && empty) out.push([tab, 'Fill in ' + (pre && k === 'price_label' ? 'Expected launch price' : t.replace(/, one link per line$/, ''))]);
     });
     if (real && v.checked_on) {
       if (ageDays(v.checked_on) < 0) out.push(['rev', 'Last verified on cannot be in the future']);
@@ -1343,6 +1349,7 @@
         <p class="fine dk lf-key"><abbr class="req">*</abbr> needed to save a draft. <abbr class="req2">†</abbr> needed before a real listing is sent for approval or published. Leave blank what is not confirmed: the site then says Not yet confirmed.</p>
         <form id="lf-form" class="lform" novalidate>
         ${panel('ess', `<div class="lgrid">${['name', 'developer', 'locality', 'micro_market', 'home_type', 'sales_stage', 'construction_status', 'price_label', 'configuration', 'possession', 'rera_number'].map(field).join('')}</div>
+          <p class="fine dk" id="lf-pre-hint" hidden>EOI stage: there is no K-RERA registration yet, so the site shows only the expected launch price, marked Expected, and visitors can register their interest. At launch, change the status, add the K-RERA number and the launch price, and follow up everyone who registered interest.</p>
           <p class="fine dk">Write the price as the developer states a range or starting price, for example ₹1.6 Cr to ₹2.4 Cr. The site always calls it indicative.</p>
           <div class="checks">
             <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
@@ -1448,8 +1455,16 @@
       };
       // Keep the page wording in step with the stage unless someone has written their own.
       const wording = $('#lf-construction_status', f);
-      stageSel.addEventListener('change', () => { if (!wording.value.trim() || STAGES.some(x => x[1] === wording.value.trim())) wording.value = stageName(stageSel.value) || ''; syncEoi(); });
-      syncEoi();
+      // 31 Dec 2026: in the EOI stage the price is the expected launch price, configurations are optional and K-RERA comes at launch.
+      const syncPre = () => {
+        const pre = stageSel.value === 'pre_launch', lab = (k, t, req) => { const el = $('#lf-' + k, f); if (el && el.previousElementSibling) el.previousElementSibling.innerHTML = t + mk(req); };
+        lab('price_label', pre ? 'Expected launch price' : 'Price range or starting price', 2);
+        lab('configuration', 'Configurations', pre ? 0 : 2);
+        lab('rera_number', pre ? 'K-RERA number (comes at launch)' : 'K-RERA number', 0);
+        const h = $('#lf-pre-hint', f); if (h) h.hidden = !pre;
+      };
+      stageSel.addEventListener('change', () => { if (!wording.value.trim() || STAGES.some(x => x[1] === wording.value.trim())) wording.value = stageName(stageSel.value) || ''; syncEoi(); syncPre(); drawCheck(); });
+      syncEoi(); syncPre();
       const close = () => { if (!leaveOk()) return; EDIT.dirty = false; d.innerHTML = ''; };
       $('[data-close]', d).addEventListener('click', close);
       $('[data-cancel]', d).addEventListener('click', close);
@@ -1518,7 +1533,13 @@
         if (row.name && (row.name.length < 2 || row.name.length > 120)) errs.push(['ess', 'Use 2 to 120 characters for the project name.']);
         // Sending for approval needs what publishing needs, so an incomplete or unverified real listing never reaches the site.
         gapsOf(row, send && real).forEach(g => errs.push([g[0], g[1] + '.']));
+        // 31 Dec 2026: leaving the EOI stage means the project has launched, with its K-RERA number and launch price.
+        const launching = !isNew && real && r.sales_stage === 'pre_launch' && row.sales_stage && row.sales_stage !== 'pre_launch';
+        if (launching && !String(row.rera_number || '').trim()) errs.push(['ess', 'Add the K-RERA number: the project is moving past its EOI stage.']);
         if (errs.length) return fail(errs.sort((a, b) => EDIT_TABS.findIndex(x => x[0] === a[0]) - EDIT_TABS.findIndex(x => x[0] === b[0])), send);
+        if (launching && (row.price_label || '') === (r.price_label || '') && !confirm(`The price is still ${row.price_label || 'blank'}, the expected launch price. After launch the site shows it as the starting price. Save it as the launch price?`)) {
+          return fail([['ess', 'Update the price to the launch price, then save.']], send);
+        }
         tabBtns.forEach(b => { $('.lt-err', b).hidden = true; b.removeAttribute('aria-describedby'); });
         m.hidden = false;
         if (builders) {
@@ -1566,6 +1587,15 @@
           }
         }
         EDIT.dirty = false;
+        // At launch, everyone who registered interest (or an EOI) before launch is waiting for a call.
+        if (launching) {
+          const [bi, ei] = await Promise.all([
+            sb.from('briefs').select('id', { count: 'exact', head: true }).eq('project_id', res.data.id).eq('payload->>open_items', INTEREST_TAG).not('status', 'in', '(closed,withdrawn)'),
+            sb.from('eois').select('id', { count: 'exact', head: true }).eq('project_id', res.data.id).not('status', 'in', '(closed,withdrawn,not_interested)')]);
+          const n = (bi.count || 0) + (ei.count || 0);
+          noteMsg += n ? ` ${n} ${n === 1 ? 'person' : 'people'} registered interest before launch. Call them to see if they still want it: Enquiries, Type: Interest before launch.`
+            : ' Nobody registered interest before launch.';
+        }
         if (!send) return cList(box, res.data.id, (isNew ? `Draft saved. You can now add photos, floor plans and the brochure on Media and documents.` : 'Changes saved.') + noteMsg, cur);
         // The draft is saved either way; if sending fails, the list says why and the listing stays a draft to fix with Edit.
         const sent = await rpc('transition_listing', { project: res.data.id, new_state: 'in_review', expected_at: res.data.updated_at, reason: null }, m);

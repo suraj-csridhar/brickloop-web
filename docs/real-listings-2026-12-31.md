@@ -6,7 +6,7 @@ A listing goes on the site only with values from the developer or K-RERA. Values
 
 **Ready to publish (4):** Brigade Autograph, SOBHA OneWorld, Santorra at Godrej MSR City, Purva Hallmark.
 
-**Kept as drafts (9):** My Home Anandam, Lodha Budigere Cross, Lodha Whitefield, Embassy Millennium, Adarsh Urbanite, L&T Realty Thanisandra, Amberstone Vectra, SOBHA Neopolis, Bulwark Highgrove. The six EOI projects have no K-RERA registration yet, so no developer price or sizes exist.
+**Kept as drafts (9):** My Home Anandam, Lodha Budigere Cross, Lodha Whitefield, Embassy Millennium, Adarsh Urbanite, L&T Realty Thanisandra, Amberstone Vectra, SOBHA Neopolis, Bulwark Highgrove. An EOI listing needs no K-RERA number (it comes at launch) but needs an expected launch price to publish. None of the six developers has published one; broker sites quote figures for five, listed below.
 
 **Images:** no developer photos were copied, since their reuse is not clearly allowed. Each listing shows the site's own pen-and-ink drawing for its type, labelled "Illustrative sketch, not a photograph of this property". Real photos or renders can be added in the console from each developer's channel partner kit. For SOBHA OneWorld, the 22 images made from the sales deck you shared on 27 Dec are ready in the project files (not uploaded).
 
@@ -17,9 +17,8 @@ A listing goes on the site only with values from the developer or K-RERA. Values
 Filled in: developer My Home Group; locality Whitefield–Hoskote Road; micro market East Bengaluru.
 
 Missing or not confirmed:
-- K-RERA registration (none found)
-- Price
-- Configurations from the developer
+- Expected launch price from the developer (needed to publish)
+- Configurations from the developer (optional before launch)
 - Possession date
 - Exact address (brokers say Konadasapura or Kadugodi)
 - EOI type and amount
@@ -42,9 +41,8 @@ Filled in: developer Lodha; locality Budigere Cross, Old Madras Road; micro mark
 
 Missing or not confirmed:
 - Project name from the developer (only "Lodha Budigere Road" on one site)
-- K-RERA registration (under process as of mid December)
-- Price
-- Configurations
+- Expected launch price from the developer (needed to publish)
+- Configurations (optional before launch)
 - Possession date
 - EOI type and amount
 - Developer page for this project
@@ -59,9 +57,8 @@ Sources: <https://www.propnewz.com/project/lodha-budigere-road-budigere-bangalor
 Filled in: developer Lodha; locality Hope Farm Junction, Whitefield; micro market East Bengaluru.
 
 Missing or not confirmed:
-- K-RERA registration
-- Price
-- Configurations from the developer
+- Expected launch price from the developer (needed to publish)
+- Configurations from the developer (optional before launch)
 - Possession date
 - Land area and towers
 - EOI type and amount
@@ -81,8 +78,8 @@ Sources: <https://www.lodhagroup.com/projects/residential-property-in-bangalore/
 Filled in: developer Embassy Developments; locality Bhodanahosahalli, Whitefield; micro market East Bengaluru; configuration 2, 3 and 3.5 BHK.
 
 Missing or not confirmed:
-- Price
-- K-RERA registration (launch planned for March 2027)
+- Expected launch price from the developer (needed to publish)
+- Launch planned for March 2027 (developer)
 - Possession date
 - EOI type and amount
 - The name "Embassy Millennium" (the developer's 9 Dec release does not name the project; brokers do)
@@ -100,9 +97,8 @@ Sources: <https://www.outlookbusiness.com/spotlight/pr-wire/embassy-developments
 Filled in: developer Adarsh Developers; locality Bellandur; micro market East Bengaluru.
 
 Missing or not confirmed:
-- K-RERA registration
-- Price
-- Configurations from the developer
+- Expected launch price from the developer (needed to publish)
+- Configurations from the developer (optional before launch)
 - Possession date
 - EOI type and amount
 - Developer page (Adarsh's Bellandur page lists only Lakefront, Rosewood and Mayberry)
@@ -121,9 +117,8 @@ Filled in: developer L&T Realty; locality Off Thanisandra Main Road; micro marke
 
 Missing or not confirmed:
 - Project name from the developer
-- K-RERA registration
-- Price
-- Configurations
+- Expected launch price from the developer (needed to publish)
+- Configurations (optional before launch)
 - Possession date
 - Land area
 - EOI type and amount
