@@ -32,7 +32,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   /* ---------- 1. Navigation ---------- */
   const nav = $('#mainnav');
   const top = [...nav.children].map(el => el.matches('.ng') ? $('.ngb', el).textContent.trim() + ' ▾' : el.textContent.trim());
-  assert.deepEqual(top, ['Home', 'Homes ▾', 'Land Acquisition', 'Retail Leasing', 'About ▾', 'Speak to us']);
+  assert.deepEqual(top, ['Home', 'Homes ▾', 'Land Advisory', 'Retail Leasing', 'About ▾', 'Speak to us']);
   assert.equal($('.gnav .cta').textContent.trim(), 'Speak to us');
   assert.equal($('.gnav .logo').getAttribute('href'), '#top');
   const acct = $('#acctLink');
@@ -43,7 +43,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
     ['The YES Test', '#/yes-test'], ['True Cost', '#/true-cost'], ['Get a second opinion', '#/brief/second_opinion']]);
   assert.deepEqual(items('ng-about'), [['About', '#/about'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
   assert.equal($('a[href="#/land-acquisition"]', nav) && $('a[href="#/retail-leasing"]', nav) ? 1 : 0, 1);
-  ok('the header reads Logo · Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
+  ok('the header reads Logo · Homes ▾ · Land Advisory · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
 
   const hb = $('#ngb-homes'), hl = $('#ng-homes'), ab = $('#ngb-about'), al = $('#ng-about');
   assert.equal(hb.getAttribute('aria-expanded'), 'false'); assert.equal(hl.hidden, true);
@@ -84,7 +84,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   /* ---------- 2. Service pages and deep links ---------- */
   await route('#/land-acquisition');
   const pv = $('#page-view');
-  assert.equal(pv.hidden, false); assert.match(d.title, /^Land Acquisition/);
+  assert.equal(pv.hidden, false); assert.match(d.title, /^Land Advisory/);
   const landActs = $$('[data-lead="land_acquisition"]', pv).map(b => [b.textContent, b.dataset.role]);
   assert.deepEqual(landActs, [['Offer land', 'landowner'], ['Share a land requirement', 'developer']]);
   for (const t of ['Land sourcing', 'Outright purchases', 'Aggregation', 'Joint development', 'Feasibility review', 'Negotiation', 'Transaction coordination'])
@@ -110,7 +110,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   /* ---------- 3. Our Partners ---------- */
   await route('#/partners');
   const groups = $$('.pt-group', pv).map(g => [$('h2', g).textContent, $$('li', g).map(li => li.textContent)]);
-  assert.deepEqual(groups.map(g => g[0]), ['Residential channel partners', 'Land acquisition relationships', 'Retail leasing, build-to-suit (BTS) and long lease']);
+  assert.deepEqual(groups.map(g => g[0]), ['Residential channel partners', 'Land advisory relationships', 'Retail leasing, build-to-suit (BTS) and long lease']);
   assert.deepEqual(groups.map(g => g[1].length), [20, 20, 3]);
   groups.forEach(([t, names]) => assert.equal(new Set(names).size, names.length, 'no duplicate in ' + t));
   assert.ok(groups[0][1].includes('Capstone') && groups[1][1].includes('Capstone'));
@@ -229,7 +229,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   await route('#/about'); await route('#/contact');
   assert.deepEqual($$('#page-view input[data-svc]').map(i => i.value), ['homes', 'land', 'retail']);
   assert.equal($('#page-view input[data-svc]:checked').value, 'homes'); assert.equal(cf().dataset.intent, 'callback');
-  ok('Speak to us opens the contact page with a choice of Homes, Land Acquisition or Retail Leasing (Homes first, the existing form)');
+  ok('Speak to us opens the contact page with a choice of Homes, Land Advisory or Retail Leasing (Homes first, the existing form)');
 
   // Homes flow unchanged: the homepage's Speak to an advisor (30 Dec: it opens the enquiry flow, no inline form) gives the same shortlist form
   await route('#top');

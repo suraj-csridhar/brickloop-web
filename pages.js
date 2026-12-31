@@ -431,7 +431,7 @@
   // and the visitor's role already chosen (both can be changed there). No mandates, terms or listings are shown here.
   const SERVICE_PAGE = {
     'land-acquisition': {
-      eyebrow: 'Land Acquisition', title: 'Land, matched <em>with care.</em>',
+      eyebrow: 'Land Advisory', title: 'Land, matched <em>with care.</em>',
       lede: 'We help landowners and developers in and around Bengaluru find each other and agree clear terms.',
       list: [
         ['Land sourcing', 'Finding parcels that fit a developer’s brief.'],
@@ -480,7 +480,7 @@
   // Brickloop has approved a monochrome file for it (logo: 'img/partners/<file>'); until then the name is shown as text.
   const PARTNER_GROUPS = [
     ['residential', 'Residential channel partners'],
-    ['land', 'Land acquisition relationships'],
+    ['land', 'Land advisory relationships'],
     ['retail', 'Retail leasing, build-to-suit (BTS) and long lease'],
   ];
   const PARTNER_LISTS = {

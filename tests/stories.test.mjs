@@ -35,11 +35,11 @@ test('Stories live inside the Life Profile: no separate section, and old links l
   assert.match(disc, /Life after the move/);
   assert.match(read('app.js'), /MOVED = \{ 'life-stories': 'life-profile' \}/);
 });
-test('Homepage keeps the 30 Dec order: hero, Selection, businesses, difference, tools, call to action', () => {
+test('Homepage keeps the 30 Dec order: hero, Selection, difference, tools, call to action (Our businesses removed 31 Dec)', () => {
   const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
   const secs = (main.match(/<section [^>]*>/g) || []).filter(t => !/\shidden[\s>]/.test(t));
-  assert.deepEqual(secs.map(t => /id="([^"]+)"/.exec(t)[1]), ['top', 'discover', 'businesses', 'intelligence', 'tools', 'advisor']);
-  assert.equal((main.match(/<section /g) || []).length, 7); // including the optional client stories
+  assert.deepEqual(secs.map(t => /id="([^"]+)"/.exec(t)[1]), ['top', 'discover', 'intelligence', 'tools', 'advisor']);
+  assert.equal((main.match(/<section /g) || []).length, 6); // including the optional client stories
   assert.ok(!/id="life-profile"/.test(main) && !/id="homeLead"/.test(main), 'no Life Profile or enquiry form on the homepage');
 });
 test('The story follows the first priority, with the calculator for More time and no tool for More space', () => {

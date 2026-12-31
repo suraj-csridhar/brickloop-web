@@ -8,7 +8,7 @@ import { buildLead } from '../supabase/functions/crm-sync/map.js';
 const html = fs.readFileSync('index.html', 'utf8'), pages = fs.readFileSync('pages.js', 'utf8');
 const header = html.slice(html.indexOf('<header class="gnav">'), html.indexOf('</header>'));
 
-test('header order: logo, Homes menu, Land Acquisition, Retail Leasing, About menu, Speak to us, account icon', () => {
+test('header order: logo, Homes menu, Land Advisory, Retail Leasing, About menu, Speak to us, account icon', () => {
   const at = s => { const i = header.indexOf(s); assert.ok(i > -1, s); return i; };
   const order = ['class="logo" href="#top"', 'id="ngb-homes"', 'href="#/land-acquisition"', 'href="#/retail-leasing"', 'id="ngb-about"', 'class="cta btn" href="#/contact"', 'id="acctLink"'];
   order.reduce((prev, s) => { const i = at(s); assert.ok(i > prev, s + ' in order'); return i; }, -1);

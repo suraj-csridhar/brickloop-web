@@ -26,6 +26,7 @@
   const BUY = ['Within 3 months', 'Within 6 months', 'Within a year', 'Just exploring'];
 
   // What each kind of request is called, what it promises, and its button
+  const INTEREST_TAG = 'Interest before launch';
   const INTENT = {
     site_visit: {
       h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
@@ -42,6 +43,15 @@
       p: 'An advisor shares the current price sheet and floor plans, with every extra charge listed.',
       b: 'Send me the price sheet', ok: 'Your request for the price sheet is in.',
     },
+    // 31 Dec 2026 (Suraj): a project in its EOI stage has no K-RERA registration and only an expected launch price. Brickloop
+    // takes the buyer's interest and, once K-RERA and launch prices are out, calls to convert it if they are still interested.
+    // Saved as a call back marked "Interest before launch", so the database and the CRM need no change and the console can
+    // list them (Enquiries, Type: Interest before launch).
+    interest: {
+      h: l => l ? `Register your interest in ${l.name}` : 'Register your interest',
+      p: 'This project has not launched yet, so there is nothing to book or pay. Leave your details and an advisor calls you when its K-RERA registration and launch prices are out, to see if it still suits you.',
+      b: 'Register my interest', ok: 'Your interest is registered. An advisor will call you when it launches.', as: 'callback',
+    },
     shortlist: {
       h: () => 'Tell us what you need',
       p: 'Your budget and areas are enough to start. An advisor looks across our selection and beyond, and tells you what we know about each home and what we do not yet.',
@@ -52,8 +62,10 @@
     // can show it under Brochure and layout requests. An email address is needed, because that is how it is sent.
     brochure: {
       h: l => l ? `Brochure and floor plans for ${l.name}` : 'Brochure and floor plans',
-      p: 'An advisor emails you the developer’s brochure and floor plans, with the current price sheet if you would like it.',
-      b: 'Email me the brochure', ok: 'Your request for the brochure is in.', as: 'price',
+      // 31 Dec 2026 (Suraj): brochures are not on the site yet, so the form says it will be mailed on request. Each request
+      // also emails the team (supabase/migrations/20261231040000_brochure_notify.sql).
+      p: 'The brochure is not on the site yet. It will be mailed to your email on request: leave your email address and we will send it with the floor plans.',
+      b: 'Email me the brochure', ok: 'Your request is in. We will mail the brochure to your email.', as: 'price',
     },
     second_opinion: {
       h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
@@ -62,7 +74,7 @@
     },
     // Section 6: the two business services. Their questions are in SERVICE_Q below.
     land_acquisition: {
-      h: () => 'Land Acquisition',
+      h: () => 'Land Advisory',
       p: 'Tell us about the land you have or the land you need. An advisor gets back to you to talk it through.',
       b: 'Send to Brickloop', ok: 'Your land enquiry is in. An advisor will get back to you.',
     },
@@ -263,7 +275,7 @@
      (a page can pick one first); each shows only its own questions. Switching services draws that service's form, so the
      answers that belonged to the other service are cleared, while the name, mobile, email and contact choice carry over.
      The consent box is ticked again for each request. Homes is the existing call back form, unchanged. ---------- */
-  const SERVICES = [['homes', 'Homes', 'callback'], ['land', 'Land Acquisition', 'land_acquisition'], ['retail', 'Retail Leasing', 'retail_leasing']];
+  const SERVICES = [['homes', 'Homes', 'callback'], ['land', 'Land Advisory', 'land_acquisition'], ['retail', 'Retail Leasing', 'retail_leasing']];
   const svcKey = s => (SERVICES.find(x => x[0] === s || x[2] === s) || SERVICES[0])[0];
   let sn = 0;
   function serviceForm(key, o) {
@@ -398,6 +410,7 @@
     }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
     if (d.intent === 'brochure') details.open_items = 'Brochure and floor plans, by email';
+    if (d.intent === 'interest') details.open_items = INTEREST_TAG;
     if (svc) {
       // Only this service's answers go with the request (Section 6).
       ['budget', 'area', 'timeline', 'home', 'unit', 'visit_day'].forEach(k => delete details[k]);
@@ -423,7 +436,8 @@
         val('message')
       ].filter(Boolean).join('\n') : d.open
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
-        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.` : null), details, page: (location.hash || '#top').slice(0, 120),
+        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.`
+          : d.intent === 'interest' && home(d.project) ? `I would like to register my interest in ${home(d.project).name} before it launches.` : null), details, page: (location.hash || '#top').slice(0, 120),
     };
     // The same request again in this visit: show the reference it already has and send nothing
     const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, ''), email.toLowerCase()]);
