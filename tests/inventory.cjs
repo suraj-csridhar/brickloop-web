@@ -75,7 +75,7 @@ async function login(next){
   w.location.hash='#/console/listings';
   await tick();
   await act('[data-new]');
-  for(const [key,v] of Object.entries({name:'Test Home',developer:'Fixture',locality:'Test',micro_market:'East Bengaluru',home_type:'apartment',sales_stage:'new_launch'})) $('#lf-'+key).value=v;
+  for(const [key,v] of Object.entries({name:'Test Home',developer:'Fixture',locality:'Test',micro_market:'East Bengaluru',home_type:'apartment',sales_stage:'new_launch',configuration:'3 BHK',price_label:'From ₹1 Cr',sources:'https://example.org',checked_on:new Date().toISOString().slice(0,10)})) $('#lf-'+key).value=v;
   const save='.lform button[type=submit]:not([data-send])';
   await act(save);
   assert.equal(rows[0].listing_state,'draft');

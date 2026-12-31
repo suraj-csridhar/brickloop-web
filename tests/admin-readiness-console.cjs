@@ -125,26 +125,28 @@ function sbFor(state) {
 
   // Dashboard
   await go('admin', '#/console/today');
-  // 29 Dec 2026 Overview: headline numbers (.ckpi), card rows (.crw) and the listings strip (.cstrip a)
-  const tile = t => $$('#cbody .ckpi, #cbody .crw, #cbody .cstrip a').find(a => [...a.children].some(c => c.textContent === t));
+  // 30 Dec 2026 Overview (listing simplification): only actionable figures. Headline numbers (.ckpi), pending actions (.crw)
+  // with something waiting, and recent business activity.
+  const tile = t => $$('#cbody .ckpi, #cbody .crw').find(a => [...a.children].some(c => c.textContent === t));
   const num = t => tile(t).querySelector('b').textContent;
-  assert.equal(num('Listings'), '1'); assert.equal(num('Listing changes'), '1');
-  assert.equal(num('Photos and files'), '1'); assert.equal(num('Testimonials'), '1');
-  assert.equal(num('Assessments'), '1'); assert.equal(num('Second opinions'), '0');
-  assert.equal(num('Published'), '1'); assert.equal(num('Drafts'), '1'); assert.equal(num('Delisted'), '1'); assert.equal(num('Featured'), '1');
-  assert.equal(num('New enquiries'), '1'); assert.equal(num('Not assigned'), '1'); assert.equal(num('CRM delivery failures'), '1');
-  assert.equal(num('Invitations not yet accepted'), '1');
-  assert.equal(tile('Listings').getAttribute('href'), '#/console/listings?state=in_review');
-  assert.equal(tile('Not assigned').getAttribute('href'), '#/console/enquiries?adv=none');
-  assert.equal(tile('Featured').getAttribute('href'), '#/console/listings?state=published&feat=yes');
-  assert.ok(!tile('People with an account') && !tile('Joined this week'), 'people counts moved off the dashboard');
-  assert.match($('#cbody').textContent, /CRM sending held/);
-  ok('Super Admin dashboard: approval queue, listing, enquiry, CRM and invitation counts, each linked to its filtered list');
+  assert.equal(num('Published listings'), '1'); assert.equal(num('Draft listings'), '1'); assert.equal(num('Awaiting approval'), '1');
+  assert.equal(num('Need verification'), '0', 'samples need no verification');
+  assert.equal(num('New enquiries'), '1'); assert.equal(num('Failed CRM deliveries'), '1');
+  assert.equal(num('Listings to approve'), '1'); assert.equal(num('Listing changes to approve'), '1');
+  assert.equal(num('Photos and files to approve'), '1'); assert.equal(num('Testimonials to approve'), '1');
+  assert.ok(!tile('Second opinions to approve'), 'a line with nothing waiting is left out');
+  assert.ok(!tile('Assessments') && !tile('Assessments to approve'), 'assessments wait for Phase 2');
+  assert.ok(!tile('Delisted') && !tile('Featured') && !tile('Invitations not yet accepted') && !$('#cbody .cstrip'), 'no counters that need no action');
+  assert.equal(tile('Listings to approve').getAttribute('href'), '#/console/listings?state=in_review');
+  assert.equal(tile('Photos and files to approve').getAttribute('href'), '#/console/media');
+  assert.equal(tile('Need verification').getAttribute('href'), '#/console/listings?check=need');
+  assert.doesNotMatch($('#cbody').textContent, /CRM sending held|\{"/, 'no heartbeat lines or raw JSON');
+  ok('Super Admin overview: listing status and verification, new enquiries, failed CRM deliveries and pending approvals, each linked');
 
   // Filtered links
   w.location.hash = '#/console/listings?state=in_review'; await tick(120);
   assert.deepEqual(shown().map(tr => tr.querySelector('b').textContent), ['QA Review Home']);
-  w.location.hash = '#/console/listings?state=published&feat=yes'; await tick(120);
+  w.location.hash = '#/console/listings?state=published'; await tick(120);
   assert.deepEqual(shown().map(tr => tr.querySelector('b').textContent), ['QA Live Home']);
   w.location.hash = '#/console/enquiries?adv=none'; await tick(120);
   assert.deepEqual(shown().map(tr => tr.querySelector('[data-open]').textContent), ['BL-PHONE1']);
@@ -226,7 +228,7 @@ function sbFor(state) {
   assert.equal($$('.cs-nav a .cs-t').map(a => a.textContent).join('|'), salesTabs);
   assert.match(salesTabs, /Testimonials/); assert.ok(!/People|Audit|CRM/.test(salesTabs));
   assert.ok($$('#cbody .crw span').some(s => s.textContent === 'Listings sent back with a note'));
-  assert.ok(!$$('#cbody :is(.crw, .ckpi) span').some(s => /approval|CRM/.test(s.textContent) && !/waiting for approval/.test(s.textContent)));
+  assert.ok(!$$('#cbody :is(.crw, .ckpi) span').some(s => /approve|CRM/.test(s.textContent)), 'no approvals or CRM for Sales');
   ok('Sales and Content Manager see the same tabs and their own dashboard (returned work), with no approvals or CRM');
 
   // Testimonial returned with a reason

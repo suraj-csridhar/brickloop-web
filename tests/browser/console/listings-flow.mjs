@@ -10,7 +10,7 @@ const browser = await launch();
 const rowOf = (p, id) => p.$(`tr[data-s*="${id}"]`);
 const visibleOnRow = async (p, id, sel) => { const row = await rowOf(p, id); const el = row && await row.$(`.ract > ${sel}`); return el && await clickable(el) ? el : null; };
 const msg = p => p.$eval('#clmsg', e => e.hidden ? '' : e.textContent).catch(() => '');
-const formMsg = p => p.$eval('#cdetail form .done', e => e.hidden ? '' : e.textContent).catch(() => '');
+const formMsg = p => p.$eval('#cdetail .lfx > .done', e => e.hidden ? '' : e.textContent).catch(() => '');
 const fill = (p, sel, v) => p.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const pick = (p, sel, v) => p.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 const tick = (p, sel, on) => p.$eval(sel, (el, on) => { if (el.checked !== on) el.click(); }, on);
@@ -50,6 +50,8 @@ for (const width of [1440, 390]) {
     await fill(p, '#lf-name', 'QA Real Home'); await fill(p, '#lf-developer', 'Sample Developer'); await fill(p, '#lf-locality', 'Yelahanka');
     await pick(p, '#lf-micro_market', 'North Bengaluru'); await pick(p, '#lf-home_type', 'apartment'); await pick(p, '#lf-sales_stage', 'new_launch');
     await fill(p, '#lf-checked_on', '2026-12-28'); await fill(p, '#lf-sources', 'https://example.org/qa-real');
+    // 30 Dec 2026: a real listing goes for approval only with its price range and configurations too
+    await fill(p, '#lf-price_label', '₹1.1 Cr to ₹1.6 Cr'); await fill(p, '#lf-configuration', '2 and 3 BHK');
     await tick(p, '#lf-is_sample', false);
     const n0 = dialogs.length;
     await (await p.$('#cdetail [data-send]')).click(); await wait(900);
@@ -62,17 +64,23 @@ for (const width of [1440, 390]) {
     await pick(p, '#lf-micro_market', 'North Bengaluru'); await pick(p, '#lf-home_type', 'apartment'); await pick(p, '#lf-sales_stage', 'under_construction');
     await tick(p, '#lf-is_sample', false);
     await (await p.$('#cdetail [data-send]')).click(); await wait(900);
-    check(`${tag} without a source: kept as a draft and the reason is shown`, db.projects.find(x => x.id === 'qa-no-source')?.listing_state === 'draft' && /not sent for approval: Add a source/.test(await msg(p)), await msg(p));
+    // 30 Dec 2026: the editor stops it before saving and names what is missing on which tab; Save draft keeps it as a draft
+    check(`${tag} without a source: not sent, and the missing source and check are named by tab`, !db.projects.find(x => x.id === 'qa-no-source')
+      && /before sending for approval[\s\S]*Media and documents Fill in Source references[\s\S]*Review and publish Fill in Last verified on/.test(await formMsg(p)), await formMsg(p));
+    const badTabs = await p.$$eval('.ltabs [role=tab]', ts => ts.filter(t => !t.querySelector('.lt-err').hidden).map(t => t.dataset.tab));
+    check(`${tag} without a source: the tabs with problems are marked`, badTabs.includes('media') && badTabs.includes('rev'), badTabs.join(','));
+    await (await p.$('#cdetail button[type=submit]:not([data-send])')).click(); await wait(900);
+    check(`${tag} without a source: Save draft keeps it as a draft`, db.projects.find(x => x.id === 'qa-no-source')?.listing_state === 'draft', await msg(p));
     // Save as draft still works and says what to do next
     await (await p.$('[data-new]')).click(); await wait(500);
     await fill(p, '#lf-name', 'QA Plain Draft'); await fill(p, '#lf-developer', 'Sample Developer'); await fill(p, '#lf-locality', 'Hebbal');
     await pick(p, '#lf-micro_market', 'North Bengaluru'); await pick(p, '#lf-home_type', 'apartment'); await pick(p, '#lf-sales_stage', 'under_construction');
     await (await p.$('#cdetail button[type=submit]:not([data-send])')).click(); await wait(900);
-    check(`${tag} Save as draft: saved as a draft with the next step named`, db.projects.find(x => x.id === 'qa-plain-draft')?.listing_state === 'draft' && /Use Send for approval/.test(await msg(p)), await msg(p));
+    check(`${tag} Save as draft: saved as a draft with the next step named`, db.projects.find(x => x.id === 'qa-plain-draft')?.listing_state === 'draft' && /Draft saved\. You can now add photos/.test(await msg(p)), await msg(p));
     // A missing required field is reported next to the buttons
     await (await p.$('[data-new]')).click(); await wait(500);
     await (await p.$('#cdetail [data-send]')).click(); await wait(400);
-    check(`${tag} a missing field is named beside the buttons`, /Please fill in: Project name/.test(await formMsg(p)), await formMsg(p));
+    check(`${tag} a missing field is named beside the buttons`, /Fill in Project name/.test(await formMsg(p)), await formMsg(p));
     check(`${tag} no page errors (Super Admin)`, !errors.length, errors.join(' | '));
     await ctx.close();
   }

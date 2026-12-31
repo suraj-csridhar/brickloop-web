@@ -47,6 +47,14 @@
       p: 'Your budget and areas are enough to start. An advisor looks across our selection and beyond, and tells you what we know about each home and what we do not yet.',
       b: 'Send my requirements', ok: 'Your requirements are in. An advisor will go through them with you. We look beyond our current selection, so finding the right home can take some time.',
     },
+    // 30 Dec 2026: the project page offers the brochure and floor plans by email only, never as a download. It is saved as a
+    // price request (the same request the database and CRM already know: "price sheet and floor plans"), marked so the console
+    // can show it under Brochure and layout requests. An email address is needed, because that is how it is sent.
+    brochure: {
+      h: l => l ? `Brochure and floor plans for ${l.name}` : 'Brochure and floor plans',
+      p: 'An advisor emails you the developer’s brochure and floor plans, with the current price sheet if you would like it.',
+      b: 'Email me the brochure', ok: 'Your request for the brochure is in.', as: 'price',
+    },
     second_opinion: {
       h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
       p: 'Tell us what you are weighing up. An advisor goes through it with you before you commit.',
@@ -203,7 +211,7 @@
       <div class="lwho"${pre ? '' : ' hidden'}><p class="lwho-t">${pre ? esc(`Sending as ${m.name}, ${[m.phone, m.email].filter(Boolean).join(', ')}.`) : ''}</p><button type="button" class="lk">Change</button></div>
       <div class="lme"${pre ? ' hidden' : ''}>
       <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
-      <p class="hint" id="${id}-reach-h">A mobile number or an email is enough. Give both if you like.</p>
+      <p class="hint" id="${id}-reach-h">${intent === 'brochure' ? 'We send the brochure by email. A mobile number is optional.' : 'A mobile number or an email is enough. Give both if you like.'}</p>
       <div class="two">
         <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-reach-h ${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
         <div class="fld"><label class="inp"><span>Email</span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" value="${esc(m.email || '')}" aria-describedby="${id}-reach-h ${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>
@@ -212,7 +220,7 @@
       ${extra}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">Brickloop uses these details to handle your request. <a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
-      ${callback ? '' : `<fieldset class="chips reach"><legend>If you give a mobile, how should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
+      ${callback || intent === 'brochure' ? '' : `<fieldset class="chips reach"><legend>If you give a mobile, how should we reach you first?</legend><label><input type="radio" name="reach" value="whatsapp" id="${id}-reach-0" checked><span>WhatsApp</span></label><label><input type="radio" name="reach" value="phone" id="${id}-reach-1"><span>A phone call</span></label></fieldset>`}
       <label class="consent"><input type="checkbox" name="consent" required aria-describedby="${id}-consent-n ${id}-consent-e"><span>${CONSENT}</span></label>
       <p class="hint nospam" id="${id}-consent-n">${NO_SPAM}</p>
       <p class="err" id="${id}-consent-e"></p>
@@ -321,7 +329,7 @@
   }
 
   // The way to reach someone: email when no mobile is given; a call back is a call; otherwise WhatsApp or a call, as picked.
-  const reachOf = fm => !fm.elements.phone.value.trim() ? 'email' : fm.dataset.intent === 'callback' ? 'phone'
+  const reachOf = fm => !fm.elements.phone.value.trim() || fm.dataset.intent === 'brochure' ? 'email' : fm.dataset.intent === 'callback' ? 'phone'
     : (($('input[name="reach"]:checked', fm) || {}).value === 'phone' ? 'phone' : 'whatsapp');
 
   function mark(fm, name, text) {
@@ -356,9 +364,10 @@
     // A mobile, an email, or both (BL-QA-002). Each is checked when given.
     mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
     const noWay = !phone && !email;
-    const phoneMsg = noWay ? 'Please add a mobile number or an email address.' : phone && !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : '';
+    const needEmail = d.intent === 'brochure' && !email;
+    const phoneMsg = needEmail ? '' : noWay ? 'Please add a mobile number or an email address.' : phone && !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : '';
     mark(fm, 'phone', phoneMsg); if (phoneMsg) bad.push(f.phone);
-    const emailMsg = email.length > 200 ? 'Please use an email address of up to 200 characters, or add a mobile number instead.' : email && !emailOk(email) ? 'Please check the email address.' : '';
+    const emailMsg = needEmail ? 'Please add your email address. We send the brochure by email.' : email.length > 200 ? 'Please use an email address of up to 200 characters, or add a mobile number instead.' : email && !emailOk(email) ? 'Please check the email address.' : '';
     mark(fm, 'email', emailMsg); if (emailMsg) bad.push(f.email);
     // A folded signed-in form opens again when something in it needs fixing.
     if (bad.some(x => x.closest('.lme[hidden]'))) { $('.lme', fm).hidden = false; $('.lwho', fm).hidden = true; }
@@ -370,7 +379,7 @@
     const val = k => (f[k] && f[k].value || '').trim();
     const picked = k => $$(`input[name="${k}"]:checked`, fm).map(x => x.value);
     // The one box agrees to both WhatsApp and calls, so calls are always allowed once it is ticked.
-    const channel = reachOf(fm);
+    const channel = d.intent === 'brochure' ? 'email' : reachOf(fm);
     const details = { contact_channel: channel, call_opt_in: true, consent_version: consentVersion() };
     if (picked('visit_day')[0]) details.visit_day = picked('visit_day')[0];
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
@@ -388,6 +397,7 @@
       if (picked('size').length) details.configuration = picked('size').join(', ');
     }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
+    if (d.intent === 'brochure') details.open_items = 'Brochure and floor plans, by email';
     if (svc) {
       // Only this service's answers go with the request (Section 6).
       ['budget', 'area', 'timeline', 'home', 'unit', 'visit_day'].forEach(k => delete details[k]);
@@ -405,7 +415,7 @@
       }
     }
     const args = {
-      full_name: name, phone, intent: d.intent, consent: true, consent_wording: CONSENT,
+      full_name: name, phone, intent: (INTENT[d.intent] || {}).as || d.intent, consent: true, consent_wording: CONSENT,
       project: d.project || null, preferred_time: picked('time')[0] || null,
       message: d.sourcing ? [
         d.sourcing === 'search' ? 'Please source homes beyond the current selection.' : 'Please review my home options.',
@@ -413,7 +423,7 @@
         val('message')
       ].filter(Boolean).join('\n') : d.open
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
-        : val('message') || d.msg || null, details, page: (location.hash || '#top').slice(0, 120),
+        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.` : null), details, page: (location.hash || '#top').slice(0, 120),
     };
     // The same request again in this visit: show the reference it already has and send nothing
     const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, ''), email.toLowerCase()]);

@@ -96,7 +96,7 @@ async function consoleTests() {
   await login('listings_editor');
   await act('[data-new]');
   assert.ok(!$('#lf-featured'), 'Content Manager sees no featured fields');
-  for (const [k, v] of Object.entries({ name: 'Test Home', developer: 'Fixture', locality: 'Hebbal', micro_market: 'North Bengaluru', home_type: 'apartment', sales_stage: 'under_construction', configuration: '2 and 3 BHK', price_label: 'From ₹1 Cr', possession: 'Dec 2028' })) $('#lf-' + k).value = v;
+  for (const [k, v] of Object.entries({ name: 'Test Home', developer: 'Fixture', locality: 'Hebbal', micro_market: 'North Bengaluru', home_type: 'apartment', sales_stage: 'under_construction', configuration: '2 and 3 BHK', price_label: 'From ₹1 Cr', possession: 'Dec 2028', sources: 'https://example.org/project', checked_on: new Date().toISOString().slice(0, 10) })) $('#lf-' + k).value = v;
   await act(save);
   assert.equal(rows[0].listing_state, 'draft');
   assert.ok(!('featured' in saved[0]), 'a Content Manager save never sends featured fields');
@@ -132,13 +132,13 @@ async function consoleTests() {
   ok('a Super Admin features a listing with a position, is stopped on a bad position, and can unfeature it');
 
   await act('[data-hist]');
-  assert.equal(JSON.stringify(auditQuery['table_name:in']), JSON.stringify(['projects', 'project_changes', 'listing_media']));
+  assert.equal(JSON.stringify(auditQuery['table_name:in']), JSON.stringify(['projects', 'project_changes', 'listing_media', 'project_notes']));
   assert.match(auditQuery.or, /row_id\.eq\.test-home/);
   const hist = $('#cdetail').textContent;
   assert.match(hist, /History of Test Home/);
   assert.match(hist, /featured at position 2/);
   assert.match(hist, /Draft to Under review/);
-  assert.match(hist, /edited \(price label\)/);
+  assert.match(hist, /edited \(price range or starting price\)/);
   assert.match(hist, /Listing media: Floor plan added/);
   assert.match(hist, /Super Admin/);
   assert.doesNotMatch(hist, /Other/);
@@ -164,9 +164,10 @@ async function consoleTests() {
   v.location.hash = '#/homes'; await tick();
   const cards = [...v.document.querySelectorAll('#page-view .card, #page-view .hrow, #page-view article')];
   const featuredCard = cards.find(c => c.textContent.includes(v.BL.listings[1].name));
-  assert.ok(featuredCard && /Featured/.test(featuredCard.textContent), 'featured home carries the label');
-  assert.ok(cards.filter(c => /Featured/.test(c.textContent)).length === 1, 'only the featured home is labelled');
-  ok('on Homes, a featured home carries a Featured label and the others do not');
+  // 30 Dec 2026 listing simplification: cards carry no Featured badge; featured homes are simply listed first.
+  assert.ok(featuredCard && !/Featured/.test(featuredCard.textContent), 'the featured home has no badge');
+  assert.ok(cards.every(c => !/Featured/.test(c.textContent)), 'no card carries a Featured badge');
+  ok('on Homes, cards carry no Featured badge (30 Dec simplification)');
   v.close();
 }
 
@@ -194,11 +195,11 @@ async function bootTests() {
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[true,true,false]');
       ok('the public site asks for published homes only, featured first in position order, and marks them');
     } else {
-      // Newest query (Selection notes and BL-020 detail), then without the notes, then featured without detail,
-      // then no featured columns at all
-      assert.equal(asked.length, 4);
-      assert.doesNotMatch(asked[3], /featured/);
-      assert.match(asked[3], /order=created_at\.asc/);
+      // Newest query (30 Dec development and strengths), then Selection notes and BL-020 detail, then without the notes,
+      // then featured without detail, then no featured columns at all
+      assert.equal(asked.length, 5);
+      assert.doesNotMatch(asked[4], /featured/);
+      assert.match(asked[4], /order=created_at\.asc/);
       assert.equal(w.BL.source, 'live');
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[false,false,false]');
       ok('before the database change, the site falls back to its earlier order and still lists homes');

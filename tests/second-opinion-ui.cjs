@@ -93,7 +93,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   st = await entry('#/decision-note', '#page-view [data-lead="second_opinion"]', 'full note');
   assert.equal(st.source, 'note');
   const L = w.BL.listings, p1 = L[0], p2 = L[1], p3 = L[2];
-  st = await entry('#home/' + p1.id, '.acta [data-lead="second_opinion"]', 'property page');
+  st = await entry('#home/' + p1.id, '#p-docs [data-lead="second_opinion"]', 'property page');
   assert.equal(st.source, 'property'); assert.ok(st.homes.some(h => h.id === p1.id), 'the property carries through');
   w.sessionStorage.removeItem('bl-so-draft');
   // 30 Dec: Compare is off the customer site; an old Compare link opens all homes and offers no Compare entry point

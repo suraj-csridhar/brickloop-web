@@ -28,27 +28,9 @@
   /* ================= Shared bits ================= */
   const hero = (eyebrow, title, lede, cls = '', illustration = '') => `<section class="phero ${cls}"><div class="wrap">
       ${illustration ? U.drawing(illustration, '', '(max-width: 640px) 120px, 270px') : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
-  const hcard = (l, i) => `<article class="card m hc rv">
-    ${U.pic(l, PAL[i % 3])}
-    <div class="body">
-      <div class="meta">${l.featured || l.sample !== false ? `<span class="label">${[l.featured && 'Featured', l.sample !== false && 'Sample'].filter(Boolean).join(' · ')}</span>` : ''}<span>${esc(single[l.type])}</span></div>
-      <h3>${esc(l.name)}</h3>
-      <p class="loc">${esc(l.loc)}, ${esc(l.mm)}</p>
-      <p class="cfgl">${esc(l.cb)} ${esc(l.cs)}</p>
-      <dl><div><dt>From</dt><dd>${esc(l.price)}</dd></div><div><dt>Possession</dt><dd>${esc(l.pb)}</dd></div></dl>
-      <div class="foot"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View home</span></div>
-    </div>
-    <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}, ${esc(l.loc)}"></a>
-  </article>`;
-  const hrow = (l, i) => `<article class="hrow rv">
-    ${U.pic(l, PAL[i % 3])}
-    <div class="nm"><span class="label">${l.featured ? 'Featured · ' : ''}${l.sample === false ? '' : 'Sample · '}${esc(single[l.type])}</span><h3>${esc(l.name)}</h3><p>${esc(l.loc)}, ${esc(l.mm)}</p></div>
-    <div class="kv"><span>Homes</span><b>${esc(l.cb)} ${esc(l.cs)}</b></div>
-    <div class="kv"><span>From</span><b>${esc(l.price)}</b></div>
-    <div class="kv"><span>Possession</span><b>${esc(l.pb)}</b></div>
-    <div class="act"><span class="btns">${l.eoi ? `<button class="cmp eoib" type="button" data-eoi aria-label="EOI: what it is and how it works">EOI</button>` : ''}</span><span class="lk">View</span></div>
-    <a class="cover" href="#home/${l.id}" aria-label="View ${esc(l.name)}"></a>
-  </article>`;
+  // 30 Dec 2026: Homes uses the one listing card (app.js) in both views; the list view lays the same card out in a row.
+  const hcard = (l, i) => U.card(l, 'm', i, 'hc');
+  const hrow = (l, i) => U.card(l, 'm', i, 'hrow-card');
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
       <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.src ? ` data-src="${esc(o.src)}"` : ''}${o.concern ? ` data-concern="${esc(o.concern)}"` : ''}${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
 

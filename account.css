@@ -335,3 +335,38 @@ body.in-console{background:var(--white)}
 @media (max-width:560px){.cdel-b .btn{flex:1 1 100%}}
 /* The table scrolls sideways, which clips a menu opened on its last rows: make room under the table while one is open */
 .ctable-wrap:has(details.rmenu[open]){padding-bottom:340px}
+
+/* ===== 30 Dec 2026: listing simplification. Five-tab listing editor, verification flags ===== */
+:is(.req,.ct,.lfx) .tag.warn{color:#b42a14;background:none;border-color:#b42a14}
+.lfx .tag{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;background:var(--ivory);border:1px solid var(--line);white-space:nowrap}
+.lfx .tag.published{background:var(--black);color:var(--white);border-color:var(--black)}
+.lfx .tag.in_review{color:var(--pend);background:var(--pend-bg);border-color:transparent}
+.lfx>.crow{align-items:center;gap:12px}
+.lfx>.crow h2{margin:0;flex:1 1 auto}
+.ltabs{display:flex;gap:0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin:8px 0 0}
+.ltabs::-webkit-scrollbar{display:none}
+.ltabs [role=tab]{position:relative;background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;font:500 14.5px/1.2 var(--sans);color:var(--mute);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.ltabs [role=tab][aria-selected=true]{color:var(--black);border-bottom-color:var(--black)}
+.ltabs [role=tab]:focus-visible{outline:3px solid #7D5F26;outline-offset:-3px}
+.lt-err{font-style:normal;font:600 11px/1 var(--sans);color:#fff;background:#b42a14;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+.lf-key{margin:12px 0 0}
+.lfx abbr.req,.lfx abbr.req2{text-decoration:none;color:#b42a14;font-weight:600}
+.lfx i.opt{font-style:normal;color:var(--mute);font-size:12px;margin-left:4px}
+.ltp{padding:18px 0 4px}
+.ltp[hidden]{display:none}
+.ltp:focus-visible{outline:2px solid #7D5F26;outline-offset:4px}
+.lfx .inp.ro p{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);background:var(--ivory)}
+.lcheck{margin:16px 0;padding:16px;border:1px solid var(--line)}
+.lcheck h3{margin:0 0 8px}
+.lgaps{margin:6px 0 0;padding-left:18px}
+.lgaps li{margin:4px 0}
+.lgaps .lk{margin-right:6px;font-weight:600}
+.lok-l{margin:0;color:var(--black)}
+.lstep{margin:16px 0;padding-top:16px;border-top:1px solid var(--line)}
+.lstep .ract{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0}
+.lfx .lform-acts{position:sticky;bottom:0;background:var(--white);padding:14px 0;border-top:1px solid var(--line);z-index:2}
+.lfx>.done ul{margin-top:4px}
+/* Six headline numbers on the Overview sit in two even rows of three on wide screens */
+@media (min-width:1100px){.ckpis:has(> .ckpi:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lfx .lgrid > p.fine{grid-column:1/-1;margin:-4px 0 4px}
+@media (max-width:560px){.lfx .lform-acts{position:static}}

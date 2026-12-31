@@ -1,0 +1,55 @@
+/* 30 Dec 2026: listing simplification. The one listing card and the six-section project page.
+   Ink on Paper as elsewhere: square corners, hairlines, no gradients, no shadows. */
+
+/* ---------- The listing card ---------- */
+.card.lc .lc-dev { margin: 2px 0 6px; color: var(--mute); font-size: 15px; }
+.card.lc .lc-price { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; }
+.card.lc .lc-price b { font-weight: 600; letter-spacing: -.015em; }
+.card.lc .lc-price .cp-k, .card.lc .lc-price small { color: var(--mute); font-size: 13px; }
+.card.lc .cfgl { margin: 8px 0 0; font-size: 15.5px; font-weight: 500; }
+.card.lc .lc-st { margin: 6px 0 0; color: var(--mute); font-size: 14.5px; }
+.card.lc .lc-why { margin: 14px 0 0; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card.lc .lc-why span { display: block; font: 500 11px/1.2 var(--mono, var(--sans)); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.card.lc .foot { justify-content: flex-end; }
+
+/* The Homes list view: the same card, laid out in a row */
+.hlist .card.hrow-card { flex-direction: row; border-bottom: 1px solid var(--line); background: none; }
+.hlist .card.hrow-card .plate { flex: 0 0 clamp(140px, 24vw, 280px); aspect-ratio: 4/3; }
+.hlist .card.hrow-card .body { padding: 18px 0 18px clamp(16px, 2.4vw, 32px); }
+.hlist .card.hrow-card h3 { margin-top: 6px; }
+@media (max-width: 640px) {
+  .hlist .card.hrow-card { flex-direction: column; }
+  .hlist .card.hrow-card .plate { flex: none; width: 100%; }
+  .hlist .card.hrow-card .body { padding: 16px 0 20px; }
+}
+
+/* ---------- The project page ---------- */
+.nk { color: var(--mute); font-weight: 400; font-style: italic; }
+.xp-proof { margin: 10px 0 0; font-size: 14px; color: var(--mute); max-width: 70ch; padding-left: 12px; border-left: 2px solid var(--line); }
+.xp-lede { font: 400 clamp(1.15rem, 1rem + .4vw, 1.35rem)/1.5 var(--serif); margin: 4px 0 0; max-width: 62ch; }
+.xwhy { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(16px, 2vw, 28px); margin-top: clamp(16px, 2vw, 24px); }
+.xwhy > div { border-top: 1px solid var(--line); padding-top: 12px; }
+.xwhy h3, .xnear h3, .xdocs h3 { margin: 0 0 8px; }
+.xwhy p, .xdocs p { margin: 0; }
+.xlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.xlist li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+.xdev { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin: 12px 0 0; border-top: 1px solid var(--line); }
+.xdev div { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+.xdev dt { font-size: 13px; color: var(--mute); }
+.xdev dd { margin: 4px 0 0; font-size: 16px; font-weight: 500; }
+.xmore { margin-top: 0; }
+.xmore summary, .xspecs summary { cursor: pointer; padding: 10px 0; font-size: 15px; color: var(--black); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.xmore summary::-webkit-details-marker, .xspecs summary::-webkit-details-marker { display: none; }
+.xspecs summary { text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.xspecs summary::after { content: '+'; font: 400 20px/1 var(--sans); }
+.xspecs[open] summary::after { content: '−'; }
+.xspecs summary h3 { margin: 0; }
+.xmore summary:focus-visible, .xspecs summary:focus-visible { outline: 3px solid #7D5F26; outline-offset: 2px; }
+.xnear { margin-bottom: 18px; }
+.xdocs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: clamp(16px, 2vw, 28px); margin-top: clamp(18px, 2vw, 24px); }
+.xdocs > div { border: 1px solid var(--line); padding: clamp(16px, 2vw, 24px); }
+.xdocs .btn { margin-top: 14px; }
+.xdocs .xtools { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 15px; }
+.lnav nav { overflow-x: auto; scrollbar-width: none; }
+.lnav nav::-webkit-scrollbar { display: none; }
+.lnav nav button { white-space: nowrap; }

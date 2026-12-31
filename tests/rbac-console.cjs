@@ -59,7 +59,8 @@ const tabs = () => $$('.cs-nav a .cs-t').map(a => a.textContent);
   await go('#/console/people');
   assert.equal($('#cside').getAttribute('aria-label'), 'Admin console');
   assert.ok($('.cs-me small').textContent === 'Super Admin');
-  assert.deepEqual(tabs().filter(t => ['People and roles', 'Audit log', 'CRM queue'].includes(t)).length, 3);
+  // 30 Dec 2026: these sit under Settings as Users and roles, CRM integration and Audit log
+  assert.deepEqual(tabs().filter(t => ['Users and roles', 'Audit log', 'CRM integration'].includes(t)).length, 3);
   const page = $('#cbody').textContent;
   for (const t of ['Sales', 'Content Manager', 'Super Admin', 'Deactivated 1', 'Super Admins']) assert.ok(page.replace(/\s+/g, ' ').includes(t) || page.includes(t.split(' ')[0]), t);
   assert.ok(!$(`[data-deact="${me}"]`), 'no Deactivate button on your own row');
@@ -94,8 +95,9 @@ const tabs = () => $$('.cs-nav a .cs-t').map(a => a.textContent);
   await go('#/console/people');
   assert.equal($('#cside').getAttribute('aria-label'), 'Team console');
   const cmTabs = tabs();
-  assert.ok(!cmTabs.includes('People and roles') && !cmTabs.includes('Audit log') && !cmTabs.includes('CRM queue'));
-  assert.ok(cmTabs.includes('Listings') && cmTabs.includes('Enquiries') && cmTabs.includes('Assessments'));
+  assert.ok(!cmTabs.includes('Users and roles') && !cmTabs.includes('Audit log') && !cmTabs.includes('CRM integration'));
+  // 30 Dec 2026: Listings is now Projects under Listings; Enquiries is All enquiries; Assessments wait for Phase 2
+  assert.ok(cmTabs.includes('Projects') && cmTabs.includes('All enquiries') && !cmTabs.includes('Assessments'));
   assert.equal($('.cs-nav a[aria-current="page"] .cs-t').textContent, 'Overview', 'a People address falls back to the Overview');
   console.log('  ok Content Manager gets the team tabs, never People, Audit log or CRM queue, even by typing the address');
 
@@ -126,7 +128,7 @@ const tabs = () => $$('.cs-nav a .cs-t').map(a => a.textContent);
   accessError = { message: 'Could not find the function public.my_access' };
   access = { active: true, roles: ['advisor', 'member'] };
   await go('#/console/today');
-  assert.ok(tabs().includes('Enquiries'));
+  assert.ok(tabs().includes('All enquiries'));
   accessError = null;
   console.log('  ok before the database change, the console still reads roles directly');
 

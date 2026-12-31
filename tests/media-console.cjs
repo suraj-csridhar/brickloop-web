@@ -162,9 +162,10 @@ const openMedia = async () => { $('[data-media="p01"]').click(); await until(() 
 
   // Super Admin sees the queue and approves; a rejection needs a reason
   roles = ['admin', 'member'];
-  await go('#/console/listings');
-  await until(() => /Media waiting for approval/.test($('#cbody').textContent), 'admin queue');
-  assert.match($('.ct [data-media="p01"]').textContent, /3 to approve/);
+  // 30 Dec 2026: what waits for approval is on Listings → Media (it was a panel above the listings list)
+  await go('#/console/media');
+  await until(() => /3 files waiting for your approval/.test($('#cbody').textContent), 'admin queue');
+  assert.match($('[data-media="p01"]').closest('tr').textContent, /3 to approve/);
   await openMedia();
   assert.match($('.mqueue').textContent, /3 files are waiting/);
   const plan2 = media.find(r => r.kind === 'floor_plan');
