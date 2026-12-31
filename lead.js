@@ -52,8 +52,10 @@
     // can show it under Brochure and layout requests. An email address is needed, because that is how it is sent.
     brochure: {
       h: l => l ? `Brochure and floor plans for ${l.name}` : 'Brochure and floor plans',
-      p: 'An advisor emails you the developer’s brochure and floor plans, with the current price sheet if you would like it.',
-      b: 'Email me the brochure', ok: 'Your request for the brochure is in.', as: 'price',
+      // 31 Dec 2026 (Suraj): brochures are not on the site yet, so the form says it will be mailed on request. Each request
+      // also emails the team (supabase/migrations/20261231040000_brochure_notify.sql).
+      p: 'The brochure is not on the site yet. It will be mailed to your email on request: leave your email address and we will send it with the floor plans.',
+      b: 'Email me the brochure', ok: 'Your request is in. We will mail the brochure to your email.', as: 'price',
     },
     second_opinion: {
       h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
@@ -62,7 +64,7 @@
     },
     // Section 6: the two business services. Their questions are in SERVICE_Q below.
     land_acquisition: {
-      h: () => 'Land Acquisition',
+      h: () => 'Land Advisory',
       p: 'Tell us about the land you have or the land you need. An advisor gets back to you to talk it through.',
       b: 'Send to Brickloop', ok: 'Your land enquiry is in. An advisor will get back to you.',
     },
@@ -263,7 +265,7 @@
      (a page can pick one first); each shows only its own questions. Switching services draws that service's form, so the
      answers that belonged to the other service are cleared, while the name, mobile, email and contact choice carry over.
      The consent box is ticked again for each request. Homes is the existing call back form, unchanged. ---------- */
-  const SERVICES = [['homes', 'Homes', 'callback'], ['land', 'Land Acquisition', 'land_acquisition'], ['retail', 'Retail Leasing', 'retail_leasing']];
+  const SERVICES = [['homes', 'Homes', 'callback'], ['land', 'Land Advisory', 'land_acquisition'], ['retail', 'Retail Leasing', 'retail_leasing']];
   const svcKey = s => (SERVICES.find(x => x[0] === s || x[2] === s) || SERVICES[0])[0];
   let sn = 0;
   function serviceForm(key, o) {

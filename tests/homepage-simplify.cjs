@@ -1,4 +1,5 @@
-// Homepage simplification of 30 Dec 2026: one flagship (The Brickloop Selection), three businesses, two tools, one call to action.
+// Homepage simplification of 30 Dec 2026: one flagship (The Brickloop Selection), two tools, one call to action.
+// 31 Dec 2026 (Suraj): the Our businesses section is gone; the services are in the menu and footer as Residential Advisory, Land Advisory, Retail Leasing.
 // jsdom with the bundled samples; nothing reaches Supabase. Usage: node tests/homepage-simplify.cjs (needs jsdom).
 const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
@@ -23,8 +24,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   // 1. The order on the homepage
   const home = $('#home-view');
   const order = $$(':scope > section:not([hidden]), :scope > aside', home).map(s => s.id);
-  assert.deepEqual(order, ['top', 'discover', 'businesses', 'intelligence', 'tools', 'partnersRow', 'advisor']);
-  ok('hero, Selection, businesses, the Brickloop Difference, tools, partners and the call to action, in that order');
+  assert.deepEqual(order, ['top', 'discover', 'intelligence', 'tools', 'partnersRow', 'advisor']);
+  ok('hero, Selection, the Brickloop Difference, tools, partners and the call to action, in that order');
 
   // 2. The hero and its story are exactly as on main (markup checked against the copy saved before the change, when given)
   const before = process.env.BEFORE_INDEX && file(process.env.BEFORE_INDEX);
@@ -44,11 +45,10 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   ok('the Selection links to the full selection and to the Life Profile inside it');
 
   // 4. Businesses and tools
-  assert.deepEqual($$('#businesses a').map(a => [a.querySelector('b').textContent, a.getAttribute('href')]),
-    [['Home Buying Advisory', '#/about'], ['Land Acquisition', '#/land-acquisition'], ['Retail Leasing', '#/retail-leasing']]);
+  assert.ok(!$('#businesses'), 'Our businesses is gone from the homepage (31 Dec)');
   assert.deepEqual($$('#tools a').map(a => a.getAttribute('href')), ['#/yes-test', '#/true-cost']);
   assert.equal($$('#intelligence a').length, 1); assert.equal($('#intelligence a').getAttribute('href'), '#/how-we-assess');
-  ok('three businesses link to their pages; YES Test and True Cost sit apart; the Difference has one link to how we assess');
+  ok('no Our businesses section; YES Test and True Cost sit apart; the Difference has one link to how we assess');
 
   // 5. No clutter left on the homepage
   for (const s of ['#life-profile', '#homeLead', '#dnExample', '.bl-checks', '.bl-paths', 'form']) assert.ok(!$(s, home), s + ' is gone from the homepage');

@@ -344,7 +344,7 @@
           <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${val(l.rera)}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
           ${l.rera ? '<p class="xp-note">Check the registration on the Karnataka RERA website before you pay anything.</p>' : ''}
           <div class="xdocs">
-            ${open ? `<div><h3 class="h-s">Brochure and floor plans</h3><p>We email the developer’s brochure and floor plans, so you get the current version.</p>
+            ${open ? `<div><h3 class="h-s">Brochure and floor plans</h3><p>The brochure is not on the site yet. Ask for it and it will be mailed to your email.</p>
               <button class="btn ghost" data-lead="brochure" ${pj}>Request by email</button></div>` : ''}
             <div><h3 class="h-s">Speak to an advisor</h3><p>Deciding on this home? An advisor weighs it against your budget, commute and needs, and tells you what is still open.</p>
               ${open ? `<button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button>` : `<button class="btn" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`}

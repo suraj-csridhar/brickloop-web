@@ -176,7 +176,7 @@
       { k: 'summary', t: 'Tell us about it', type: 'textarea', req: 1 }] },
   };
   const INTENT_NAME = { site_visit: 'Site visit', callback: 'Call back', price: 'Price sheet', shortlist: 'Requirements', second_opinion: 'Second opinion',
-    land_acquisition: 'Land Acquisition', retail_leasing: 'Retail Leasing' };
+    land_acquisition: 'Land Advisory', retail_leasing: 'Retail Leasing' };
   // Section 6: who is asking about a business service
   const ENQ_ROLE = { landowner: 'Landowner offering land', developer: 'Developer looking for land', occupier: 'Occupier looking for a location', owner: 'Owner offering a property' };
   // BL-024: how the console names what a request holds. Keys not listed here show as they are stored.
