@@ -152,41 +152,38 @@ for (const k of [1, 2, 3, 6, 10, 15]) {
   }
 }
 
-// BL-05: the hero with motion on. The homes start within about one and a half screens; the headline and buttons show at once
-// The spec: 100 to 150vh on desktop, 100 to 125vh on phones (a little is allowed for the header above it)
-for (const [width, height, max] of [[390, 844, 1.25], [1440, 900, 1.5], [1920, 1080, 1.5]]) {
+// 1 Jan 2027: the still ink hero (replaces the BL-05 scroll story, which is kept on archive/animated-hero-2027-01-01).
+// At each width: nothing moves, the page does not scroll sideways, each headline line stays on one line, both actions are on
+// the first screen, the words stay clear of the drawing's buildings, and the homes follow straight after the hero.
+for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
   projects = SETS.real;
   await guard(`hero ${width}`, async keep => { const p = keep(await pageAt(width, height, 'no-preference')); await p.goto(site); await ready(p); await wait(600);
   const r = await p.evaluate(() => {
-    const d = document.getElementById('discover'), top = d.getBoundingClientRect().top + scrollY, wrap = document.querySelector('.day-wrap');
-    const go = document.querySelector('.hx-go'), alt = document.querySelector('.hx-alt a'), h1 = document.getElementById('vh-h');
-    const vis = e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && getComputedStyle(e).visibility !== 'hidden'; };
-    return { ratio: +(top / innerHeight).toFixed(2), wrap: +(wrap.getBoundingClientRect().height / innerHeight).toFixed(2), go: vis(go), alt: vis(alt), h1: vis(h1), day: document.documentElement.classList.contains('day') };
+    const hero = document.getElementById('top'), d = document.getElementById('discover'), img = hero.querySelector('.city img');
+    const go = document.querySelector('.hx-go'), alt = document.querySelector('.hx-alt a'), h1 = document.getElementById('vh-h'), acts = hero.querySelector('.actions');
+    const fs = parseFloat(getComputedStyle(h1).fontSize);
+    const lines = [...h1.querySelectorAll('.ln')].map(l => { const rg = document.createRange(); rg.selectNodeContents(l); return new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size; });
+    const a = acts.getBoundingClientRect(), i = img.getBoundingClientRect(), hb = hero.getBoundingClientRect();
+    const phone = innerWidth < 700;
+    // On wider screens the drawing sits behind the words; its low buildings start about 65% of the way down it
+    const clear = phone ? i.top >= a.bottom - 1 : a.bottom <= i.top + i.height * 0.62;
+    return { overflow: document.documentElement.scrollWidth - innerWidth, lines, fs: Math.round(fs),
+      go: go.getBoundingClientRect().bottom <= innerHeight, alt: alt.getBoundingClientRect().bottom <= innerHeight,
+      still: !document.querySelector('#top canvas, .day-cap, script[src*="day.js"]') && !document.documentElement.classList.contains('day'),
+      clear, gap: Math.round(d.getBoundingClientRect().top - hb.bottom), art: img.currentSrc.split('/').pop(), artW: Math.round(i.width), artH: Math.round(i.height),
+      eyebrow: hero.querySelector('.kicker').textContent.replace(/\s+/g, ' ').trim() };
   });
-  check(`${width} hero: the story is at most ${max * 100}vh and the homes follow straight after`, r.wrap <= max + 0.01 && r.ratio - r.wrap <= 0.15, JSON.stringify(r));
-  check(`${width} hero: headline, Explore our selection and Get a second opinion visible at once`, r.h1 && r.go && r.alt, JSON.stringify(r));
+  check(`${width} hero: still, with no scroll animation`, r.still, JSON.stringify(r));
+  check(`${width} hero: no sideways scroll`, r.overflow <= 0, JSON.stringify(r));
+  check(`${width} hero: "Homes." and "Considered differently." each on one line`, r.lines.length === 2 && r.lines.every(n => n === 1), JSON.stringify(r));
+  check(`${width} hero: Explore our selection and Get a second opinion on the first screen`, r.go && r.alt, JSON.stringify(r));
+  check(`${width} hero: the words stay clear of the drawing's buildings`, r.clear, JSON.stringify(r));
+  check(`${width} hero: the drawing has loaded`, /skyline-\d+\.webp/.test(r.art), JSON.stringify(r));
+  check(`${width} hero: the homes follow straight after the hero`, Math.abs(r.gap) <= 2, JSON.stringify(r));
   await p.screenshot({ path: `${out}/${label}-hero-${width}.png` });
-  // Explore our selection goes straight to the homes without waiting for the story
   await p.click('.hx-go'); await wait(400);
   const t = await p.evaluate(() => Math.round(document.getElementById('discover').getBoundingClientRect().top));
   check(`${width} hero: Explore our selection jumps to the homes`, t < 120, String(t));
-  // Scrolling through the story: the foreground texts never sit on top of each other
-  let clash = '';
-  for (let y = 0; y <= Math.round(height * 0.8); y += Math.round(height / 10)) {
-    await p.evaluate(v => scrollTo(0, v), y); await wait(350);
-    const c = await p.evaluate(() => {
-      const shown = [...document.querySelectorAll('.day-wrap .opening h1, .day-cap, .day-end .day-t')].filter(e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.style.visibility !== 'hidden' && e.getBoundingClientRect().height)
-        .filter(e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && [...e.querySelectorAll('i')].concat(e).some(x => { const t = getComputedStyle(x).transform; return !/matrix\(1, 0, 0, 1, 0, [1-9]\d{2,}/.test(t); }); });
-      const boxes = shown.map(e => e.getBoundingClientRect());
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i], b = boxes[j];
-        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) return `${shown[i].textContent.trim()} over ${shown[j].textContent.trim()} (inline visibility ${shown.map(e => e.style.visibility || '-').join('/')}, opacity ${shown.map(e => getComputedStyle(e).opacity).join('/')}, y ${scrollY})`;
-      }
-      return '';
-    });
-    if (c && !clash) clash = `${y}px: ${c}`;
-  }
-  check(`${width} hero: no overlapping foreground text while scrolling`, !clash, clash);
   });
 }
 
