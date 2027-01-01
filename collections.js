@@ -62,7 +62,7 @@
     return `<div class="cl-head">
       <div class="cl-hw"><h2 class="cl-h" id="${id}-h">${esc(c.name)}</h2>
         ${c.write || c.accent ? `<p class="cl-w">${esc(c.write || '')}${c.accent ? ` <em>${esc(c.accent)}</em>` : ''}</p>` : ''}</div>
-      ${n > 2 ? `<div class="cl-ctl cl-fit"><button type="button" class="cl-arr" data-dir="-1" aria-controls="${id}-row" aria-label="Previous homes in ${esc(c.name)}" disabled><span aria-hidden="true">‹</span></button><button type="button" class="cl-arr" data-dir="1" aria-controls="${id}-row" aria-label="More homes in ${esc(c.name)}"><span aria-hidden="true">›</span></button></div>` : ''}
+      ${n > 1 ? `<div class="cl-ctl cl-fit"><button type="button" class="cl-arr" data-dir="-1" aria-controls="${id}-row" aria-label="Previous homes in ${esc(c.name)}" disabled><span aria-hidden="true">‹</span></button><button type="button" class="cl-arr" data-dir="1" aria-controls="${id}-row" aria-label="More homes in ${esc(c.name)}"><span aria-hidden="true">›</span></button></div>` : ''}
     </div>`;
   }
   // First Look without homes: one line, and Notify me only when no other notify prompt is on the page.

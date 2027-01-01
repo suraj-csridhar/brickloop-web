@@ -224,11 +224,12 @@ const cardOf = id => $(`#discover a.cover[href="#home/${id}"]`).closest('.cc');
     const sec = $('#c-room_to_grow');
     assert.equal($$('.cc', sec).length, k);
     assert.equal(sec.classList.contains('cl-sparse'), k < 3, `sparse layout for ${k}`);
-    assert.equal(!!$('.cl-arr', sec), k >= 3, `arrows offered for ${k} (shown only when the row overflows)`);
+    assert.equal(!!$('.cl-arr', sec), k >= 2, `arrows offered for ${k} (shown only when the row overflows, as two homes do on a phone)`);
+    if (k === 2) assert.ok($('.cl-ctl', sec).classList.contains('cl-fit'), 'two homes that fit show no arrows');
     assert.ok(!$('.cc-wide', sec), 'no stretched single card');
   }
   L.length = 0; keep.forEach(x => L.push(x)); w.BLCollections.draw();
-  ok('1 and 2 homes get the compact layout without arrows; 3, 6, 10 and 15 sit in a row whose arrows show only when it overflows');
+  ok('1 and 2 homes get the compact layout; one home never has arrows, and from two homes up the arrows show only when the row overflows');
 
   // BL-09, BL-05: homepage messaging and hero
   const home = $('#home-view');

@@ -153,7 +153,8 @@ for (const k of [1, 2, 3, 6, 10, 15]) {
 }
 
 // BL-05: the hero with motion on. The homes start within about one and a half screens; the headline and buttons show at once
-for (const [width, height, max] of [[390, 844, 1.6], [1440, 900, 1.6], [1920, 1080, 1.6]]) {
+// The spec: 100 to 150vh on desktop, 100 to 125vh on phones (a little is allowed for the header above it)
+for (const [width, height, max] of [[390, 844, 1.25], [1440, 900, 1.5], [1920, 1080, 1.5]]) {
   projects = SETS.real;
   await guard(`hero ${width}`, async keep => { const p = keep(await pageAt(width, height, 'no-preference')); await p.goto(site); await ready(p); await wait(600);
   const r = await p.evaluate(() => {
@@ -162,7 +163,7 @@ for (const [width, height, max] of [[390, 844, 1.6], [1440, 900, 1.6], [1920, 10
     const vis = e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && getComputedStyle(e).visibility !== 'hidden'; };
     return { ratio: +(top / innerHeight).toFixed(2), wrap: +(wrap.getBoundingClientRect().height / innerHeight).toFixed(2), go: vis(go), alt: vis(alt), h1: vis(h1), day: document.documentElement.classList.contains('day') };
   });
-  check(`${width} hero: homes start within ${max} screens`, r.ratio <= max, JSON.stringify(r));
+  check(`${width} hero: the story is at most ${max * 100}vh and the homes follow straight after`, r.wrap <= max + 0.01 && r.ratio - r.wrap <= 0.15, JSON.stringify(r));
   check(`${width} hero: headline, Explore our selection and Get a second opinion visible at once`, r.h1 && r.go && r.alt, JSON.stringify(r));
   await p.screenshot({ path: `${out}/${label}-hero-${width}.png` });
   // Explore our selection goes straight to the homes without waiting for the story
@@ -179,7 +180,7 @@ for (const [width, height, max] of [[390, 844, 1.6], [1440, 900, 1.6], [1920, 10
       const boxes = shown.map(e => e.getBoundingClientRect());
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
-        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) return `${shown[i].className || shown[i].tagName} over ${shown[j].className || shown[j].tagName}`;
+        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) return `${shown[i].textContent.trim()} over ${shown[j].textContent.trim()} (inline visibility ${shown.map(e => e.style.visibility || '-').join('/')}, opacity ${shown.map(e => getComputedStyle(e).opacity).join('/')}, y ${scrollY})`;
       }
       return '';
     });

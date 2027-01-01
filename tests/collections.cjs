@@ -42,7 +42,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
   // 2. Three or more homes sit in a sideways row with arrows; one or two keep the same card beside the heading (BL-06)
   assert.equal($$('#c-first_look .cl-row .cc').length, 2);
-  assert.ok($('#c-first_look.cl-sparse') && !$('#c-first_look .cl-arr'), 'two homes: compact, no arrows');
+  assert.ok($('#c-first_look.cl-sparse') && $('#c-first_look .cl-ctl.cl-fit'), 'two homes: compact; arrows only if they overflow (as on a phone)');
   assert.ok($('#c-first_address.cl-sparse .cl-row.cl-few .cc') && !$('#c-first_address .cl-arr'), 'one home: same card, no arrows');
   ok('one or two homes keep the standard card beside the heading, without arrows; no home is stretched across the page');
 
