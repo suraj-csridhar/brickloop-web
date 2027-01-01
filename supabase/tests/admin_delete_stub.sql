@@ -40,7 +40,7 @@ create type public.finding_kind as enum ('acceptable','trade_off','requires_reso
 create type public.infra_kind as enum ('metro','suburban_rail','road','business_park','other');
 create type public.infra_status as enum ('operating','under_construction','sanctioned','proposed','announced');
 create type public.listing_state as enum ('draft','in_review','published','delisted');
-create type public.media_kind as enum ('photo','brochure','render','floor_plan');
+create type public.media_kind as enum ('photo','brochure','render','floor_plan','brickloop_render');
 create type public.opinion_state as enum ('draft','submitted','returned','shared','withdrawn');
 create type public.outbox_state as enum ('held','pending','sending','delivered','failed','uncertain','duplicate');
 create type public.property_kind as enum ('apartment','villa','plot');
