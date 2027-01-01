@@ -106,7 +106,7 @@ const openMedia = async () => { $('[data-media="p01"]').click(); await until(() 
   await until(() => $('[data-media="p01"]'), 'media button');
   await openMedia();
   assert.match($('.media').textContent, /wait for a Super Admin/);
-  assert.deepEqual($$('#mkind option').map(o => o.textContent), ['Actual photo', 'Developer render', 'Floor plan']);
+  assert.deepEqual($$('#mkind option').map(o => o.textContent), ['Actual photo', 'Developer render', 'Brickloop render', 'Floor plan']);
   pick(['tower.jpg', 'lobby.jpg'], 'render');
   await until(() => /2 added, waiting for approval/.test(status()), 'render upload');
   assert.equal(media.length, 2);
@@ -207,7 +207,22 @@ const openMedia = async () => { $('[data-media="p01"]').click(); await until(() 
   $('.lbox [data-lb="0"]').click();
   $('#prop-view [data-ph="1"]').click(); await tick();
   assert.match($('.lbox figcaption').textContent, /^Developer render: Clubhouse at dusk/);
+  $('.lbox [data-lb="0"]').click();
   console.log('  ok the listing shows approved images only, labels renders, and opens floor plans full screen');
+
+  // 1 Jan 2027: a Brickloop render is its own category and is labelled as Brickloop's on the page
+  await go('#/console/listings');
+  await until(() => $('[data-media="p01"]'), 'media button');
+  await openMedia();
+  pick(['brickloop-view.jpg'], 'brickloop_render');
+  await until(() => /^1 added\./.test(status()), 'Brickloop render upload');
+  const br = media[media.length - 1];
+  assert.equal(br.kind, 'brickloop_render');
+  assert.equal($(`.mlist li[data-id="${br.id}"] .mkind`).textContent, 'Brickloop render');
+  l = w.BLUI.byId('p01');
+  const bp = l.photos.find(p => p.kind === 'brickloop_render');
+  assert.ok(bp && bp.render && bp.label === 'Brickloop render', 'a Brickloop render is a labelled render on the page');
+  console.log('  ok a Brickloop render uploads as its own category and is labelled "Brickloop render" on the listing');
 
   console.log('Media console tests passed');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

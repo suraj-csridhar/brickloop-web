@@ -9,16 +9,18 @@
   const fileUrl = (b, p) => (window.BLDemoFiles && window.BLDemoFiles[b + '/' + p]) || `${CFG.url}/storage/v1/object/public/${b}/${String(p).split('/').map(encodeURIComponent).join('/')}`;
   const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   // Only approved files show to visitors. The database already hides the rest from the public; this also keeps a
-  // signed-in team member's view of the page honest after an upload in the console. A render is always labelled.
-  const KIND_NAME = { photo: 'Photo', render: 'Developer render', floor_plan: 'Floor plan', brochure: 'Brochure' };
+  // signed-in team member's view of the page honest after an upload in the console. A render is always labelled,
+  // and says whose it is: the developer's own, or one Brickloop made (1 Jan 2027).
+  const KIND_NAME = { photo: 'Photo', render: 'Developer render', brickloop_render: 'Brickloop render', floor_plan: 'Floor plan', brochure: 'Brochure' };
+  const isRender = k => k === 'render' || k === 'brickloop_render';
   const withMedia = l => {
     const m = (l.media || []).filter(x => !x.review_state || x.review_state === 'approved');
     const img = x => ({
       src: fileUrl('listing-images', x.path), thumb: fileUrl('listing-images', x.thumb_path || x.path), cap: x.caption || '', w: x.width, h: x.height,
-      kind: x.kind, render: x.kind === 'render', label: KIND_NAME[x.kind] || 'Photo',
+      kind: x.kind, render: isRender(x.kind), label: KIND_NAME[x.kind] || 'Photo',
     });
     const ordered = m.filter(x => x.kind !== 'brochure').sort((a, b) => a.position - b.position);
-    l.photos = ordered.filter(x => x.kind === 'photo' || x.kind === 'render').map(img);
+    l.photos = ordered.filter(x => x.kind === 'photo' || isRender(x.kind)).map(img);
     l.plans = ordered.filter(x => x.kind === 'floor_plan').map(img);
     const b = m.find(x => x.kind === 'brochure');
     if (b) {
@@ -27,7 +29,8 @@
     } else l.brochure = null;
     return l;
   };
-  const renderTag = p => p && p.render ? '<span class="mtag">Developer render</span>' : '';
+  const renderTag = p => p && p.render ? `<span class="mtag">${esc(p.label)}</span>` : '';
+  const renderWord = p => p.kind === 'brickloop_render' ? 'Brickloop render' : 'developer render';
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
   // BL-026: browsers that size lazy images by their layout (sizes="auto") take the 256px copy where the drawing shows small.
   // The drawing at the top of a page or a home loads straight away, since it is often the largest thing on screen.
@@ -246,7 +249,7 @@
     const v = $('#prop-view');
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
-    const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? 'developer render' : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
+    const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? renderWord(p) : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
     const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
         ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} ${word}</button>` : ''}</div>`
       : l.sample === false ? '' : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l, '(max-width: 1023px) 100vw, 760px')}</div></div>`;

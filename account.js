@@ -1711,7 +1711,7 @@
      One order covers every image; the first approved photo or render is the cover. A Content Manager's uploads and
      edits wait for a Super Admin to approve them; only approved files show on a published listing. */
   const IMG = 'listing-images', PDF = 'listing-brochures', MAX_IMAGES = 60;
-  const MEDIA_KINDS = [['photo', 'Actual photo'], ['render', 'Developer render'], ['floor_plan', 'Floor plan']];
+  const MEDIA_KINDS = [['photo', 'Actual photo'], ['render', 'Developer render'], ['brickloop_render', 'Brickloop render'], ['floor_plan', 'Floor plan']];
   const MEDIA_KIND = Object.fromEntries([...MEDIA_KINDS, ['brochure', 'Brochure']]);
   const REVIEW = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Not approved' };
   const decode = file => (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }) : Promise.reject())
@@ -1730,7 +1730,7 @@
     const U = window.BLUI, l = U && U.byId(pid);
     if (l) { l.media = items; U.withMedia(l); U.redraw(); }
   };
-  const isCoverKind = k => k === 'photo' || k === 'render';
+  const isCoverKind = k => k === 'photo' || k === 'render' || k === 'brickloop_render';
 
   /* QA 23 Dec (BL-QA-006): the builder master. Everyone on listings sees it and adds builders; a Super Admin renames one,
      and every listing that uses it shows the new name. The same name typed with other capitals or spaces is refused. */
@@ -1815,7 +1815,7 @@
       ${boss && pending.length ? `<div class="mqueue"><b>${pending.length} ${pending.length === 1 ? 'file is' : 'files are'} waiting for your approval.</b><button class="btn" type="button" data-okall>Approve all ${pending.length}</button></div>` : ''}
       <div class="mup mrow2">${sel('mkind', 'What are you adding?', MEDIA_KINDS, 'photo')}
         <div><label class="btn mfile"><input type="file" id="mphotos" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*" multiple><span>Add images</span></label></div></div>
-      <p class="mute">Actual photo: taken at the property. Developer render: anything the developer made, including CGI and artist's impressions; it is always labelled as a render on the site. Floor plan: the developer's plan drawing. JPEG, PNG, WebP or HEIC from a phone.</p>
+      <p class="mute">Actual photo: taken at the property. Developer render: anything the developer made, including CGI and artist's impressions. Brickloop render: a render Brickloop made. Both are always labelled on the site, as Developer render or Brickloop render. Floor plan: the developer's plan drawing. JPEG, PNG, WebP or HEIC from a phone.</p>
       ${imgs.length ? `<ol class="mlist">${imgs.map((p, i) => `<li data-id="${p.id}">
         <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${p.id === coverId ? '<span class="mcov">Cover</span>' : ''}<span class="mkind">${esc(MEDIA_KIND[p.kind] || p.kind)}</span></div>
         <div class="mbody"><div>${badge(p)}</div>
