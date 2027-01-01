@@ -4,8 +4,10 @@
 /* The drawing fades into the paper at its sides instead of ending in a straight cut */
 .day-wrap .city img { -webkit-mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
 
-/* 1 Jan 2027: the story is about half as long as before, so the homes come sooner (it was 620vh, 500vh on phones) */
-html.day .day-wrap { height: 340vh; scroll-margin-top: var(--day-top,64px); }
+/* 1 Jan 2027 (BL-05): the story's scroll is short, so the homes start within about one screen of scrolling.
+   The whole hero is 150vh on desktops (was 340vh; 620vh before that) and 125vh on phones (was 300vh). The pinned stage is
+   one screen, so the story plays over the remaining half screen (a quarter on phones), eased in day.js. */
+html.day .day-wrap { height: 150vh; scroll-margin-top: var(--day-top,64px); }
 html.day .day-stage { position: sticky; top: var(--day-top,64px); height: calc(100vh - var(--day-top,64px) - var(--day-bar,0px)); height: calc(100svh - var(--day-top,64px) - var(--day-bar,0px)); overflow: hidden; overflow: clip; }
 html.day .day-stage .edition { position: relative; height: 100%; padding-block: 16px; }
 html.day .day-wrap .city::before { display: none; }   /* the sun is still the full stop */
@@ -32,7 +34,7 @@ html.day-live .day-end { position: absolute; inset: 0; display: flex; flex-direc
 .day-end :focus-visible { outline-color: var(--black); }
 
 @media (max-width: 900px) {
-  html.day .day-wrap { height: 300vh; }
+  html.day .day-wrap { height: 125vh; }
   html.day .day-stage .edition { align-content: start; padding-block: 28px 0; }
 }
 @media (max-width: 760px) { html.day { --day-bar: calc(57px + env(safe-area-inset-bottom)); } }   /* the phone contact bar (.abar) */

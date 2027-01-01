@@ -10,7 +10,9 @@
 
   // Numbers from the sample price labels, for filtering and sorting only
   const lakh = p => { const m = /([\d.]+)\s*(Cr|L)/.exec(p); return m ? +m[1] * (m[2] === 'Cr' ? 100 : 1) : 0; };
-  const possKey = l => { const m = /(\w{3}) (\d{4})/.exec(l.poss || ''); return m ? +m[2] * 12 + 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3 : 0; };
+  // 1 Jan 2027 (BL-02): Earliest possession sorts by the stored date (possession.js): Ready to move, then dated homes in
+  // date order, then Not yet confirmed. The old three-letter text match read "July" as "uly" and put it before June.
+  const byPossession = (a, b) => window.BLPoss.compare(a.pz, b.pz);
 
   /* ================= Compare tray. Off the customer site since 30 Dec: no card offers Compare, so the tray stays hidden. Kept for later. ================= */
   const cmp = [];
@@ -87,11 +89,11 @@
     });
     if (H.band) { const [a, b] = H.band.split('-').map(Number); list = list.filter(l => lakh(l.price) >= a && lakh(l.price) < b); }
     if (H.status === 'launch') list = list.filter(l => l.tags.includes('launch'));
-    if (H.status === 'ready') list = list.filter(l => l.tags.includes('ready'));
+    if (H.status === 'ready') list = list.filter(l => window.BLPoss.ready(l.pz));
     if (H.status === 'uc') list = list.filter(l => l.tags.includes('uc') || /Under construction|New launch/.test(l.status));
     if (H.sort === 'plo') list.sort((a, b) => lakh(a.price) - lakh(b.price));
     if (H.sort === 'phi') list.sort((a, b) => lakh(b.price) - lakh(a.price));
-    if (H.sort === 'poss') list.sort((a, b) => (possKey(a) || 0) - (possKey(b) || 0));
+    if (H.sort === 'poss') list.sort(byPossession);
     return list;
   }
   function drawHomes() {
@@ -107,7 +109,11 @@
     const on = (H.type !== 'all') + !!H.mm + !!H.band + !!H.status;
     $('#hfn').textContent = on ? ` · ${on} on` : '';
     box.className = H.view === 'grid' ? 'hgrid' : 'hlist';
-    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<p class="empty">No homes match these filters. <button class="lk" data-hreset>Clear filters</button> <button class="lk" data-lead="shortlist">Ask us to look for you</button></p>`;
+    // BL-10: one message, one main action and one Clear filters; a failed load is handled by catalogPage, never shown here.
+    box.innerHTML = list.length ? list.map(H.view === 'grid' ? hcard : hrow).join('') : `<div class="empty cl-none"><p class="cl-eh">We haven't found the right match yet.</p>
+      <p class="cl-es">Tell us what you're looking for. We'll look beyond our current selection.</p>
+      <div class="cl-acts"><button class="btn" data-lead="shortlist" data-prefill="${esc(JSON.stringify(Object.fromEntries(Object.entries({ budget: (bands.find(([k]) => k === H.band) || [])[1], loc: H.mm }).filter(([, v]) => v && v !== 'Any budget'))))}">Tell us your requirements</button>
+      ${(H.type !== 'all') + !!H.mm + !!H.band + !!H.status + !!H.q ? '<button class="lk" data-hreset>Clear filters</button>' : ''}</div></div>`;
     observe(box); tray();
   }
   // While scrolling the list, only the search row stays pinned under the site bar (wider screens with room for it).
@@ -175,7 +181,7 @@
     const ls = ids.map(byId);
     const rows = [
       ['Type', l => single[l.type]], ['Area', l => `${l.loc}, ${l.mm}`], ['Homes', l => `${l.cb} ${l.cs}`],
-      ['From', l => l.price], ['Possession', l => l.pb], ['Stage', l => l.status], ['Developer', l => l.dev],
+      ['From', l => l.price], ['Possession', l => window.BLPoss.card(l.pz) || window.BLPoss.STATUS[l.pz.status]], ['Stage', l => l.status], ['Developer', l => l.dev],
     ];
     const pick = L.filter(l => !ids.includes(l.id));
     v.innerHTML = hero('Compare', 'Side by side, <em>nothing hidden.</em>', ids.length ? 'The same questions for every home.' : 'Choose two or three homes to compare.', 'tight') + `

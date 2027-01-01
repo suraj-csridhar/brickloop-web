@@ -22,7 +22,7 @@ const SITE = ['app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-c
 
 async function publicTests() {
   const w = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion']) w.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'possession', 'stories-core', 'lead', 'opinion']) w.eval(file(x + '.js'));
   w.BL.source = 'preview';
   Object.assign(w.BL.listings[0], { featured: true, why: 'Walk to the metro in eight minutes.', compromise: 'A smaller clubhouse than nearby projects.', eoi: true });
   for (const x of SITE) w.eval(file(x + '.js'));
@@ -42,7 +42,7 @@ async function publicTests() {
   }
   const first = cards.find(c => c.textContent.includes(w.BL.listings[0].name));
   assert.doesNotMatch(first.textContent, /Walk to the metro/, 'the reason shows on the project page, not the card (Suraj, 1 Jan 2027)');
-  assert.match($('.cc-d', first).textContent, /2, 3 and 4 BHK · Expected possession Dec 2028/);
+  assert.match($('.cc-d', first).textContent, /^2–4 BHK · Dec 2028$/);
   ok('Homes cards show the image, name, location and type, starting price, configurations and possession, and open the home; no buttons or reasons');
 
   // The list view keeps the row card, without the reason either
@@ -62,13 +62,16 @@ async function publicTests() {
   w.location.hash = '#home/' + id; await tick(80);
   const v = $('#prop-view');
   assert.deepEqual($$('.xp-main > section[id]', v).map(s => s.id).filter(x => x !== 'p-said'), ['p-over', 'p-why', 'p-dev', 'p-homes', 'p-loc', 'p-docs']);
-  assert.match($('#p-why', v).textContent, /Why Brickloop selected it[\s\S]*Walk to the metro[\s\S]*Important compromises[\s\S]*smaller clubhouse/);
+  assert.match($('#p-why', v).textContent, /Why Brickloop selected it[\s\S]*Walk to the metro[\s\S]*What you should consider[\s\S]*smaller clubhouse/);
   assert.match($('#p-over', v).textContent, /indicative and not all-inclusive/);
   assert.match($('#p-over', v).textContent, /an advisor confirms it with the developer/);
   assert.match($('.xp-proof', v).textContent, /Sample listing/);
   assert.ok(!$('#p-assess', v) && !/Brickloop Score/.test(v.textContent), 'no Brickloop Score on the page');
   assert.ok(!$('a[download]', v), 'no downloads');
-  assert.ok($('#p-ask form[data-intent="brochure"]', v), 'the brochure and layouts form beside the page (1 Jan 2027)');
+  // 1 Jan 2027 (BL-04): this home has an open, approved official EOI window, so the side card takes EOI requests
+  assert.ok($('#p-ask form[data-intent="eoi_request"]', v), 'an EOI request form beside the page');
+  assert.match($('#p-ask-h', v).textContent, /Accepting EOIs now/);
+  assert.ok($('#p-ask input[name="eoiConfirm"]', v), 'the buyer confirms the EOI request afresh');
   ok('the project page has the six sections, indicative prices, no promise of a particular home, and no score or downloads');
 
   // Brochure by email
@@ -77,13 +80,13 @@ async function publicTests() {
   $('#p-docs [data-lead="brochure"]', v).click(); await tick();
   const sheet = $('.lsheet');
   assert.equal(sheet.open, true);
-  assert.match($('#lsh-h').textContent, new RegExp('Brochure and floor plans for ' + w.BL.listings[0].name));
+  assert.match($('#lsh-h').textContent, new RegExp('Brochure for ' + w.BL.listings[0].name));
   const fm = $('form.lead', sheet);
   assert.ok(!$('.chips.reach', fm), 'no WhatsApp or call choice: it goes by email');
   fm.elements.name.value = 'Asha Rao'; fm.elements.phone.value = '9876543210'; fm.elements.consent.checked = true;
   fm.requestSubmit(); await tick();
   assert.equal(sent.length, 0);
-  assert.match($(`#${fm.dataset.fid}-email-e`, fm).textContent, /We send the brochure by email/);
+  assert.match($(`#${fm.dataset.fid}-email-e`, fm).textContent, /by email/);
   fm.elements.email.value = 'asha@example.com';
   fm.requestSubmit(); await tick(40);
   assert.equal(sent.length, 1);
@@ -92,16 +95,18 @@ async function publicTests() {
   assert.equal(a.project, id);
   assert.equal(a.details.contact_channel, 'email');
   assert.equal(a.details.email, 'asha@example.com');
-  assert.match(a.details.open_items, /^Brochure and floor plans, by email/);
-  assert.match(a.message, /email me the brochure and floor plans/);
-  assert.match($('.lsheet .lok').textContent, /BL-TEST1[\s\S]*email you at asha@example.com/);
-  ok('the brochure and floor plans are requested by email: an email is needed, and the request reaches the CRM as a price request');
+  assert.equal(a.details.open_items, 'Brochure, by email');
+  assert.match(a.message, /email me the brochure/);
+  // BL-13: availability not set, so an advisor obtains it; the confirmation promises no delivery
+  assert.match($('.lsheet .lok').textContent, /An advisor will get the latest brochure and email it to you[\s\S]*BL-TEST1[\s\S]*email you at asha@example.com/);
+  assert.doesNotMatch($('.lsheet .lok').textContent, /has been sent|is on its way|delivered/i);
+  ok('the brochure is requested by email: an email is needed, the request reaches the CRM as a price request, and nothing claims it was sent');
   w.close();
 }
 
 async function consoleTests() {
   const w = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', ...SITE]) w.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'possession', 'stories-core', 'lead', 'opinion', ...SITE]) w.eval(file(x + '.js'));
   const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
   let role = 'admin';
   const old = '2026-06-01';

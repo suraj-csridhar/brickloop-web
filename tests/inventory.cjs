@@ -10,7 +10,7 @@ w.scrollTo = w.HTMLElement.prototype.scrollIntoView = () => {};
 w.HTMLDialogElement.prototype.showModal = function(){ this.open = true };
 w.HTMLDialogElement.prototype.close = function(){ this.open = false };
 w.BL_CONFIG = {previewOnly:true, analytics:false};
-for (const x of ['data','plates','stories-core','lead','opinion','app','assess','pages','eoi','v5','discovery-core','discovery','clients']) w.eval(file(x+'.js'));
+for (const x of ['data','plates','possession','stories-core','lead','opinion','app','assess','pages','eoi','v5','discovery-core','discovery','clients']) w.eval(file(x+'.js'));
 const $ = s => w.document.querySelector(s);
 const click = s => { assert.ok($(s), s); $(s).click() };
 const rows = [];
@@ -42,6 +42,7 @@ const sb = {
   async rpc(name,args){
     if(name==='my_access') return {error:{message:'Older database without my_access'}}; // exercises the fallback
     if(name==='admin_users') return {data:[]}; // BL-028: names for who sent and approved a listing
+    if(name==='listing_review_list') return {error:{message:'Older database without the review list'}}; // 1 Jan 2027
     calls++;
     assert.equal(name,'transition_listing');
     const r=rows.find(x=>x.id===args.project);

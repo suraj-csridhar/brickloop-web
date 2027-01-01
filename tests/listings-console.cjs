@@ -21,7 +21,7 @@ function page(config) {
 
 async function consoleTests() {
   const w = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'possession', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
   const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
   let role = 'listings_editor';
   const rows = [], saved = [];
@@ -158,7 +158,7 @@ async function consoleTests() {
   // The Featured label on the public cards
   w.close();
   const v = page({ previewOnly: true, analytics: false });
-  for (const x of ['data', 'plates', 'stories-core', 'lead']) v.eval(file(x + '.js'));
+  for (const x of ['data', 'plates', 'possession', 'stories-core', 'lead']) v.eval(file(x + '.js'));
   v.BL.listings[1].featured = true;
   for (const x of ['app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) v.eval(file(x + '.js'));
   v.location.hash = '#/homes'; await tick();
@@ -196,11 +196,12 @@ async function bootTests() {
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[true,true,false]');
       ok('the public site asks for published homes only, featured first in position order, and marks them');
     } else {
-      // Newest query (1 Jan 2027 collections), then 30 Dec development and strengths, then Selection notes and BL-020 detail,
-      // then without the notes, then featured without detail, then no featured columns at all
-      assert.equal(asked.length, 6);
-      assert.doesNotMatch(asked[5], /featured/);
-      assert.match(asked[5], /order=created_at\.asc/);
+      // Newest query (1 Jan 2027 defect resolution), then 1 Jan collections, then 30 Dec development and strengths, then
+      // Selection notes and BL-020 detail, then without the notes, then featured without detail, then no featured columns
+      assert.equal(asked.length, 7);
+      assert.match(asked[0], /possession_status/);
+      assert.doesNotMatch(asked[6], /featured/);
+      assert.match(asked[6], /order=created_at\.asc/);
       assert.equal(w.BL.source, 'live');
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[false,false,false]');
       ok('before the database change, the site falls back to its earlier order and still lists homes');

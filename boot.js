@@ -53,6 +53,15 @@
       launch: r.launch_classification !== undefined ? r.launch_classification || null : old ? old.launch || null : null,
       corder: Number.isFinite(+r.collection_order) && r.collection_order !== null ? +r.collection_order : null,
       subtype: r.property_subtype || (old && old.subtype) || null,
+      // 1 Jan 2027 (defect resolution). Left undefined on an older database, so possession.js reads the old text strictly.
+      possStatus: r.possession_status !== undefined ? r.possession_status : old ? old.possStatus : undefined,
+      possDate: r.possession_date || null, possPrec: r.possession_precision || null, possReg: r.possession_registered === true,
+      possPhases: Array.isArray(r.possession_phases) ? r.possession_phases : [],
+      short: text(r.display_location) || (old && old.short) || '',
+      reraVerified: r.rera_verified_on || null,
+      eoiState: r.developer_eoi_status || (old && old.eoiState) || 'not_open', eoiOpens: r.eoi_opens_on || null, eoiCloses: r.eoi_closes_on || null,
+      docs: { brochure: r.brochure_availability || null, layout: r.layout_availability || null },
+      research: (o => ({ infrastructure: list(o.infrastructure), surroundings: list(o.surroundings), market: list(o.market) }))(r.research && typeof r.research === 'object' && !Array.isArray(r.research) ? r.research : {}),
     };
   };
 
@@ -65,7 +74,11 @@
     // Newest database first. An older one without the Selection notes, the property detail (BL-020), featured columns or Life Profile still lists homes.
     // 30 Dec 2026: brochures are sent by email on request, never linked from the site, so the public query leaves them out.
     const media = '&listing_media.kind=neq.brochure';
+    // 1 Jan 2027 (defect resolution): structured possession, short display location, the developer's EOI window,
+    // document availability and the customer research. An older database answers 400 and the next address is tried.
+    const NEW = 'possession_status,possession_date,possession_precision,possession_registered,possession_phases,display_location,rera_verified_on,developer_eoi_status,eoi_opens_on,eoi_closes_on,brochure_availability,layout_availability,research';
     const urls = [
+      `${base}&select=${NEW},homepage_collection,launch_classification,collection_order,property_subtype,development,strengths,selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc${media}`,
       `${base}&select=homepage_collection,launch_classification,collection_order,property_subtype,development,strengths,selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc${media}`,
       `${base}&select=development,strengths,selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc${media}`,
       `${base}&select=selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
@@ -127,7 +140,7 @@
   // BL-026: a shared link to a page or a home (#/..., #home/...) needs only the first four to draw that page.
   // The rest (EOI explainer, header effects, Life Profile, client stories) draw themselves when they arrive,
   // so on those links they are fetched once the page is showing, leaving the phone's connection to the page itself.
-  const CORE = ['lead.js', 'opinion.js', 'app.js', 'collections.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
+  const CORE = ['possession.js', 'lead.js', 'opinion.js', 'app.js', 'collections.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
   // Account and console pages use the client stories and Life Profile scripts themselves, so they load everything as before.
   const deep = /^#(\/|home\/)/.test(location.hash) && !/^#\/(account|console|brief|for|work-with-us|opinion)/.test(location.hash);
   const FIRST = deep ? CORE : CORE.concat(REST), LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];

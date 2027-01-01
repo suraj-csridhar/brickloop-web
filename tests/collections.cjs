@@ -18,7 +18,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; this.disp
 w.BL_CONFIG = { previewOnly: true, analytics: false };
 const sent = [];
 w.BLDemoLead = async a => { sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0'); };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'possession', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const tick = () => new Promise(r => setTimeout(r, 10));
@@ -40,29 +40,29 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.match($('#c-first_look .cl-w').textContent, /Newly Arrived\. Carefully Considered\./);
   ok('First Look first, then the lifestyle collections in their set order; an empty lifestyle collection is hidden');
 
-  // 2. A row of homes with arrows; a collection with one home gets the wider single layout
+  // 2. Three or more homes sit in a sideways row with arrows; one or two keep the same card beside the heading (BL-06)
   assert.equal($$('#c-first_look .cl-row .cc').length, 2);
-  assert.equal($$('#c-first_look .cl-arr').length, 2);
-  assert.ok($('#c-first_address .cl-one .cc') && !$('#c-first_address .cl-row') && !$('#c-first_address .cl-arr'));
-  ok('more than one home sits in a sideways row with previous and next buttons; a single home gets the wide layout');
+  assert.ok($('#c-first_look.cl-sparse') && $('#c-first_look .cl-ctl.cl-fit'), 'two homes: compact; arrows only if they overflow (as on a phone)');
+  assert.ok($('#c-first_address.cl-sparse .cl-row.cl-few .cc') && !$('#c-first_address .cl-arr'), 'one home: same card, no arrows');
+  ok('one or two homes keep the standard card beside the heading, without arrows; no home is stretched across the page');
 
   // 3. The card: image, name, location and type, starting price, configuration and possession; the whole card opens the home
   const card = $('#c-closer_to_life .cc'), l = BL.listings.find(x => x.id === 'p08');
   assert.equal($('a.cover', card).getAttribute('href'), '#home/p08');
   assert.match(card.textContent, new RegExp(l.name));
-  assert.match(card.textContent, /Rajajinagar · Apartment/);
+  assert.match(card.textContent, /Rajajinagar · West Bengaluru/);
   assert.match(card.textContent, /From ₹2\.9 Cr/);
-  assert.match(card.textContent, /3 and 4 BHK · Expected possession Sep 2027|3 and 4 BHK · Possession Sep 2027/);
+  assert.match(card.textContent, /3–4 BHK · Sep 2027/);
   assert.ok(!/score|why we selected|compare/i.test(card.textContent), 'no scores, notes or compare on the card');
   assert.equal($$('button', card).filter(b => !b.closest('.cc-img')).length, 0, 'no buttons on the card beyond the photo browser');
   ok('each card shows the image, name, location and type, starting price, configuration and possession, and opens as a whole');
 
-  // 4. First Look labels: pre-launch homes say Register interest, not Accepting EOIs
+  // 4. Image labels (BL-04, BL-07): a project awaiting official EOIs carries no "Accepting EOIs" label; Newly launched shows
   const eoi = $('#c-first_look a.cover[href="#home/p04"]').closest('.cc'), nl = $('#c-first_look a.cover[href="#home/p07"]').closest('.cc');
-  assert.match(eoi.textContent, /Register interest/); assert.ok(!/Accepting EOI/i.test(eoi.textContent));
-  assert.match(nl.textContent, /Newly launched/);
-  assert.ok(!/Register interest|Newly launched/.test($('#c-long_view').textContent), 'labels only in First Look');
-  ok('First Look cards carry Register interest or Newly launched; other collections carry no label');
+  assert.ok(!/Accepting EOI|Register interest/i.test(eoi.textContent));
+  assert.match($('.cc-lb', nl).textContent, /Newly launched/);
+  assert.ok(!/Newly launched|Accepting EOIs/.test($('#c-long_view').textContent), 'labels only where they apply');
+  ok('the launch label only shows where it applies; a project awaiting EOIs is not shown as accepting them');
 
   // 5. Homes without a collection stay off the homepage but are on All homes
   const p = w.BLUI.L.find(x => x.id === 'p05'), was = p.coll; p.coll = null;
@@ -76,13 +76,13 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   // 6. Filters narrow every collection at once; First Look stays with its empty state and Notify me
   await pick('type', 'villa');
   assert.deepEqual(keys(), ['first_look', 'room_to_grow', 'world_of_your_own'], 'villaments count as villas');
-  assert.match($('#c-first_look .cl-empty').textContent, /Waiting for the next launch near you\?/);
+  assert.match($('#c-first_look .cl-empty').textContent, /No launches match these filters\./);
   assert.ok($('#c-first_look .cl-empty [data-lead="launch_alert"]'));
   assert.match($('#dfCount').textContent, /^3 homes/);
   assert.equal($('.df-clear').hidden, false);
   await pick('budget', '400-99999');
   assert.deepEqual($$('#discover a.cover').map(a => a.getAttribute('href')), ['#home/p05'], 'a villa above ₹4 Cr');
-  assert.ok($('#c-world_of_your_own .cl-one'), 'one match gets the wide layout');
+  assert.ok($('#c-world_of_your_own.cl-sparse'), 'one match keeps the compact layout');
   $('.df-clear').click(); await tick();
   assert.deepEqual(keys(), ['first_look', 'first_address', 'closer_to_life', 'room_to_grow', 'world_of_your_own', 'long_view']);
   assert.equal($('[data-df="type"]').value, '');
@@ -95,19 +95,22 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   await pick('loc', '');
   ok('location, budget, property type, configuration and possession narrow every collection; Clear filters brings all back');
 
-  // 7. Nothing matches: the requirement flow
+  // 7. Nothing matches (BL-10): one message, one main action, one Clear filters, one discreet notify link
   await pick('type', 'farm');
   assert.deepEqual(keys(), ['first_look']);
-  assert.match($('.cl-none').textContent, /Not quite what you're looking for\?/);
+  assert.match($('.cl-none').textContent, /We haven't found the right match yet\./);
+  assert.match($('.cl-none').textContent, /Tell us what you're looking for\. We'll look beyond our current selection\./);
+  assert.equal($$('#discover .btn').length, 1, 'one primary action');
+  assert.equal($$('#discover [data-dfclear]').filter(b => !b.hidden).length, 1, 'one Clear filters');
+  assert.equal($$('#discover [data-lead="launch_alert"]').length, 1, 'one notify prompt');
   $('.cl-none [data-lead="shortlist"]').click(); await tick();
   const sheet = $('dialog.lsheet');
   assert.equal(sheet.open, true); assert.equal($('form.lead', sheet).dataset.intent, 'shortlist');
   sheet.close(); await tick();
-  $('.cl-none [data-dfclear]').click(); await tick();
-  ok('with no match, Tell us your requirements opens the existing requirement form');
+  ok('with no match: one message, Tell us your requirements, one Clear filters and one quiet Notify me link');
 
   // 8. Notify me saves a requirement marked Upcoming Launch Interest, apart from an official EOI
-  $('#c-first_look [data-lead="launch_alert"]').click(); await tick();
+  $('.cl-none [data-lead="launch_alert"]').click(); await tick();
   let fm = $('dialog.lsheet form.lead');
   assert.equal(fm.dataset.intent, 'launch_alert');
   assert.ok($$('input[name="loc"]', fm).length && fm.elements.budget && $$('input[name="ptype"]', fm).length && $$('input[name="size"]', fm).length);
@@ -120,6 +123,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.ok(a.details.locations.length && a.details.property_type);
   assert.ok(!/EOI/.test(JSON.stringify(a)), 'no official EOI wording');
   $('dialog.lsheet').close(); await tick();
+  $('.cl-none [data-dfclear]').click(); await tick();
   ok('Notify me sends location, budget, type and configuration as Upcoming Launch Interest, not an EOI');
 
   // 9. Hidden collections and a new order from the console are followed

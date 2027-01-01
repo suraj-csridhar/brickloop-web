@@ -79,11 +79,12 @@
     const n = Math.min(5, Math.max(1, +((/(\d)\s*BHK/i.exec(l.cfg || '') || [])[1] || 3)));
     return { cb: l.cfg || 'Homes', cs: '', units: [[l.cfg || single[l.type] || 'Home', kind === 'plot' ? 0 : n, kind]] };
   };
+  // 1 Jan 2027 (BL-02, BL-03): possession comes from possession.js, one reading for cards, filters, sorting and pages.
+  // Ready to move only from a confirmed status; text that is not understood is Not yet confirmed, never Ready.
+  const P = window.BLPoss;
   const prep = l => {
-    const pb = /Possession (.+)/.exec(l.poss);
     const units = l.sample === false ? derive(l) : extra[l.id] || derive(l);
-    // Nothing stated about possession: "Not applicable" holds only for plots; other homes show nothing (BL-020).
-    return withMedia({ ...l, ...units, pb: pb ? pb[1] : (l.poss ? 'Ready' : l.type === 'plot' ? 'Not applicable' : ''), ps: pb ? 'Expected possession' : (l.poss || 'Plotted development') });
+    return withMedia({ ...l, ...units, pz: P.of(l) });
   };
   const L = BL.listings.map(prep);
   const byId = id => L.find(l => l.id === id);
@@ -136,11 +137,34 @@
   // Status and possession on one line, without saying the same thing twice ("Ready to move · Ready").
   const statusLine = l => {
     const st = l.statusKnown === false ? '' : l.status || '';
-    const poss = l.ps === 'Expected possession' && l.pb ? 'Possession ' + l.pb : '';
+    const poss = l.pz.status === 'expected' ? 'Possession ' + P.card(l.pz) : l.pz.status === 'ready_to_move' && !/ready/i.test(st) ? 'Ready to move' : '';
     return [st, poss].filter(Boolean).join(' · ');
   };
   // 31 Dec 2026 (Suraj): a project in its EOI stage (pre-launch) shows only the developer's expected launch price.
   const preLaunch = l => l.stage === 'pre_launch';
+  // 1 Jan 2027 (BL-04): the launch state, from separate fields. Official EOIs only when the developer's window is open,
+  // K-RERA is verified and a Super Admin approved it (the database's eoi_open), and today is inside its dates (India time).
+  // The homepage launch classification alone never opens EOIs: 'eoi' there means the project is awaiting official EOIs.
+  const todayIn = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+  const eoiLive = l => !!l.eoi && (!l.eoiOpens || l.eoiOpens <= todayIn()) && (!l.eoiCloses || l.eoiCloses >= todayIn());
+  const launchState = l => eoiLive(l) ? 'eoi_open'
+    : l.eoiState === 'closed' || (l.eoi && l.eoiCloses && l.eoiCloses < todayIn()) ? 'eoi_closed'
+    : l.launch === 'eoi' || l.stage === 'pre_launch' ? 'eoi_awaiting'
+    : l.launch === 'newly_launched' ? 'launched' : '';
+  const IMG_LABEL = { eoi_open: 'Accepting EOIs now', launched: 'Newly launched' };
+  // Card location: the short display location and the region ("Hoskote · East Bengaluru"). Without a short location the
+  // locality's first part is used; the full wording stays on the project page.
+  const shortLoc = l => l.short || String(l.loc || '').split(/[,(;]/)[0].trim();
+  // Configurations, compact but never implying a size that is not offered: "1, 2, 3 and 4 BHK" -> "1–4 BHK",
+  // "2 and 4 BHK" -> "2, 4 BHK". Anything that is not a BHK list stays as written.
+  const cfgShort = c => {
+    const m = /^([\d.,\s]+(?:and|&)?\s*[\d.]+|\d+(?:\.\d)?)\s*BHK(.*)$/i.exec(String(c || '').trim());
+    if (!m) return String(c || '').trim();
+    const ns = m[1].split(/\s*(?:,|and|&)\s*/).map(Number).filter(n => n > 0);
+    if (!ns.length) return String(c).trim();
+    const ints = ns.every(Number.isInteger), run = ints && ns.length > 1 && ns.every((n, i) => !i || n === ns[i - 1] + 1);
+    return (run ? `${ns[0]}–${ns[ns.length - 1]}` : ns.join(', ')) + ' BHK' + m[2].replace(/^\s*(homes|apartments)\b/i, '').trimEnd();
+  };
   const cardPrice = l => l.priceKnown === false ? `<b>${esc(l.price)}</b>`
     : preLaunch(l) ? `<span class="cp-k">Expected</span> <b>${esc(l.price)}</b> <small>at launch</small>`
     : `<span class="cp-k">${l.lifeQuote ? 'All-in' : 'From'}</span> <b>${esc(l.price)}</b> <small>${l.lifeQuote ? 'quoted' : 'indicative'}</small>`;
@@ -162,36 +186,46 @@
   </article>`;
   };
 
-  /* ---------- Collection card (1 Jan 2027, Residential Discovery revamp) ----------
-     Photography first: one large image with rounded corners, then the project name, location and type, the indicative
-     starting price, and configurations with expected possession. The whole card opens the project. No buttons, badges,
-     scores, descriptions or scarcity words. In First Look a short label says whether the project takes interest before
-     launch or has newly launched. A home without an approved image shows the ink sketch, marked as a sketch. */
-  const LAUNCH_LABEL = { eoi: 'Register interest', newly_launched: 'Newly launched' };
+  /* ---------- Collection card (1 Jan 2027, Residential Discovery revamp; simplified the same day, BL-07 and BL-08) ----------
+     Image first, then the name, "Hoskote · East Bengaluru", the starting price and "1–4 BHK · Jul 2032". The whole card opens
+     the project; the image arrows step through approved images without opening it. On the image, only a launch state that
+     applies: Accepting EOIs now (an open, approved official EOI window) or Newly launched. No descriptions or repeated buttons.
+     A genuine listing without an approved image shows a plain placeholder, never an ink sketch; samples keep their drawing. */
   const ccPrice = l => l.priceKnown === false ? esc(l.price) : preLaunch(l) ? `Expected ${esc(l.price)} at launch` : `From ${esc(l.price)}`;
-  const ccPoss = l => l.ps === 'Expected possession' && l.pb ? 'Expected possession ' + l.pb : l.pb === 'Ready' ? 'Ready to move' : '';
+  const CC_SIZES = '(max-width: 699px) 64vw, (max-width: 1023px) 32vw, (max-width: 1599px) 24vw, 18vw';
   const ccImg = (l, i) => {
     const p = l.photos || [], c = p[i];
-    return c ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">${renderTag(c)}` : `${homeDrawing(l)}<span class="cc-sk">Sketch</span>`;
+    if (c) return `<img src="${esc(c.thumb)}"${srcset(c)} sizes="${CC_SIZES}" alt="${esc(c.cap || l.name)}" loading="lazy" decoding="async">${renderTag(c)}`;
+    return l.sample === false ? '<span class="cc-ph">Images to follow</span>' : `${homeDrawing(l)}<span class="cc-sk">Sketch</span>`;
   };
-  const ccard = (l, o = {}) => {
-    const label = l.coll === 'first_look' && LAUNCH_LABEL[l.launch], n = (l.photos || []).length;
-    const d = [l.cfg, ccPoss(l)].filter(Boolean).join(' · ');
-    return `<article class="cc${o.wide ? ' cc-wide' : ''}" data-id="${esc(l.id)}">
-    <div class="cc-img${n ? '' : ' cc-draw'}" data-at="0">${ccImg(l, 0)}
+  const ccard = l => {
+    const label = IMG_LABEL[launchState(l)], n = (l.photos || []).length;
+    const where = [shortLoc(l), l.mm].filter(Boolean).join(' · ');
+    const d = [cfgShort(l.cfg), P.card(l.pz)].filter(Boolean).join(' · ');
+    return `<article class="cc" data-id="${esc(l.id)}">
+    <div class="cc-img${n ? '' : l.sample === false ? ' cc-none' : ' cc-draw'}" data-at="0">${ccImg(l, 0)}
       ${label ? `<span class="cc-lb">${label}</span>` : ''}
       ${n > 1 ? `<button type="button" class="cc-nav cc-pv" data-ccimg="-1" aria-label="Previous image of ${esc(l.name)}"><span aria-hidden="true">‹</span></button><button type="button" class="cc-nav cc-nx" data-ccimg="1" aria-label="Next image of ${esc(l.name)}"><span aria-hidden="true">›</span></button><span class="cc-dots" aria-hidden="true">${Array.from({ length: Math.min(n, 5) }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}
     </div>
     <div class="cc-b">
       ${l.sample !== false ? '<p class="cc-s">Sample</p>' : ''}
       <h3 class="cc-t">${esc(l.name)}</h3>
-      <p class="cc-l"><span>${esc(l.loc)}</span> · ${esc(typeLabel(l))}</p>
+      ${where ? `<p class="cc-l">${esc(where)}</p>` : ''}
       <p class="cc-p">${ccPrice(l)}</p>
       ${d ? `<p class="cc-d">${esc(d)}</p>` : ''}
     </div>
-    <a class="cover" href="#home/${esc(l.id)}" aria-label="${esc(l.name)}, ${esc(l.loc)}${label ? ', ' + label : ''}"></a>
+    <a class="cover" href="#home/${esc(l.id)}" aria-label="${esc(l.name)}, ${esc(where)}${label ? ', ' + label : ''}"></a>
   </article>`;
   };
+  // A broken image address shows the placeholder instead of a broken picture (BL-08).
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.dataset.failed || !img.closest('.cc-img, .xg')) return;
+    img.dataset.failed = '1';
+    const box = img.closest('.cc-img');
+    if (box) { box.classList.add('cc-none'); img.replaceWith(Object.assign(document.createElement('span'), { className: 'cc-ph', textContent: 'Image unavailable' })); }
+    else img.hidden = true;
+  }, true);
   // Image browsing inside a card: the arrows step through its approved photos and renders without opening the project.
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-ccimg]'); if (!b) return;
@@ -273,6 +307,14 @@
       <p class="mapopen"><a class="lk" href="https://www.google.com/maps/search/?api=1&amp;query=${f(la)}%2C${f(lo)}" target="_blank" rel="noopener">Open in Google Maps</a> <span class="mute">Map data © OpenStreetMap contributors</span></p>`;
   }
 
+  // BL-13: brochure and layout availability, set per listing in the console. Unset means an advisor obtains it, so the
+  // page never promises a document it may not have. Nothing here claims delivery: the request is tracked until it is sent.
+  const DOC = {
+    available: { b: 'Email me the brochure', bl: 'Email me the floor plans', p: 'Receive the approved project brochure by email.', pl: 'Receive the approved floor plans by email.' },
+    via_advisor: { b: 'Request brochure', bl: 'Request floor plans', p: 'Our advisor will obtain the latest brochure and email it to you.', pl: 'Our advisor will obtain the latest floor plans and email them to you.' },
+    unavailable: { b: 'Notify me when available', bl: 'Notify me when available', p: 'The brochure is not available yet. We can let you know when it is.', pl: 'Floor plans are not available yet. We can let you know when they are.' },
+  };
+  const docState = (l, k) => (l.docs && DOC[l.docs[k]]) ? l.docs[k] : 'via_advisor';
   const collName = l => { const c = l.coll && (BL.homeCollections || []).find(x => x.key === l.coll); return c ? c.name : ''; };
 
   /* ---------- Property view ---------- */
@@ -282,11 +324,14 @@
     // A home that has stopped taking enquiries offers a call about similar homes instead
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
     const pre = preLaunch(l);
-    // 1 Jan 2027: a project in First Look marked EOI takes interest first, like a pre-launch project; Brickloop calls when
-    // official EOIs open. Every other home leads with the brochure and layouts by email, then a call with an advisor.
-    const interest = pre || (l.coll === 'first_look' && l.launch === 'eoi');
-    const visit = (cls, t) => open && interest ? `<button class="${cls}" data-lead="interest" ${pj}>Register interest</button>`
-      : open ? `<button class="${cls}" data-lead="brochure" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
+    // 1 Jan 2027 (BL-04): what the project asks of a visitor depends on its launch state, never on the label alone.
+    //   awaiting official EOIs -> Notify me when EOIs open; an open, approved window -> Accepting EOIs now;
+    //   a closed window -> Speak to an advisor; otherwise the brochure (BL-13) and a call with an advisor.
+    const ls = launchState(l), interest = ls === 'eoi_awaiting';
+    const bro = docState(l, 'brochure'), lay = docState(l, 'layout');
+    const main = !open ? ['callback', 'Ask about similar homes'] : interest ? ['eoi_notify', 'Notify me when EOIs open']
+      : ls === 'eoi_open' ? ['eoi_request', 'Request an EOI'] : ls === 'eoi_closed' ? ['callback', 'Speak to an advisor'] : ['brochure', DOC[bro].b];
+    const visit = cls => `<button class="${cls}" data-lead="${main[0]}" ${open ? pj : `data-msg="${esc('Please call me about homes like ' + l.name + '.')}"`}${main[0] === 'brochure' ? ' data-doc="brochure"' : ''}${main[0] === 'callback' && open ? ` data-msg="${esc('Please call me about ' + l.name + '.')}"` : ''}>${main[1]}</button>`;
     const v = $('#prop-view');
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
@@ -302,10 +347,11 @@
     const NK = '<span class="nk">Not yet confirmed</span>';
     const val = x => x ? esc(x) : NK;
     const kinds = real ? l.cfg : `${l.cb} ${l.cs}`.trim();
-    const poss = l.ps === 'Expected possession' ? l.pb : l.pb === 'Ready' ? 'Ready to move' : l.type === 'plot' ? '' : l.pb;
+    // BL-12: "Expected possession · July 2032" here; the exact (or K-RERA registered) date and any phases under The homes.
+    const [possK, possV] = P.overview(l.pz);
     const facts = [
       ['Configurations', kinds],
-      l.type === 'plot' && !poss ? null : ['Expected possession', poss],
+      [possK, l.pz.status === 'not_confirmed' ? '' : possV],
       ['Status', l.statusKnown !== false ? l.status : ''],
       ['K-RERA', l.rera || (pre ? 'At launch' : '')],
     ].filter(Boolean);
@@ -321,13 +367,17 @@
     const devFacts = [['Project extent', D.extent], ['Towers', D.towers], ['Floors', D.floors], ['Total homes', D.total_homes], ['Density', D.density], ['Open space', D.open_space]];
     const anyDev = devFacts.some(x => x[1]);
     const sqft = (l.sqft || []).filter(Boolean), size = sqft.length ? (sqft.length === 2 && sqft[0] !== sqft[1] ? `${sqft[0].toLocaleString('en-IN')} to ${sqft[1].toLocaleString('en-IN')} sq ft` : `${sqft[0].toLocaleString('en-IN')} sq ft`) + ' carpet area' : '';
-    const why = [l.why, l.strengths && l.strengths.length, l.compromise, l.suits].some(Boolean);
-    const near = [['Connectivity', D.connectivity], ['Employment hubs', D.work_hubs], ['Schools, hospitals and daily needs', D.social]];
+    const why = [l.why, l.compromise, l.suits].some(Boolean);
+    // BL-11: the detailed research sits in closed sections under the neighbourhood, so the page leads with the three answers.
+    const R = l.research || {};
+    const research = [['Infrastructure', R.infrastructure], ['Employment corridors', D.work_hubs], ['Connectivity', D.connectivity],
+      ['Surrounding development', [...(R.surroundings || []), ...(D.social || [])]], ['Market considerations', R.market]];
+    const pd = P.detail(l.pz), phases = P.phaseLines(l.pz);
     const tabs = [['p-over', 'Overview'], ['p-why', 'Why Brickloop selected it'], ['p-dev', 'The development'], ['p-homes', 'The homes'], ['p-loc', 'The neighbourhood'], ['p-docs', 'Documents']];
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
       <nav aria-label="On this page">${tabs.map(([id, t]) => `<button data-to="${id}">${t}</button>`).join('')}</nav>
-      ${visit('btn go', 'Request brochure &amp; layouts')}</div></div>
+      ${visit('btn go')}</div></div>
 
     <div class="wrap xp">
       <div class="xp-main">
@@ -343,17 +393,16 @@
           <dl class="xp-facts" style="--n:${facts.length}">${facts.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${val(d)}</dd></div>`).join('')}</dl>
           <p class="xp-note">${pre ? 'This project is in its expression of interest (EOI) stage. The developer has not registered it on K-RERA or released prices yet, so the expected launch price can change. Register your interest and an advisor calls you when it launches.'
             : `${l.priceKnown === false ? '' : 'Prices are indicative and not all-inclusive. The price sheet lists every charge. '}Which homes are still open changes often; an advisor confirms it with the developer before you decide.`}</p>
-          <p class="xp-proof">${esc(proof)}</p>
         </section>
 
         <section class="xp-sec" id="p-why" aria-labelledby="p-why-h">
           <h2 class="h-m" id="p-why-h">Why Brickloop selected it</h2>
-          ${why ? `${l.why ? `<p class="xp-lede">${esc(l.why)}</p>` : ''}
-          <div class="xwhy">
-            ${l.strengths && l.strengths.length ? `<div><h3 class="h-s">Strengths</h3>${ul('xlist')(l.strengths)}</div>` : ''}
+          ${why ? `<div class="xwhy">
+            ${l.why ? `<div><h3 class="h-s">Why we selected it</h3><p>${esc(l.why)}</p></div>` : ''}
             ${l.suits ? `<div><h3 class="h-s">Who it is ideal for</h3><p>${esc(l.suits)}</p></div>` : ''}
-            ${l.compromise ? `<div><h3 class="h-s">Important compromises</h3><p>${esc(l.compromise)}</p></div>` : ''}
-          </div>`
+            ${l.compromise ? `<div><h3 class="h-s">What you should consider</h3><p>${esc(l.compromise)}</p></div>` : ''}
+          </div>
+          ${l.strengths && l.strengths.length ? `<details class="xres"><summary>More on why we selected it</summary>${ul('xlist')(l.strengths)}</details>` : ''}`
           : `<p class="xp-note">Brickloop has not yet published its reasons for this home. An advisor can tell you what we know about it, and what we do not yet.</p>`}
         </section>
 
@@ -368,7 +417,9 @@
 
         <section class="xp-sec" id="p-homes" aria-labelledby="p-homes-h">
           <h2 class="h-m" id="p-homes-h">The homes</h2>
-          <dl class="xdev">${[['Configurations', kinds], ['Sizes', size]].map(([k, d]) => `<div><dt>${k}</dt><dd>${val(d)}</dd></div>`).join('')}</dl>
+          <dl class="xdev">${[['Configurations', kinds], ['Sizes', size]].map(([k, d]) => `<div><dt>${k}</dt><dd>${val(d)}</dd></div>`).join('')}
+            ${phases.length ? phases.map(x => `<div><dt>${esc(x.label)}</dt><dd>${l.pz.registered ? 'Registered possession date' : 'Expected possession'} · ${esc(x.when)}</dd></div>`).join('')
+              : pd ? `<div><dt>${esc(pd[0])}</dt><dd>${esc(pd[1])}</dd></div>` : ''}</dl>
           ${pl.length ? `<div class="xplans"><h3 class="h-s">Floor plan previews</h3><ul>${pl.map((p, i) => `<li><button type="button" data-fp="${i}" aria-label="Open floor plan ${i + 1} of ${pl.length}${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>${p.cap ? `<span>${esc(p.cap)}</span>` : ''}</li>`).join('')}</ul><p class="xp-note">Previews from the developer. We email the full plans on request.</p></div>` : ''}
           ${real ? `<div class="unitcta"><p>${l.type === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} for a particular home come from the developer's current price sheet. We send it with every extra charge listed.</p>
             ${open ? `<button class="btn ghost" data-lead="price" ${pj} data-title="${esc(`Price sheet: ${l.name}`)}">Get the price sheet</button>` : ''}</div>`
@@ -382,7 +433,9 @@
           <div class="locs">
             <div class="mapcol">${placeMap(l)}</div>
             <div class="commute">
-              ${near.map(([k, xs]) => `<div class="xnear"><h3 class="h-s">${k}</h3>${xs && xs.length ? more(xs, 5, ul('xlist'), k.toLowerCase()) : `<p>${NK}</p>`}</div>`).join('')}
+              ${research.filter(([, xs]) => xs && xs.length).map(([k, xs]) => `<details class="xres"><summary>${k} <span class="mute">(${xs.length})</span></summary>${ul('xlist')(xs)}</details>`).join('')
+                || '<p class="xp-note">Brickloop has not yet published its research on this location.</p>'}
+              <details class="xres"><summary>Sources and verification</summary><p class="xp-proof">${esc(proof)}</p></details>
               <p class="xp-note">Tell us where you work or study, and an advisor times the drive at 9 am on a weekday.</p>
               <button class="lk" data-lead="callback" ${pj} data-title="Time my commute" data-msg="Please time the weekday morning commute from this home to my workplace.">Time my commute</button>
             </div>
@@ -394,8 +447,8 @@
           <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${val(l.rera)}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
           ${l.rera ? '<p class="xp-note">Check the registration on the Karnataka RERA website before you pay anything.</p>' : ''}
           <div class="xdocs">
-            ${open ? `<div><h3 class="h-s">Brochure and floor plans</h3><p>The brochure is not on the site yet. Ask for it and it will be mailed to your email.</p>
-              <button class="btn ghost" data-lead="brochure" ${pj}>Request by email</button></div>` : ''}
+            ${open ? [['brochure', 'Brochure', bro], ['layout', 'Floor plans and layouts', lay]].map(([k, t, st]) => `<div><h3 class="h-s">${t}</h3><p>${DOC[st][k === 'brochure' ? 'p' : 'pl']}</p>
+              <button class="btn ghost" data-lead="brochure" data-doc="${k}" ${pj}>${k === 'brochure' ? DOC[st].b : DOC[st].bl}</button></div>`).join('') : ''}
             <div><h3 class="h-s">Speak to an advisor</h3><p>Deciding on this home? An advisor weighs it against your budget, commute and needs, and tells you what is still open.</p>
               ${open ? `<button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button>` : `<button class="btn" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`}
               <p class="xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test</a> <a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a>${open && wa ? ` <a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}</p></div>
@@ -406,14 +459,18 @@
 
       <aside class="xp-ask" id="p-ask" aria-labelledby="p-ask-h">
         <div class="xp-card">
-          <h2 id="p-ask-h">${open && interest ? 'Register your interest' : open ? 'Request brochure &amp; layouts' : 'Not taking enquiries'}</h2>
-          <p class="xp-cp">${open && pre ? 'Nothing to book or pay before launch. When K-RERA registration and launch prices are out, an advisor calls to see if it still suits you.'
-            : open && interest ? 'Nothing to book or pay now. When official EOIs open, an advisor calls to see if it still suits you.'
-            : open ? 'We email the brochure and floor plans. A mobile number is optional.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
-          ${window.BLLead ? window.BLLead.form(open ? (interest ? 'interest' : 'brochure') : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
-          ${open ? `<div class="xp-alt"><button class="btn ghost" data-lead="callback" ${pj} data-title="${esc('Speak to an advisor about ' + l.name)}" data-msg="${esc('Please call me about ' + l.name + '.')}">Speak to an advisor</button>
-            ${interest ? '' : `<button class="lk" data-lead="site_visit" ${pj}>Book a site visit</button>`}</div>` : ''}
-          ${l.eoi ? `<p class="xp-more">This launch is taking expressions of interest. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>` : ''}
+          <h2 id="p-ask-h">${!open ? 'Not taking enquiries' : interest ? 'Notify me when EOIs open' : ls === 'eoi_open' ? 'Accepting EOIs now' : ls === 'eoi_closed' ? 'EOIs have closed' : esc(DOC[bro].b)}</h2>
+          <p class="xp-cp">${!open ? 'Tell us what you liked about it and we will find similar homes.'
+            : interest ? 'The developer has not opened official expressions of interest (EOIs) yet. We let you know when they open. Nothing is booked or paid, and no home is allocated.'
+            : ls === 'eoi_open' ? `The developer is taking official EOIs${l.eoiCloses ? ' until ' + esc(fmtDay(l.eoiCloses)) : ''}. Request one and an advisor calls you to complete it with the developer. Nothing is allocated until the developer confirms.`
+            : ls === 'eoi_closed' ? 'The developer’s EOI window has closed. An advisor can tell you what is still open in this project.'
+            : esc(DOC[bro].p)}</p>
+          ${window.BLLead ? window.BLLead.form(!open ? 'callback' : interest ? 'eoi_notify' : ls === 'eoi_open' ? 'eoi_request' : ls === 'eoi_closed' ? 'callback' : 'brochure',
+              !open ? { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }
+              : { project: l.id, title: false, lede: false, page: 'property', doc: 'brochure', docState: bro, msg: ls === 'eoi_closed' ? 'Please call me about ' + l.name + '.' : '' }) : ''}
+          ${open && ls !== 'eoi_closed' ? `<div class="xp-alt"><button class="btn ghost" data-lead="callback" ${pj} data-title="${esc('Speak to an advisor about ' + l.name)}" data-msg="${esc('Please call me about ' + l.name + '.')}">Speak to an advisor</button>
+            ${interest || ls === 'eoi_open' ? '' : `<button class="lk" data-lead="site_visit" ${pj}>Book a site visit</button>`}</div>` : ''}
+          ${ls === 'eoi_open' || interest ? '<p class="xp-more"><button type="button" class="lk" data-eoi>What is an EOI?</button></p>' : ''}
         </div>
       </aside>
     </div>
@@ -598,7 +655,7 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, preview, catalog, card, ccard, SUBTYPES, SUB, primaryOf, typeLabel, preLaunch, LAUNCH_LABEL, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, preview, catalog, card, ccard, SUBTYPES, SUB, primaryOf, typeLabel, preLaunch, launchState, eoiLive, IMG_LABEL, shortLoc, cfgShort, DOC, docState, P, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   observe(document);

@@ -32,12 +32,13 @@ test('moving past the EOI stage needs the K-RERA number and points the team to t
   assert.match(acct, /registered interest before launch\. Call them to see if they still want it/);
   assert.match(acct, /\['interest', 'Interest before launch'\]/);
 });
-test('the public page shows the expected launch price and a register-interest form, not a site visit or price sheet', () => {
+test('the public page shows the expected launch price and a notify-me form, not a site visit or price sheet', () => {
   assert.match(app, /pre \? 'Expected launch price'/);
   assert.match(app, /<span class="cp-k">Expected<\/span>/);
-  // 1 Jan 2027: a pre-launch or First Look EOI home takes interest; every other home leads with the brochure by email.
-  assert.match(app, /const interest = pre \|\| \(l\.coll === 'first_look' && l\.launch === 'eoi'\);/);
-  assert.match(app, /form\(open \? \(interest \? 'interest' : 'brochure'\)/);
+  // 1 Jan 2027 (defect resolution BL-04): a pre-launch or First Look EOI home awaits official EOIs and offers "Notify me when
+  // EOIs open"; an open, approved window offers an EOI request; every other home leads with the brochure by email.
+  assert.match(app, /: l\.launch === 'eoi' \|\| l\.stage === 'pre_launch' \? 'eoi_awaiting'/);
+  assert.match(app, /interest \? 'eoi_notify' : ls === 'eoi_open' \? 'eoi_request'/);
   assert.match(app, /open && !preLaunch\(l\) \? `<button class="btn" data-lead="price"/);
   assert.match(lead, /interest: \{[\s\S]*?as: 'callback'/);
   assert.match(lead, /if \(d\.intent === 'interest'\) details\.open_items = INTEREST_TAG;/);

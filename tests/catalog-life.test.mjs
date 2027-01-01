@@ -35,15 +35,16 @@ test('Published real projects replace samples and never inherit fictional adviso
 });
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
   const { calls, listings } = await boot([sample], true);
-  // Newest query (1 Jan 2027 homepage collections), then 30 Dec development and strengths, then Selection notes, property detail,
-  // featured order and Life Profile, then without the Selection notes, then featured without detail (BL-020), then Life Profile
-  // alone, then plain browsing (BL-019).
-  assert.equal(calls.length,7);
-  assert.ok(calls[0].includes('homepage_collection') && calls[0].includes('property_subtype') && !calls[1].includes('homepage_collection'));
-  assert.ok(calls[1].includes('development') && calls[1].includes('strengths') && !calls[2].includes('development'));
-  assert.ok(calls[2].includes('selection_reason') && calls[2].includes('selection_compromise') && !calls[3].includes('selection_'));
+  // Newest query (1 Jan 2027 defect resolution: structured possession), then 1 Jan homepage collections, then 30 Dec development
+  // and strengths, then Selection notes, property detail, featured order and Life Profile, then without the Selection notes,
+  // then featured without detail (BL-020), then Life Profile alone, then plain browsing (BL-019).
+  assert.equal(calls.length,8);
+  assert.ok(calls[0].includes('possession_status') && calls[0].includes('display_location') && !calls[1].includes('possession_status'));
+  assert.ok(calls[1].includes('homepage_collection') && calls[1].includes('property_subtype') && !calls[2].includes('homepage_collection'));
+  assert.ok(calls[2].includes('development') && calls[2].includes('strengths') && !calls[3].includes('development'));
+  assert.ok(calls[3].includes('selection_reason') && calls[3].includes('selection_compromise') && !calls[4].includes('selection_'));
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
-  assert.ok(!calls[6].includes('life_profile') && !calls[6].includes('featured') && !calls[6].includes('amenities'));
+  assert.ok(!calls[7].includes('life_profile') && !calls[7].includes('featured') && !calls[7].includes('amenities'));
   assert.ok(listings[0].life.tags.time);
   const cleared = await boot([{...sample,life_profile:{}}]);
   assert.equal(cleared.listings[0].life.tags,undefined);
@@ -63,8 +64,8 @@ test('BL-020 property detail fields reach the page, and an older database still 
   assert.equal(none.amenities.length + none.specs.length, 0);
   assert.equal(none.pin, null);
   const old = await boot([sample], false, true);
-  assert.equal(old.calls.length, 5);
-  assert.ok(old.calls[4].includes('featured') && !old.calls[4].includes('amenities'));
+  assert.equal(old.calls.length, 6);
+  assert.ok(old.calls[5].includes('featured') && !old.calls[5].includes('amenities'));
   assert.equal(old.listings.length, 1);
 });
 

@@ -159,3 +159,10 @@ Address, Closer to Life, Room to Grow, A World of Your Own, Beyond the City and 
 across all of them. New property types and subtypes, a required homepage collection per published listing and a Collections page in the
 console. Database change `supabase/migrations/20270101130000_homepage_collections.sql` (applied 1 Jan 2027). Details, decisions and tests:
 `docs/collections-2027-01-01.md`.
+
+## Post-revamp defects BL-01 to BL-13 (1 Jan 2027)
+Possession stored as a status, date and precision (`possession.js` reads and formats it everywhere), readiness only from a confirmed stage,
+notify-me kept apart from official EOIs, a shorter hero, one card layout with a short display location, compact one- and two-home
+collections, single empty states, advisory sections and document availability, and the console fields for all of it. Database change
+`supabase/migrations/20270101170000_defect_resolution.sql` (applied 1 Jan 2027). Report, decisions and tests: `docs/defects-2027-01-01.md`.
+Browser checks at 320 to 1920px: `tests/browser/defects.mjs`, run by `.github/workflows/browser-checks.yml` on pull requests.

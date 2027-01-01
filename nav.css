@@ -78,3 +78,9 @@
 .pt-logos[hidden] { display: none; }
 .pt-logos[hidden] + .lk { margin-left: auto; }
 #home-view[hidden] ~ .pt-row,html.deep .pt-row { display: none; }
+
+/* BL-01: the narrowest phones (under 375px): a smaller logo and tighter spacing, so the header fits at 320px */
+@media (max-width: 374px) {
+  .gnav .in { gap: 14px; }
+  .gnav .logo, .gnav .logo img { width: 148px; }
+}

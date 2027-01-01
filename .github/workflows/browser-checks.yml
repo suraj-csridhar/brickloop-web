@@ -1,0 +1,44 @@
+# Browser checks at real widths (320 to 1920px) in headless Chrome on GitHub's machine, for the code on main ("before")
+# and for this branch ("after"). Nothing is installed: tests/browser/cdp.mjs drives the Chrome that GitHub's machine
+# already has. The database is stood in by fixtures, so nothing reaches Supabase and no lead is sent.
+# Screenshots and results are kept as the run's "browser-checks" download.
+name: Browser checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  widths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: after
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: before
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve both copies
+        run: |
+          nohup python3 -m http.server 8765 --directory after >/dev/null 2>&1 &
+          nohup python3 -m http.server 8766 --directory before >/dev/null 2>&1 &
+          sleep 2
+      - name: Before (the code on main)
+        continue-on-error: true
+        run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8766/index.html shots before
+      - name: After (this branch)
+        run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8765/index.html shots after
+      - name: Print the screenshots into the log too (for readers who can't reach the download)
+        if: always()
+        run: |
+          echo "SHOTS-BEGIN $(tar czf - -C shots . | base64 -w0) SHOTS-END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-checks
+          path: shots
