@@ -1,9 +1,11 @@
 /* Residential discovery (1 Jan 2027): the homepage collections, the collection card and the filters (collections.js, app.js ccard).
    Photography first, subtle rounded corners on images and rounded status labels (Suraj, 1 Jan 2027); everything else keeps
    the Ink on Paper rules: ivory paper, charcoal type, brick-red accent, no shadows, no gradients. */
-#discover.sec { padding-block: clamp(28px, 4vw, 56px) clamp(40px, 5vw, 72px); }
-/* The wrap is the size container, so every card is the same width (cqi) whether its row is full or sits beside a heading. */
-#discover > .wrap { max-width: min(1760px, 100%); container-type: inline-size; }
+#discover.sec { padding-block: clamp(24px, 3vw, 40px) clamp(40px, 4vw, 56px); }
+/* 2 Jan 2027 (Airbnb-inspired redesign): the homes run the width of the page with 4% side padding (20px on phones). The wrap is
+   the size container, so every card is the same width (cqi) whatever the number of homes in its row. */
+#discover > .wrap { max-width: none; padding-inline: 4%; container-type: inline-size; }
+@media (max-width: 699px) { #discover > .wrap { padding-inline: 20px; } }
 
 /* ---------- Filters ---------- */
 .df { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
@@ -15,40 +17,40 @@
 .df-n { margin: 0; color: var(--mute); font: 400 15px/1.4 var(--sans); min-width: 0; }
 .df-n .lk { color: var(--black); }
 
-/* ---------- Collections ---------- */
-.cl { margin-top: clamp(32px, 3.6vw, 52px); }
-.cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; min-width: 0; }
-.cl-hw { min-width: 0; }
-.cl-h { margin: 0; font: 400 clamp(30px, 2.4vw + 12px, 48px)/1.05 var(--serif); letter-spacing: -.02em; color: var(--black); }
-.cl-w { margin: 8px 0 0; max-width: 68ch; color: var(--mute); font: 400 clamp(16px, .4vw + 14px, 19px)/1.45 var(--sans); }
-.cl-w em { color: #a52a14; font-style: italic; }
+/* ---------- Collections ----------
+   2 Jan 2027, Suraj's "Airbnb-Inspired Property Discovery Redesign": title, one short line, then the row of cards, all on one
+   left edge, one collection under the next (40 to 48px apart). Round previous and next buttons at the right of the title, shown
+   only when the row has more homes than fit. No side-by-side heading, no fixed heights, no container around the cards. */
+.cl { margin-top: clamp(40px, 3vw, 48px); }
+.df + #dcols > .cl:first-child { margin-top: 32px; }
+.cl-head { margin-bottom: 20px; min-width: 0; }
+.cl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.cl-h { margin: 0; min-width: 0; font: 500 clamp(24px, .4vw + 21px, 28px)/1.2 var(--serif); letter-spacing: -.01em; color: var(--black); }
+.cl-w { margin: 4px 0 0; max-width: 68ch; color: var(--mute); font: 400 15px/1.45 var(--sans); }
+@media (max-width: 699px) { .cl-w { font-size: 14px; } .cl-head { margin-bottom: 18px; } }
 .cl-ctl { display: flex; align-items: center; gap: 8px; flex: none; }
-.cl-ctl.cl-fit .cl-arr { display: none; }
-.cl-arr { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(20,20,19,.28); background: var(--white); color: var(--black); font: 400 24px/1 var(--sans); cursor: pointer; }
-.cl-arr:hover:not(:disabled) { background: var(--black); color: var(--white); }
-.cl-arr:disabled { opacity: .35; cursor: default; }
+.cl-ctl.cl-fit { display: none; }
+.cl-arr { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(20,20,19,.22); border-radius: 50%; background: var(--white); color: var(--black); cursor: pointer; position: relative; }
+.cl-arr::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } /* 44px to tap */
+.cl-arr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cl-arr:hover:not(:disabled) { border-color: var(--black); }
+.cl-arr:disabled { opacity: .3; cursor: default; }
 .cl-arr:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+/* The arrows are for pointers; on touch screens the row is swiped. */
+@media (hover: none) and (pointer: coarse) { .cl-ctl { display: none; } }
 
-/* One row per collection: cards side by side, scrolled sideways (swipe on touch). The next card peeks on phones.
-   BL-01: the column width comes from the container (cqi), so a long name or location can never widen a card or the page. */
-.cl-row { --per: 5; --gap: 24px; --cw: calc((100cqi - (var(--per) - 1) * var(--gap)) / var(--per));
-  display: grid; grid-auto-flow: column; grid-auto-columns: var(--cw); min-width: 0; max-width: 100%;
+/* One row per collection, scrolled sideways with snapping. Cards per row: 6 on large screens, 5 on desktops, 4 on laptops, 3 on
+   tablets and 1.5 on phones, where the row runs to the screen edge so the next home peeks in. BL-01 still holds: the card width
+   comes from the container (cqi), so a long name or location can never widen a card or the page. */
+.cl-row { --per: 5; --gap: 16px; --cw: calc((100cqi - (var(--per) - 1) * var(--gap)) / var(--per));
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--cw); justify-content: start; min-width: 0; max-width: 100%;
   gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
 .cl-row::-webkit-scrollbar { display: none; }
 .cl-row > .cc { scroll-snap-align: start; }
 @media (min-width: 1600px) { .cl-row { --per: 6; } }
-@media (max-width: 1279px) { .cl-row { --per: 4; --gap: 20px; } }
+@media (max-width: 1279px) { .cl-row { --per: 4; } }
 @media (max-width: 1023px) { .cl-row { --per: 3; } }
-@media (max-width: 699px) { .cl-row { --per: 1.6; --gap: 14px; max-width: none; margin-right: calc(-1 * var(--pad)); padding-right: var(--pad); scroll-padding-left: 0; } }
-
-/* BL-06: one or two homes. Same card size as a full row; the heading and write-up sit beside them on wider screens, so a
-   single home is neither stretched across the page nor left alone under a wide empty band. */
-@media (min-width: 700px) {
-  .cl-sparse { display: grid; grid-template-columns: minmax(220px, 400px) auto; justify-content: start; align-items: start; column-gap: clamp(28px, 3vw, 48px); }
-  .cl-sparse .cl-head { margin: 0; padding-top: 4px; }
-  .cl-sparse .cl-w { max-width: 36ch; }
-  .cl-few { overflow: visible; }
-}
+@media (max-width: 699px) { .cl-row { --per: 1.5; max-width: none; margin-right: -20px; padding-right: 20px; scroll-padding-left: 0; } }
 
 .cl-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: clamp(18px, 2.4vw, 28px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .cl-none { margin-top: clamp(32px, 3.6vw, 52px); padding: clamp(22px, 3vw, 36px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -59,17 +61,25 @@
 .cl-eh { margin: 0; font: 400 clamp(22px, 1.2vw + 14px, 30px)/1.2 var(--serif); color: var(--black); }
 .cl-err { margin: 24px 0 0; font: 400 18px/1.5 var(--sans); }
 
-/* ---------- The card ---------- */
+/* ---------- The card ----------
+   2 Jan 2027: photograph (1.1:1, 18px corners, cover), launch label and heart on the image, then name, short location, starting
+   price, and configuration · possession in Inter. No border, shadow or background around the card. */
 .cc { position: relative; min-width: 0; color: var(--black); }
-.cc-img { position: relative; aspect-ratio: 7 / 6; overflow: hidden; border-radius: 14px; background: var(--ivory); }
+.cc-img { position: relative; aspect-ratio: 1.1 / 1; overflow: hidden; border-radius: 18px; background: var(--ivory); }
 .cc-img > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cc-draw > img.etch { object-fit: contain; padding: 6%; width: 100%; height: 100%; box-sizing: border-box; mix-blend-mode: multiply; }
 /* BL-08: a genuine listing without an approved image (or with a broken one) shows this, never an ink sketch */
 .cc-none { display: grid; place-items: center; background: #ece7dc; }
 .cc-ph { color: var(--mute); font: 500 13px/1.3 var(--sans); letter-spacing: .04em; text-transform: uppercase; text-align: center; padding: 0 12px; }
-.cc-lb { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 7px 12px; border-radius: 999px; background: var(--white); color: var(--black); font: 600 13px/1 var(--sans); letter-spacing: .005em; }
+.cc-lb { position: absolute; top: 12px; left: 12px; z-index: 2; max-width: calc(100% - 68px); padding: 7px 11px; border-radius: 999px; background: var(--white); color: var(--black); font: 600 12px/1 var(--sans); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-sk { position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 999px; background: var(--white); color: var(--mute); font: 500 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
 .cc-img .mtag { position: absolute; left: 10px; bottom: 10px; z-index: 2; border-radius: 999px; }
+/* Save: the heart sits over the image's top right corner and opens nothing else. */
+.cc-save { position: absolute; top: 6px; right: 6px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cc-save svg { width: 24px; height: 24px; fill: rgba(20,20,19,.45); stroke: #fff; stroke-width: 2.2; }
+.cc-save[aria-pressed="true"] svg { fill: #d9381e; }
+.cc-save:hover svg { transform: scale(1.06); }
+.cc-save:focus-visible { outline: 2px solid var(--black); outline-offset: -4px; border-radius: 50%; }
 .cc-nav { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--black); font: 400 20px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity .15s; }
 .cc-pv { left: 10px; } .cc-nx { right: 10px; }
 .cc:hover .cc-nav, .cc-nav:focus-visible { opacity: 1; }
@@ -77,22 +87,22 @@
 .cc-dots { position: absolute; left: 50%; bottom: 10px; z-index: 2; display: flex; gap: 5px; transform: translateX(-50%); }
 .cc-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(247,244,238,.6); }
 .cc-dots i.on { background: var(--white); }
-.cc-b { padding-top: 14px; }
-.cc-s { margin: 0 0 4px; color: var(--mute); font: 500 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
-.cc-t { margin: 0; font: 400 clamp(21px, .5vw + 17px, 26px)/1.15 var(--serif); letter-spacing: -.015em; overflow-wrap: anywhere; }
-.cc-l { margin: 6px 0 0; color: var(--mute); font: 400 15px/1.4 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-p { margin: 10px 0 0; font: 600 16px/1.35 var(--sans); }
-.cc-d { margin: 3px 0 0; font: 500 15px/1.4 var(--sans); color: var(--black); overflow-wrap: anywhere; }
-.cc .cover { position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+.cc-b { padding-top: 10px; }
+.cc-s { margin: 0 0 4px; color: var(--mute); font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.cc-t { margin: 0; font: 600 17px/1.3 var(--sans); letter-spacing: -.01em; color: var(--black); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cc-l { margin: 2px 0 0; color: var(--mute); font: 400 14px/1.4 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-p { margin: 6px 0 0; font: 600 15px/1.35 var(--sans); }
+.cc-d { margin: 2px 0 0; font: 400 14px/1.4 var(--sans); color: var(--black); overflow-wrap: anywhere; }
+.cc .cover { position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
 .cc .cover:focus-visible { outline: 2px solid var(--black); outline-offset: 4px; }
-.cc:hover .cc-t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-
+.cc:hover .cc-t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 /* The same card under "More homes to consider" and on All homes (grid view) */
 .cc-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 @media (max-width: 899px) { .cc-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 559px) { .cc-more { grid-template-columns: 1fr; } }
 .hgrid > .cc { margin: 0; }
+.cc-more { gap: 24px 16px; }
 
 /* ---------- Homepage closing: second opinion and the two tools (index.html) ---------- */
 .hm-close { padding-block: clamp(40px, 5vw, 72px); border-top: 1px solid var(--line); }

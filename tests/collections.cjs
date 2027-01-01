@@ -37,14 +37,14 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.deepEqual(keys(), ['first_look', 'first_address', 'closer_to_life', 'room_to_grow', 'world_of_your_own', 'long_view'], 'Beyond the City has no sample home, so it is left out');
   const fl = BL.homeCollections[0];
   assert.equal($('#c-first_look-h').textContent, fl.name);
-  assert.match($('#c-first_look .cl-w').textContent, /Newly Arrived\. Carefully Considered\./);
+  assert.equal($('#c-first_look .cl-w').textContent, fl.write, 'the write-up only; the accent line is not shown (2 Jan 2027)');
   ok('First Look first, then the lifestyle collections in their set order; an empty lifestyle collection is hidden');
 
   // 2. Three or more homes sit in a sideways row with arrows; one or two keep the same card beside the heading (BL-06)
   assert.equal($$('#c-first_look .cl-row .cc').length, 2);
-  assert.ok($('#c-first_look.cl-sparse') && $('#c-first_look .cl-ctl.cl-fit'), 'two homes: compact; arrows only if they overflow (as on a phone)');
-  assert.ok($('#c-first_address.cl-sparse .cl-row.cl-few .cc') && !$('#c-first_address .cl-arr'), 'one home: same card, no arrows');
-  ok('one or two homes keep the standard card beside the heading, without arrows; no home is stretched across the page');
+  assert.ok(!$('.cl-sparse') && $('#c-first_look .cl-ctl.cl-fit'), 'two homes: the same stacked layout; arrows only if they overflow');
+  assert.ok($('#c-first_address .cl-head + .cl-row .cc') && !$('#c-first_address .cl-arr'), 'one home: title, line, then the card; no arrows');
+  ok('one or two homes keep the standard card under the title and line, without arrows; no home is stretched across the page');
 
   // 3. The card: image, name, location and type, starting price, configuration and possession; the whole card opens the home
   const card = $('#c-closer_to_life .cc'), l = BL.listings.find(x => x.id === 'p08');
@@ -82,7 +82,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.equal($('.df-clear').hidden, false);
   await pick('budget', '400-99999');
   assert.deepEqual($$('#discover a.cover').map(a => a.getAttribute('href')), ['#home/p05'], 'a villa above ₹4 Cr');
-  assert.ok($('#c-world_of_your_own.cl-sparse'), 'one match keeps the compact layout');
+  assert.equal($$('#c-world_of_your_own .cc').length, 1, 'one match: one card');
   $('.df-clear').click(); await tick();
   assert.deepEqual(keys(), ['first_look', 'first_address', 'closer_to_life', 'room_to_grow', 'world_of_your_own', 'long_view']);
   assert.equal($('[data-df="type"]').value, '');

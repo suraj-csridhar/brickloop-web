@@ -140,7 +140,7 @@ for (const k of [1, 2, 3, 6, 10, 15]) {
         overflows: row.scrollWidth > row.clientWidth + 2, arrowsShown, h: Math.round(h), vh: innerHeight, sw: document.scrollingElement.scrollWidth, W: document.documentElement.clientWidth };
     });
     check(`${k} homes at ${width}: arrows only when the row overflows`, r.arrowsShown === r.overflows, JSON.stringify(r));
-    check(`${k} homes at ${width}: image shape 7:6`, Math.abs(r.ratio - 7 / 6) < 0.03, String(r.ratio));
+    check(`${k} homes at ${width}: image shape 1.1:1`, Math.abs(r.ratio - 1.1) < 0.03, String(r.ratio)); // 2 Jan 2027 redesign
     check(`${k} homes at ${width}: the collection is not taller than one screen`, r.h < r.vh, `${r.h} of ${r.vh}`);
     check(`${k} homes at ${width}: no page overflow`, r.sw <= r.W, `${r.sw} > ${r.W}`);
     if ((k === 1 || k === 2) && width !== 1024) {
