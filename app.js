@@ -635,13 +635,21 @@
     if (retry) { retry.disabled = true; location.reload(); return; }
     const to = t.closest('[data-to]');
     if (to) {
-      e.preventDefault();
       const el = document.getElementById(to.dataset.to);
-      if (el) {
-        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-        // Keyboard and screen reader users carry on from the section they asked for
-        const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
+      if (!el) return;
+      e.preventDefault();
+      // Keyboard and screen reader users carry on from the section they asked for
+      const focusOn = () => { const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true }); };
+      // 1 Jan 2027: the menu's Homes link (#discover) on any other page (All homes, a project, the YES Test, About…).
+      // The homes are on the homepage, which is hidden there, so scrolling to them did nothing. Go to the homepage first;
+      // route() shows it and scrolls to the homes.
+      if (el.closest('[hidden]')) {
+        if (location.hash === '#' + el.id) { route(); requestAnimationFrame(focusOn); }
+        else { addEventListener('hashchange', () => requestAnimationFrame(focusOn), { once: true }); location.hash = el.id; }
+        return;
       }
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      focusOn();
     }
   });
   document.addEventListener('keydown', e => {
