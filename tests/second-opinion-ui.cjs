@@ -23,7 +23,7 @@ w.BLDemoLead = async a => {
   if (failNext) { failNext--; throw new Error('status 503'); }
   sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0');
 };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'possession', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const route = hash => new Promise(res => { if (w.location.hash === hash) return res(); w.addEventListener('hashchange', () => setTimeout(res, 5), { once: true }); w.location.hash = hash; });

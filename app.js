@@ -435,7 +435,7 @@
             <div class="commute">
               ${research.filter(([, xs]) => xs && xs.length).map(([k, xs]) => `<details class="xres"><summary>${k} <span class="mute">(${xs.length})</span></summary>${ul('xlist')(xs)}</details>`).join('')
                 || '<p class="xp-note">Brickloop has not yet published its research on this location.</p>'}
-              <details class="xres"><summary>Sources and verification</summary><p>${esc(proof)}</p></details>
+              <details class="xres"><summary>Sources and verification</summary><p class="xp-proof">${esc(proof)}</p></details>
               <p class="xp-note">Tell us where you work or study, and an advisor times the drive at 9 am on a weekday.</p>
               <button class="lk" data-lead="callback" ${pj} data-title="Time my commute" data-msg="Please time the weekday morning commute from this home to my workplace.">Time my commute</button>
             </div>

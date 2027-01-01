@@ -38,7 +38,7 @@ w.BL.listings = [
     priceKnown: true, status: 'Ready to move', statusKnown: true, poss: 'Occupancy certificate received', enquiries: false, media: [], amenities: [], specs: [], pin: null },
   { ...w.BL.listings[0], amenities: [], specs: [], pin: null },
 ];
-for (const x of ['plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['plates', 'possession', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 const go = async h => { w.location.hash = '#top'; await tick(); w.location.hash = h; await tick(); await tick(); };
 const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[property="${k}"]`) || {}).content;
@@ -58,7 +58,7 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.deepEqual($$('.xp-facts dt', v).map(x => x.textContent), ['Configurations', 'Expected possession', 'Status', 'K-RERA']);
   assert.match($('#p-over', v).textContent, /Prices are indicative and not all-inclusive/);
   assert.equal($('.xp-facts', v).style.getPropertyValue('--n'), '4');
-  assert.match($('.xp-facts', v).textContent, /Dec 2028.*Under construction.*PRM\/KA\/RERA/);
+  assert.match($('.xp-facts', v).textContent, /Expected possessionDecember 2028.*Under construction.*PRM\/KA\/RERA/);
   ok('a real listing shows name, developer, location, configuration, price, possession, status and K-RERA');
 
   assert.equal($$('.xg [data-ph]:not(.xg-all)', v).length, 2, 'approved photo and render only; the pending photo stays off');
@@ -129,7 +129,8 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.ok(!$('.xg', v), 'no drawing in place of photos');
   assert.equal($('.xp-price', v).textContent, 'Price on request');
   // 30 Dec 2026: what the listing does not state reads "Not yet confirmed", so it is never mistaken for a checked fact
-  assert.deepEqual($$('.xp-facts dd', v).map(x => x.textContent), ['Not yet confirmed', 'Not yet confirmed', 'Not yet confirmed', 'Not yet confirmed']);
+  // 1 Jan 2027 (BL-03): the stage is a confirmed Ready to move, so possession says so; everything else is unconfirmed
+  assert.deepEqual($$('.xp-facts dd', v).map(x => x.textContent), ['Not yet confirmed', 'Ready to move', 'Not yet confirmed', 'Not yet confirmed']);
   assert.match($('.xp-proof', v).textContent, /has not yet checked these details/);
   assert.doesNotMatch(v.textContent, /To be checked|Status to be confirmed|Not applicable|Bedroom 1|schematic until/);
   assert.ok(!$('#p-dev .xam', v) && /not yet confirmed/.test($('#p-dev', v).textContent), 'no empty amenities list; says what is not confirmed');

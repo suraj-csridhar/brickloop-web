@@ -18,7 +18,7 @@ w.BL_CONFIG = { previewOnly: true, analytics: false };
 const sent = [];
 let failNext = 0;
 w.BLDemoLead = async a => { if (failNext) { failNext--; throw new Error('status 503'); } sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0'); };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'possession', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -235,7 +235,6 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   // Homes flow unchanged: with no home matching, "Tell us your requirements" (1 Jan 2027) gives the same shortlist form
   await route('#top');
   assert.ok(!$('#homeLead'), 'no inline form on the homepage');
-  $('#c-first_look [data-lead="launch_alert"]').click(); $('dialog.lsheet .lsx').click();
   const bud = $('[data-df="budget"]'); bud.value = '0-100'; change(bud);
   const typ = $('[data-df="type"]'); typ.value = 'farm'; change(typ);
   $('.cl-none [data-lead="shortlist"]').click();
