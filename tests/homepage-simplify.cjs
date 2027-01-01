@@ -1,4 +1,5 @@
-// Homepage simplification of 30 Dec 2026: one flagship (The Brickloop Selection), two tools, one call to action.
+// Homepage simplification of 30 Dec 2026, revised 1 Jan 2027 for the seven collections (collections.js): hero, collections,
+// the second opinion with the two tools, the Brickloop Difference, partners.
 // 31 Dec 2026 (Suraj): the Our businesses section is gone; the services are in the menu and footer as Residential Advisory, Land Advisory, Retail Leasing.
 // jsdom with the bundled samples; nothing reaches Supabase. Usage: node tests/homepage-simplify.cjs (needs jsdom).
 const { JSDOM } = require('jsdom');
@@ -14,53 +15,51 @@ w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event('close')); };
 w.BL_CONFIG = { previewOnly: true, analytics: false };
 w.BLDemoLead = async () => 'QA123';
-for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const tick = () => new Promise(r => setTimeout(r, 30));
 const route = async h => { w.location.hash = h; await tick(); await tick(); };
 let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
 (async () => {
-  // 1. The order on the homepage
+  // 1. The order on the homepage (1 Jan 2027): hero, the collections, the second opinion with the two tools, the Difference, partners
   const home = $('#home-view');
   const order = $$(':scope > section:not([hidden]), :scope > aside', home).map(s => s.id);
-  assert.deepEqual(order, ['top', 'discover', 'intelligence', 'tools', 'partnersRow', 'advisor']);
-  ok('hero, Selection, the Brickloop Difference, tools, partners and the call to action, in that order');
+  assert.deepEqual(order, ['top', 'discover', 'close', 'intelligence', 'partnersRow']);
+  ok('hero, collections, second opinion and tools, the Brickloop Difference and partners, in that order');
 
-  // 2. The hero and its story are exactly as on main (markup checked against the copy saved before the change, when given)
-  const before = process.env.BEFORE_INDEX && file(process.env.BEFORE_INDEX);
-  if (before) {
-    const hero = s => s.slice(s.indexOf('<section class="day-wrap" id="top"'), s.indexOf('</section>', s.indexOf('<section class="day-wrap" id="top"')));
-    assert.equal(hero(html), hero(before));
-    ok('the hero markup is unchanged');
-  }
-  assert.equal($('.day-end .day-s').textContent, 'Homes we believe are worth a closer look.');
-  assert.ok(!$('#discover .sel-copy'), 'the Selection does not repeat the line that ends the hero story');
-  assert.equal($('#sel-h').textContent, 'The Brickloop Selection');
-  ok('the hero ends on the Selection line, and the Selection section does not repeat it');
+  // 2. The hero: Homes. Considered differently. with the two calls to action, and a way straight to the homes
+  assert.equal($('#top h1').textContent.replace(/\s+/g, ' ').trim(), 'Homes. Considered differently.');
+  assert.match($('#top').textContent, /We help you find, assess and choose the right home in Bengaluru\./);
+  assert.ok($$('#top a[data-to="discover"]').some(a => /Explore our selection/.test(a.textContent)));
+  assert.ok($('#top .hx-alt a[data-lead="second_opinion"]'));
+  assert.ok($('.day-skip[href="#discover"]'), 'a skip link to the homes');
+  ok('the hero carries the new headline, Explore our selection, Get a second opinion and a skip link to the homes');
 
-  // 3. Selection: up to three homes, a link to the full selection, the Life Profile as the guided way in
-  assert.ok($$('#selHomes .sel-card').length <= 3);
-  assert.equal($('#discover .sel-fit a').getAttribute('href'), '#/homes?profile=open');
-  ok('the Selection links to the full selection and to the Life Profile inside it');
+  // 3. The collections replace the old Selection block on the homepage
+  assert.ok(!$('#selHomes') && !$('#discover .sel-card') && !$('#discover .sel-fit'), 'the old Selection block is gone');
+  assert.ok($('#discover .df [data-df]'), 'filters sit above the collections');
+  const secs = $$('#discover section.cl').map(x => x.dataset.key);
+  assert.equal(secs[0], 'first_look', 'First Look comes first');
+  assert.ok(secs.length >= 2);
+  ok('the homepage shows filters, First Look first, then the lifestyle collections that have homes');
 
   // 4. Businesses and tools
   assert.ok(!$('#businesses'), 'Our businesses is gone from the homepage (31 Dec)');
   assert.deepEqual($$('#tools a').map(a => a.getAttribute('href')), ['#/yes-test', '#/true-cost']);
+  assert.ok($('#close').contains($('#tools')), 'the tools sit with the second opinion');
   assert.equal($$('#intelligence a').length, 1); assert.equal($('#intelligence a').getAttribute('href'), '#/how-we-assess');
-  ok('no Our businesses section; YES Test and True Cost sit apart; the Difference has one link to how we assess');
+  ok('no Our businesses section; YES Test and True Cost sit with the second opinion; the Difference has one link to how we assess');
 
   // 5. No clutter left on the homepage
-  for (const s of ['#life-profile', '#homeLead', '#dnExample', '.bl-checks', '.bl-paths', 'form']) assert.ok(!$(s, home), s + ' is gone from the homepage');
-  ok('no Life Profile, inline form, Decision Note example, assessment accordion or tool row on the homepage');
+  for (const s of ['#life-profile', '#homeLead', '#dnExample', '.bl-checks', '.bl-paths', 'form', '#advisor']) assert.ok(!$(s, home), s + ' is gone from the homepage');
+  ok('no Life Profile, inline form, Decision Note example, assessment accordion or old call-to-action block on the homepage');
 
-  // 6. The call to action opens the existing enquiry flows
-  $('#advisor [data-lead="shortlist"]').click(); await tick();
-  const sheet = $('dialog.lsheet');
-  assert.equal(sheet.open, true); assert.equal($('form.lead', sheet).dataset.intent, 'shortlist');
-  sheet.close(); await tick();
-  assert.equal($('#advisor [data-lead="second_opinion"]').getAttribute('href'), '#/brief/second_opinion');
-  ok('Speak to an advisor opens the shortlist enquiry; Request a second opinion opens the second-opinion flow');
+  // 6. The closing block opens the second-opinion flow
+  assert.equal($('#close h2').textContent, 'Already shortlisted a home?');
+  assert.match($('#close').textContent, /Get a second opinion before you decide\./);
+  assert.equal($('#close [data-lead="second_opinion"]').getAttribute('href'), '#/brief/second_opinion');
+  ok('Already shortlisted a home? opens the second-opinion flow');
 
   // 7. Compare is nowhere on the customer site
   const shell = [html, file('app.js'), file('pages.js')].join('\n');
@@ -79,35 +78,24 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.ok(shell.includes('function compare('), 'the Compare code is kept, unrouted');
   ok('no Compare in navigation, cards, property pages, tools or footer; an old Compare link opens all homes');
 
-  // 8. The Life Profile lives in the full selection on Homes
+  // 8. The Life Profile is off the customer site (1 Jan 2027); old links land on All homes
   await route('#/homes');
-  const fold = $('#lpFold');
-  assert.ok(fold && fold.contains($('#life-profile')) && !fold.open, 'on Homes, folded');
-  await route('#/about');
-  assert.ok($('#lpHold').contains($('#life-profile')), 'back in its holder when another page draws');
+  assert.ok(!$('#page-view #lpFold') && !$('#page-view #life-profile'), 'no Life Profile on Homes');
   await route('#top'); await route('#life-profile');
-  assert.equal(w.location.hash, '#/homes?profile=open');
-  assert.ok($('#lpFold').open && $('#lpFold').contains($('#lpStage [data-pri]')), 'an old #life-profile link opens it on Homes');
+  assert.equal(w.location.hash, '#/homes');
   await route('#top'); await route('#life-stories');
-  assert.equal(w.location.hash, '#/homes?profile=open');
-  // It still works there: pick a priority, go on, see suggestions
-  $('[data-pri=time]').click(); await tick();
-  $('[data-lp=next]').click(); await tick();
-  assert.ok($('#lpStage').textContent.length > 40);
-  // "Skip, show all homes" inside the fold folds it away rather than reloading
-  await route('#top'); await route('#/homes?profile=open');
-  const all = $('#lpFold a[href="#/homes"]');
-  if (all) { all.click(); await tick(); assert.equal($('#lpFold').open, false); assert.equal(w.location.hash, '#/homes'); assert.ok($('#lpFold').contains($('#life-profile'))); }
-  ok('Life Profile opens on Homes, keeps working there, and old links land on it');
+  assert.equal(w.location.hash, '#/homes');
+  ok('no Life Profile on Homes; old Life Profile and story links open All homes');
 
-  // 9. How we assess holds the four questions; Decision Note is reached from the second opinion, YES Test and About
+  // 9. How we assess holds the four questions; the customer Decision Note page is gone (the second opinion replaces it)
   await route('#/how-we-assess');
   assert.deepEqual($$('#page-view .bl-checks summary').map(s => s.textContent), ['Who’s building it?', 'What’s approved?', 'What will you pay?', 'How will a weekday feel?']);
   assert.ok($('#page-view .bl-checks a[href="#/true-cost"]'));
+  assert.ok(!$('#page-view a[href*="profile=open"]'));
   await route('#/decision-note');
-  assert.ok(!/not found/i.test(d.title), 'the Decision Note page still opens');
+  assert.equal(w.location.hash, '#/yes-test', 'an old Decision Note link opens the YES Test');
   assert.ok(!$$('#mainnav a, footer a').some(a => a.getAttribute('href') === '#/decision-note' || a.getAttribute('href') === '#life-profile'));
-  ok('the four questions are on How we assess; Decision Note and Life Profile are off the menus, and the Decision Note page still opens');
+  ok('the four questions are on How we assess; Decision Note and Life Profile are off the menus, and an old Decision Note link opens the YES Test');
 
   // 10. Footer: the three businesses and both tools are there; no link points at a removed section
   await route('#top');

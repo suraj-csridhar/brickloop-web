@@ -8,7 +8,7 @@
   window.BLHooks = window.BLHooks || {};
   // Phone test of the homepage: ?browse=shortcuts puts four shortcuts in place of the card carousel
   if (/[?&]browse=shortcuts(&|$)/.test(location.search)) document.documentElement.classList.add('bshort');
-  const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot'];
+  const TYPES = ['apartment', 'villa', 'rowvilla', 'villament', 'plot', 'farm'];
   const cols = 'id,name,developer,locality,micro_market,home_type,configuration,price_label,price_from_inr,construction_status,sales_stage,possession,is_sample,eoi_open,eoi_route,accepts_enquiries,rera_number,checked_on,suits,carpet_sqft_min,carpet_sqft_max,sources,created_at,listing_media(kind,path,thumb_path,caption,position,width,height,bytes,file_name)';
 
   const text = x => typeof x === 'string' && x.trim() ? x.trim() : '';
@@ -47,6 +47,12 @@
       devt: devt(r.development), strengths: list(r.strengths).slice(0, 8), suits: text(r.suits),
       sqft: [r.carpet_sqft_min, r.carpet_sqft_max].map(n => Number.isFinite(+n) && +n > 0 ? +n : null),
       sourceCount: Array.isArray(r.sources) ? r.sources.filter(x => typeof x === 'string' && x.trim()).length : 0,
+      // 1 Jan 2027 (Residential Discovery revamp): the homepage collection, First Look's launch classification, the order
+      // inside the collection and the property subtype. Missing on an older database, so the home shows under All homes only.
+      coll: r.homepage_collection !== undefined ? r.homepage_collection || null : old ? old.coll || null : null,
+      launch: r.launch_classification !== undefined ? r.launch_classification || null : old ? old.launch || null : null,
+      corder: Number.isFinite(+r.collection_order) && r.collection_order !== null ? +r.collection_order : null,
+      subtype: r.property_subtype || (old && old.subtype) || null,
     };
   };
 
@@ -60,6 +66,7 @@
     // 30 Dec 2026: brochures are sent by email on request, never linked from the site, so the public query leaves them out.
     const media = '&listing_media.kind=neq.brochure';
     const urls = [
+      `${base}&select=homepage_collection,launch_classification,collection_order,property_subtype,development,strengths,selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc${media}`,
       `${base}&select=development,strengths,selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc${media}`,
       `${base}&select=selection_reason,selection_compromise,amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
       `${base}&select=amenities,specifications,map_lat,map_lng,featured,featured_order,life_profile,${cols}&order=featured.desc,featured_order.asc.nullslast,created_at.asc`,
@@ -84,8 +91,21 @@
     throw last;
   }
 
+  // 1 Jan 2027: the seven homepage collections' names, write-ups, order and visibility, edited by a Super Admin.
+  // On an older database, or if the request fails, the bundled copy in data.js is used, so the homepage still draws.
+  async function collections() {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(`${C.url}/rest/v1/homepage_collections?select=key,name,write_up,accent,display_order,visible&order=display_order.asc&apikey=${encodeURIComponent(C.key)}`, { signal: ctl.signal });
+      if (!res.ok) return;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length) BL.homeCollections = rows.map(r => ({ key: r.key, name: text(r.name), write: text(r.write_up), accent: text(r.accent), order: +r.display_order || 0, visible: r.visible !== false }));
+    } catch (e) { /* keep the bundled copy */ } finally { clearTimeout(timer); }
+  }
+
   async function listings() {
     if (C.previewOnly === true) { BL.source = 'preview'; return; }
+    const meta = collections();
     const bundled = new Map(BL.listings.map(l => [l.id, l]));
     BL.listings = [];
     try {
@@ -96,6 +116,7 @@
     } catch (e) {
       BL.source = 'unavailable';
     }
+    await meta;
   }
 
   // Scripts appended with async=false run in order, while downloading side by side.
@@ -106,7 +127,7 @@
   // BL-026: a shared link to a page or a home (#/..., #home/...) needs only the first four to draw that page.
   // The rest (EOI explainer, header effects, Life Profile, client stories) draw themselves when they arrive,
   // so on those links they are fetched once the page is showing, leaving the phone's connection to the page itself.
-  const CORE = ['lead.js', 'opinion.js', 'app.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
+  const CORE = ['lead.js', 'opinion.js', 'app.js', 'collections.js', 'assess.js', 'pages.js'], REST = ['eoi.js', 'v5.js', 'discovery-core.js', 'discovery.js', 'clients.js'];
   // Account and console pages use the client stories and Life Profile scripts themselves, so they load everything as before.
   const deep = /^#(\/|home\/)/.test(location.hash) && !/^#\/(account|console|brief|for|work-with-us|opinion)/.test(location.hash);
   const FIRST = deep ? CORE : CORE.concat(REST), LATER = ['vendor/supabase-2.120.0.js', 'account.js', 'assess-console.js'];

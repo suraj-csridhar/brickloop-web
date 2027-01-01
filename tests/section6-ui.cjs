@@ -18,7 +18,7 @@ w.BL_CONFIG = { previewOnly: true, analytics: false };
 const sent = [];
 let failNext = 0;
 w.BLDemoLead = async a => { if (failNext) { failNext--; throw new Error('status 503'); } sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0'); };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -29,42 +29,43 @@ const change = el => el.dispatchEvent(new w.Event('change', { bubbles: true }));
 let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
 (async () => {
-  /* ---------- 1. Navigation ---------- */
+  /* ---------- 1. Navigation (1 Jan 2027: Homes, YES Test, True Cost, Retail Leasing, About, Speak to us) ---------- */
   const nav = $('#mainnav');
   const top = [...nav.children].map(el => el.matches('.ng') ? $('.ngb', el).textContent.trim() + ' ▾' : el.textContent.trim());
-  assert.deepEqual(top, ['Home', 'Homes ▾', 'Land Advisory', 'Retail Leasing', 'About ▾', 'Speak to us']);
+  assert.deepEqual(top, ['Home', 'Homes', 'YES Test', 'True Cost', 'Retail Leasing', 'About ▾', 'Speak to us']);
   assert.equal($('.gnav .cta').textContent.trim(), 'Speak to us');
   assert.equal($('.gnav .logo').getAttribute('href'), '#top');
   const acct = $('#acctLink');
   assert.ok(acct && acct.closest('.gnav') && !acct.closest('#mainnav') && $('svg', acct) && acct.textContent.trim() === 'Sign in');
   const items = id => $$(`#${id} a`).map(a => [a.textContent.trim(), a.getAttribute('href')]);
-  // 30 Dec: Life Profile moved into Homes and the Decision Note is what a second opinion gives, so neither is a menu item; True Cost joins the YES Test
-  assert.deepEqual(items('ng-homes'), [['Brickloop Selection', '#discover'], ['How we assess', '#/how-we-assess'],
-    ['The YES Test', '#/yes-test'], ['True Cost', '#/true-cost'], ['Get a second opinion', '#/brief/second_opinion']]);
-  assert.deepEqual(items('ng-about'), [['About', '#/about'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
-  assert.equal($('a[href="#/land-acquisition"]', nav) && $('a[href="#/retail-leasing"]', nav) ? 1 : 0, 1);
-  ok('the header reads Logo · Homes ▾ · Land Advisory · Retail Leasing · About ▾ · Speak to us · account icon, with the menu items asked for');
+  // Land Advisory keeps its page and its name, under About (and in the footer); no Compare, Decision Note or Life Profile item
+  assert.deepEqual(items('ng-about'), [['About', '#/about'], ['Land Advisory', '#/land-acquisition'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
+  assert.ok(!/Compare|Decision Note|Life Profile|Land Acquisition/.test(nav.textContent));
+  assert.equal($('a[href="#discover"]', nav).textContent, 'Homes');
+  ok('the header reads Logo · Homes · YES Test · True Cost · Retail Leasing · About ▾ · Speak to us · account icon; Land Advisory is under About');
 
-  const hb = $('#ngb-homes'), hl = $('#ng-homes'), ab = $('#ngb-about'), al = $('#ng-about');
-  assert.equal(hb.getAttribute('aria-expanded'), 'false'); assert.equal(hl.hidden, true);
-  hb.click();
-  assert.equal(hb.getAttribute('aria-expanded'), 'true'); assert.equal(hl.hidden, false);
+  const ab = $('#ngb-about'), al = $('#ng-about');
+  assert.equal(ab.getAttribute('aria-expanded'), 'false'); assert.equal(al.hidden, true);
   ab.click();
-  assert.equal(hl.hidden, true, 'opening About closes Homes'); assert.equal(al.hidden, false);
+  assert.equal(ab.getAttribute('aria-expanded'), 'true'); assert.equal(al.hidden, false);
   d.body.click();
   assert.equal(al.hidden, true, 'a click elsewhere closes the menu');
-  hb.focus(); key(hb, 'ArrowDown');
-  assert.equal(hl.hidden, false); assert.equal(d.activeElement.textContent, 'Brickloop Selection');
-  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'How we assess');
-  key(d.activeElement, 'End'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
-  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Brickloop Selection', 'wraps round');
-  key(d.activeElement, 'ArrowUp'); assert.equal(d.activeElement.textContent, 'Get a second opinion');
-  key(d.activeElement, 'Home'); assert.equal(d.activeElement.textContent, 'Brickloop Selection');
+  ab.focus(); key(ab, 'ArrowDown');
+  assert.equal(al.hidden, false); assert.equal(d.activeElement.textContent, 'About');
+  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'Land Advisory');
+  key(d.activeElement, 'End'); assert.equal(d.activeElement.textContent, 'Credentials');
+  key(d.activeElement, 'ArrowDown'); assert.equal(d.activeElement.textContent, 'About', 'wraps round');
   key(d.activeElement, 'Escape');
-  assert.equal(hl.hidden, true); assert.equal(d.activeElement, hb, 'Escape returns focus to Homes');
+  assert.equal(al.hidden, true); assert.equal(d.activeElement, ab, 'Escape returns focus to About');
   ab.focus(); key(ab, 'ArrowUp'); assert.equal(d.activeElement.textContent, 'Credentials');
   key(d.activeElement, 'Escape'); assert.equal(d.activeElement, ab);
-  ok('Homes and About open and close by click, Enter-style click, Down, Up, Home, End and Escape, with focus back on the button; one open at a time');
+  ok('About opens and closes by click, Down, Up, Home, End and Escape, with focus back on the button');
+
+  // Speak to us opens a call-back form that goes to the CRM (Suraj, 1 Jan 2027)
+  $('.gnav .cta').click();
+  assert.equal($('dialog.lsheet form.lead').dataset.intent, 'callback'); assert.equal($('#lsh-h').textContent, 'Speak to us');
+  $('dialog.lsheet .lsx').click();
+  ok('Speak to us opens the call-back form');
 
   // Phones: the groups fold open inside the Menu panel; Escape closes the open group first, then the panel
   wide = false;
@@ -90,8 +91,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   for (const t of ['Land sourcing', 'Outright purchases', 'Aggregation', 'Joint development', 'Feasibility review', 'Negotiation', 'Transaction coordination'])
     assert.ok(pv.textContent.includes(t), t);
   assert.equal($('[data-speak]').getAttribute('href'), '#/contact?service=land');
+  assert.equal($('[data-speak]').dataset.msg, 'Please call me about Land Advisory.', 'the call back says which service');
   assert.ok(!$('select[name="budget"], [data-filter], .hfilters', pv), 'no listing filters');
-  assert.ok($('a[href="#/land-acquisition"]', nav).classList.contains('on'));
   await route('#/retail-leasing');
   assert.deepEqual($$('[data-lead="retail_leasing"]', pv).map(b => [b.textContent, b.dataset.role]), [['Find a location', 'occupier'], ['Offer a property', 'owner']]);
   for (const t of ['Site selection', 'Tenant sourcing', 'Build-to-suit (BTS)', 'Long leases']) assert.ok(pv.textContent.includes(t), t);
@@ -225,16 +226,19 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   assert.equal(cf().dataset.acct, '1'); assert.equal($('.lme', cf()).hidden, true);
   ok('signed in, the account’s name, mobile and email are used and folded away, also after switching service');
 
-  // The header's Speak to us opens the contact page with Homes chosen and all three services offered
+  // The contact page still offers Homes, Land Advisory or Retail Leasing (Homes first)
   await route('#/about'); await route('#/contact');
   assert.deepEqual($$('#page-view input[data-svc]').map(i => i.value), ['homes', 'land', 'retail']);
   assert.equal($('#page-view input[data-svc]:checked').value, 'homes'); assert.equal(cf().dataset.intent, 'callback');
-  ok('Speak to us opens the contact page with a choice of Homes, Land Advisory or Retail Leasing (Homes first, the existing form)');
+  ok('the contact page offers a choice of Homes, Land Advisory or Retail Leasing (Homes first, the existing form)');
 
-  // Homes flow unchanged: the homepage's Speak to an advisor (30 Dec: it opens the enquiry flow, no inline form) gives the same shortlist form
+  // Homes flow unchanged: with no home matching, "Tell us your requirements" (1 Jan 2027) gives the same shortlist form
   await route('#top');
   assert.ok(!$('#homeLead'), 'no inline form on the homepage');
-  $('#advisor .hm-cta-acts [data-lead="shortlist"]').click();
+  $('#c-first_look [data-lead="launch_alert"]').click(); $('dialog.lsheet .lsx').click();
+  const bud = $('[data-df="budget"]'); bud.value = '0-100'; change(bud);
+  const typ = $('[data-df="type"]'); typ.value = 'farm'; change(typ);
+  $('.cl-none [data-lead="shortlist"]').click();
   const hf = $('dialog.lsheet form.lead');
   assert.equal(hf.dataset.intent, 'shortlist');
   console.log(`Section 6 UI: ${n} checks passed`);

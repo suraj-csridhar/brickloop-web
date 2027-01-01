@@ -67,7 +67,12 @@
     // app.js marks the links (class "on") in its own hashchange handler, which runs after this one.
     setTimeout(() => groups.forEach(g => btnOf(g).classList.toggle('on', linksOf(g).some(a => a.classList.contains('on')))), 0);
     const page = location.hash.startsWith('#/') ? location.hash.slice(2).split(/[/?]/)[0] : '';
-    $$('[data-speak]').forEach(a => { a.href = SPEAK[page] ? '#/contact?service=' + SPEAK[page] : '#/contact'; });
+    // 1 Jan 2027: Speak to us opens a call-back form (lead.js, data-lead="callback"); on a service page it says which service.
+    const MSG = { land: 'Please call me about Land Advisory.', retail: 'Please call me about Retail Leasing.' };
+    $$('[data-speak]').forEach(a => {
+      a.href = SPEAK[page] ? '#/contact?service=' + SPEAK[page] : '#/contact';
+      if (SPEAK[page]) a.dataset.msg = MSG[SPEAK[page]]; else delete a.dataset.msg;
+    });
   }
   addEventListener('hashchange', sync);
   sync();

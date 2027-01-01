@@ -348,3 +348,14 @@ test('BL-027: the Basic Auth header decodes, as the CRM decodes it, to exactly u
     assert.equal(dec.slice(0, i), u); assert.equal(dec.slice(i + 1), p);
   }
 });
+
+test('1 Jan 2027: the notes carry the homepage collection, launch classification, listing type and lead source', () => {
+  const { lead } = buildLead(entry(base({ project: 'brigade-autograph', context: { intent: 'site_visit', ref: 'BL-COLL0001', project_id: 'brigade-autograph',
+    project_name: 'Brigade Autograph', homepage_collection: 'First Look', launch_classification: 'Newly launched', listing_type: 'Apartment',
+    lead_source: 'website: site_visit', consent: CONSENT } })));
+  fits(lead);
+  for (const line of ['Homepage collection: First Look', 'Launch classification: Newly launched', 'Listing property type: Apartment', 'Lead source: website: site_visit'])
+    assert.ok(lead.notes.includes(line), line);
+  const { lead: plain } = buildLead(entry(base({ context: { intent: 'callback', ref: 'BL-COLL0002', consent: CONSENT } })));
+  assert.ok(!/Homepage collection|Launch classification/.test(plain.notes), 'nothing added when the enquiry is not about a listed home');
+});

@@ -13,14 +13,25 @@ window.BL = {
   ],
   markets: ['North Bengaluru', 'East Bengaluru', 'South Bengaluru', 'West Bengaluru', 'Central Bengaluru'],
   listings: [
-    { id: 'p01', name: 'Raintree Court', dev: 'Sample Developer One', loc: 'Hebbal', mm: 'North Bengaluru', type: 'apartment', cfg: '2, 3 and 4 BHK', price: '₹1.6 Cr', status: 'Under construction', poss: 'Possession Dec 2028', tags: ['launch'], scene: 'apartment', size: 'xl' },
-    { id: 'p02', name: 'Cubbon Row', dev: 'Sample Developer Two', loc: 'Sarjapur Road', mm: 'East Bengaluru', type: 'rowvilla', cfg: '4 BHK row villas', price: '₹3.1 Cr', status: 'Ready to move', poss: 'Occupancy certificate received', tags: ['ready'], scene: 'rowvilla', size: 'm' },
-    { id: 'p03', name: 'Lalbagh Terraces', dev: 'Sample Developer Three', loc: 'Kanakapura Road', mm: 'South Bengaluru', type: 'villament', cfg: '3 and 4 BHK duplexes', price: '₹2.2 Cr', status: 'Under construction', poss: 'Possession Jun 2028', tags: [], scene: 'villament', size: 'l' },
-    { id: 'p04', name: 'Gulmohar Plots', dev: 'Sample Developer Four', loc: 'Devanahalli', mm: 'North Bengaluru', type: 'plot', cfg: '1,200 to 2,400 sq ft plots', price: '₹68 L', status: 'Plots registered on purchase', poss: '', tags: ['launch'], scene: 'plot', size: 'm' },
-    { id: 'p05', name: 'Honge House', dev: 'Sample Developer Five', loc: 'Whitefield', mm: 'East Bengaluru', type: 'villa', cfg: '4 and 5 BHK villas', price: '₹5.4 Cr', status: 'Under construction', poss: 'Possession Mar 2028', tags: [], scene: 'villa', size: 'l' },
-    { id: 'p06', name: 'Tabebuia Heights', dev: 'Sample Developer Six', loc: 'Yelahanka', mm: 'North Bengaluru', type: 'apartment', cfg: '2 and 3 BHK', price: '₹98 L', status: 'Ready to move', poss: 'Occupancy certificate received', tags: ['ready'], scene: 'ready', size: 'm' },
-    { id: 'p07', name: 'Basavanagudi Lane', dev: 'Sample Developer Seven', loc: 'Banashankari', mm: 'South Bengaluru', type: 'apartment', cfg: '3 BHK', price: '₹2.4 Cr', status: 'New launch', poss: 'Possession Dec 2029', tags: ['launch'], scene: 'launch', size: 'l' },
-    { id: 'p08', name: 'Peepal Square', dev: 'Sample Developer Eight', loc: 'Rajajinagar', mm: 'West Bengaluru', type: 'apartment', cfg: '3 and 4 BHK', price: '₹2.9 Cr', status: 'Under construction', poss: 'Possession Sep 2027', tags: [], scene: 'apartment', size: 'm' },
+    { id: 'p01', name: 'Raintree Court', dev: 'Sample Developer One', loc: 'Hebbal', mm: 'North Bengaluru', type: 'apartment', cfg: '2, 3 and 4 BHK', price: '₹1.6 Cr', status: 'Under construction', poss: 'Possession Dec 2028', tags: ['launch'], scene: 'apartment', size: 'xl', coll: 'long_view' },
+    { id: 'p02', name: 'Cubbon Row', dev: 'Sample Developer Two', loc: 'Sarjapur Road', mm: 'East Bengaluru', type: 'rowvilla', cfg: '4 BHK row villas', price: '₹3.1 Cr', status: 'Ready to move', poss: 'Occupancy certificate received', tags: ['ready'], scene: 'rowvilla', size: 'm', coll: 'world_of_your_own' },
+    { id: 'p03', name: 'Lalbagh Terraces', dev: 'Sample Developer Three', loc: 'Kanakapura Road', mm: 'South Bengaluru', type: 'villament', cfg: '3 and 4 BHK duplexes', price: '₹2.2 Cr', status: 'Under construction', poss: 'Possession Jun 2028', tags: [], scene: 'villament', size: 'l', coll: 'room_to_grow' },
+    { id: 'p04', name: 'Gulmohar Plots', dev: 'Sample Developer Four', loc: 'Devanahalli', mm: 'North Bengaluru', type: 'plot', cfg: '1,200 to 2,400 sq ft plots', price: '₹68 L', status: 'Plots registered on purchase', poss: '', tags: ['launch'], scene: 'plot', size: 'm', coll: 'first_look', launch: 'eoi' },
+    { id: 'p05', name: 'Honge House', dev: 'Sample Developer Five', loc: 'Whitefield', mm: 'East Bengaluru', type: 'villa', cfg: '4 and 5 BHK villas', price: '₹5.4 Cr', status: 'Under construction', poss: 'Possession Mar 2028', tags: [], scene: 'villa', size: 'l', coll: 'world_of_your_own' },
+    { id: 'p06', name: 'Tabebuia Heights', dev: 'Sample Developer Six', loc: 'Yelahanka', mm: 'North Bengaluru', type: 'apartment', cfg: '2 and 3 BHK', price: '₹98 L', status: 'Ready to move', poss: 'Occupancy certificate received', tags: ['ready'], scene: 'ready', size: 'm', coll: 'first_address' },
+    { id: 'p07', name: 'Basavanagudi Lane', dev: 'Sample Developer Seven', loc: 'Banashankari', mm: 'South Bengaluru', type: 'apartment', cfg: '3 BHK', price: '₹2.4 Cr', status: 'New launch', poss: 'Possession Dec 2029', tags: ['launch'], scene: 'launch', size: 'l', coll: 'first_look', launch: 'newly_launched' },
+    { id: 'p08', name: 'Peepal Square', dev: 'Sample Developer Eight', loc: 'Rajajinagar', mm: 'West Bengaluru', type: 'apartment', cfg: '3 and 4 BHK', price: '₹2.9 Cr', status: 'Under construction', poss: 'Possession Sep 2027', tags: [], scene: 'apartment', size: 'm', coll: 'closer_to_life' },
+  ],
+  // 1 Jan 2027: the seven homepage collections, as seeded in the database (20270101130000_homepage_collections.sql).
+  // boot.js replaces this with the database's copy, which a Super Admin edits; this copy is used if that request fails.
+  homeCollections: [
+    { key: 'first_look', name: 'First Look', write: 'The beginnings of something new.', accent: 'Newly Arrived. Carefully Considered.', order: 0, visible: true },
+    { key: 'first_address', name: 'The First Address', write: 'Your first set of keys changes everything.', accent: '', order: 1, visible: true },
+    { key: 'closer_to_life', name: 'Closer to Life', write: 'Less time in traffic. More time for everything else.', accent: '', order: 2, visible: true },
+    { key: 'room_to_grow', name: 'Room to Grow', write: 'For the family you have. And the life you\u2019re building.', accent: '', order: 3, visible: true },
+    { key: 'world_of_your_own', name: 'A World of Your Own', write: 'Your own entrance. Your own garden. Your own rhythm.', accent: '', order: 4, visible: true },
+    { key: 'beyond_the_city', name: 'Beyond the City', write: 'Somewhere to slow down. Something to make your own.', accent: '', order: 5, visible: true },
+    { key: 'long_view', name: 'The Long View', write: 'Look beyond today\u2019s price tag.', accent: '', order: 6, visible: true },
   ],
   collections: [
     { n: 'Collection 01', t: 'Homes under the canopy', d: 'Addresses where mature tree cover is part of the daily walk.' },

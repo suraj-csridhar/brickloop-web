@@ -35,7 +35,9 @@ test('moving past the EOI stage needs the K-RERA number and points the team to t
 test('the public page shows the expected launch price and a register-interest form, not a site visit or price sheet', () => {
   assert.match(app, /pre \? 'Expected launch price'/);
   assert.match(app, /<span class="cp-k">Expected<\/span>/);
-  assert.match(app, /form\(open \? \(pre \? 'interest' : 'site_visit'\)/);
+  // 1 Jan 2027: a pre-launch or First Look EOI home takes interest; every other home leads with the brochure by email.
+  assert.match(app, /const interest = pre \|\| \(l\.coll === 'first_look' && l\.launch === 'eoi'\);/);
+  assert.match(app, /form\(open \? \(interest \? 'interest' : 'brochure'\)/);
   assert.match(app, /open && !preLaunch\(l\) \? `<button class="btn" data-lead="price"/);
   assert.match(lead, /interest: \{[\s\S]*?as: 'callback'/);
   assert.match(lead, /if \(d\.intent === 'interest'\) details\.open_items = INTEREST_TAG;/);

@@ -23,7 +23,7 @@ w.BLDemoLead = async a => {
   if (failNext) { failNext--; throw new Error('status 503'); }
   sent.push(JSON.parse(JSON.stringify(a))); return 'BL-TEST' + String(sent.length).padStart(4, '0');
 };
-for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
+for (const x of ['nav', 'data', 'plates', 'stories-core', 'lead', 'opinion', 'app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients']) w.eval(file(x + '.js'));
 
 const d = w.document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const route = hash => new Promise(res => { if (w.location.hash === hash) return res(); w.addEventListener('hashchange', () => setTimeout(res, 5), { once: true }); w.location.hash = hash; });
@@ -45,32 +45,25 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
 (async () => {
   const X = w.BL.decisionExample;
-  /* ---------- 1. The homepage (30 Dec): no Decision Note example; the call to action names the Decision Note as what a second opinion gives ---------- */
+  /* ---------- 1. The homepage (1 Jan 2027): no Decision Note anywhere; "Already shortlisted a home?" offers a second opinion ---------- */
   const sec = $('#intelligence');
   assert.ok(!$('#dnExample') && !$('.bl-checks', sec) && !$('.bl-paths'), 'no example, accordion or tool row on the homepage');
   assert.match(text($("#method-h")), /Not Every Property ?Deserves Your ?YES\./, "the brand line stays");
   assert.equal($('.bl-lead > a.lk', sec).getAttribute('href'), '#/how-we-assess', 'one link to our approach');
-  assert.equal($$('#home-view a[href="#/decision-note"]').length, 0, 'no Decision Note link on the homepage');
-  const cta = $('#advisor');
-  assert.match(text($('.hm-cta-p', cta)), /second opinion and we send you a Decision Note/);
-  assert.equal($('.hm-cta-acts [data-lead="second_opinion"]', cta).dataset.src, 'home-example');
-  assert.ok(!$('.hm-cta-acts [data-lead="second_opinion"]', cta).dataset.project, 'the call to action carries no home');
+  assert.doesNotMatch(text($('#home-view')), /Decision Note/, 'no Decision Note on the homepage');
+  const cta = $('#close');
+  assert.match(text(cta), /Already shortlisted a home\?\s*Get a second opinion before you decide\./);
+  assert.equal($('[data-lead="second_opinion"]', cta).dataset.src, 'home-example');
+  assert.ok(!$('[data-lead="second_opinion"]', cta).dataset.project, 'the call to action carries no home');
   assert.deepEqual($$('#tools a').map(a => a.getAttribute('href')), ['#/yes-test', '#/true-cost']);
   assert.ok($('.hx-alt a[data-lead="second_opinion"]'), 'the hero shortcut stays');
-  ok('the homepage has no Decision Note example; the call to action offers a second opinion with its Decision Note, and the hero shortcut stays');
+  ok('the homepage has no Decision Note; Already shortlisted a home? offers a second opinion beside the two tools, and the hero shortcut stays');
 
-  /* ---------- 2. The full note reads the same source ---------- */
-  await route('#/decision-note');
-  const pv = $('#page-view');
-  assert.match(text(pv), new RegExp(X.recommendation));
-  for (const h of X.homes) assert.ok(text(pv).includes(`${h.name} · ${h.price}`) && text(pv).includes(h.note));
-  assert.ok(text(pv).includes(X.change) && text(pv).includes(X.brief) && text(pv).includes(X.label));
-  assert.match(text(pv), /Before paying/); assert.ok(text(pv).includes(X.beforePaying));
-  assert.match(text($('.bl-scope', pv)), /A visit, not a payment\. This recommends which home to visit first\. It does not clear either home for payment\./);
-  assert.ok($('[data-print-note]', pv)); assert.ok($('a[href="#/about"]', pv), 'who reviews it link'); assert.doesNotMatch(text(pv), /\bfees?\b|commission/i, 'no fee wording');
-  const noteBtn = $('[data-lead="second_opinion"]', pv);
-  assert.equal(noteBtn.dataset.src, 'note');
-  ok('the full Decision Note draws from the same example, keeps the checks before paying and print, mentions no fees, and says a visit is not clearance to pay');
+  /* ---------- 2. The example Decision Note is off the customer site: its old address opens the YES Test ---------- */
+  await route('#/decision-note'); await tick();
+  assert.equal(w.location.hash, '#/yes-test');
+  assert.doesNotMatch(text($('#page-view')), /Decision Note/);
+  ok('the old Decision Note address opens the YES Test, and the YES Test names no Decision Note');
 
   /* ---------- 3. Entry points open the same flow, question first ---------- */
   const entries = [];
@@ -88,10 +81,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   }
   let st = await entry('#top', '.hx-alt a[data-lead="second_opinion"]', 'hero');
   assert.equal(st.source, 'hero'); assert.deepEqual(st.homes, []);
-  st = await entry('#top', '#advisor .hm-cta-acts [data-lead="second_opinion"]', 'homepage call to action');
+  st = await entry('#top', '#close [data-lead="second_opinion"]', 'homepage call to action');
   assert.equal(st.source, 'home-example'); assert.deepEqual(st.homes, [], 'no home carried in');
-  st = await entry('#/decision-note', '#page-view [data-lead="second_opinion"]', 'full note');
-  assert.equal(st.source, 'note');
   const L = w.BL.listings, p1 = L[0], p2 = L[1], p3 = L[2];
   st = await entry('#home/' + p1.id, '#p-docs [data-lead="second_opinion"]', 'property page');
   assert.equal(st.source, 'property'); assert.ok(st.homes.some(h => h.id === p1.id), 'the property carries through');
@@ -102,19 +93,11 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   st = await entry('#/true-cost', '#page-view .pstrip [data-lead="second_opinion"]', 'true cost');
   assert.deepEqual(st.concerns, ['price']);
   w.sessionStorage.removeItem('bl-so-draft');
-  // Homes menu: the link sits in a menu that closes, so focus goes to the menu's button
-  await route('#top');
-  $('#ngb-homes').click();
-  const ml = $('#ng-homes a[data-lead="second_opinion"]'); ml.focus(); ml.click(); await tick();
-  assert.equal(sheet().open, true); assert.equal(heading(), 'What are you unsure about?'); assert.equal(JSON.parse(JSON.stringify(w.BLOpinion.state())).source, 'menu');
-  act('close'); await tick();
-  assert.ok(d.activeElement === ml || d.activeElement === $('#ngb-homes'), 'focus back on the menu');
-  w.sessionStorage.removeItem('bl-so-draft');
   // Direct link: the page
   await route('#/brief/second_opinion'); await tick();
   assert.equal(heading(), 'What are you unsure about?'); assert.equal(step(), 'Step 1 of 3');
   assert.ok($('#page-view .so-page')); assert.equal(sheet().open, false);
-  ok('hero, Homes menu, homepage call to action, full note, property, true cost and a direct link all open step 1 first; focus returns on close; real homes carry through, the fictional example does not');
+  ok('hero, homepage call to action, property, true cost and a direct link all open step 1 first; focus returns on close; real homes carry through, the fictional example does not');
 
   /* ---------- 4. Step 1 ---------- */
   submit();

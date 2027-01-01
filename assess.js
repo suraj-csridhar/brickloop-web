@@ -539,7 +539,7 @@
           <details><summary>Who’s building it?</summary><p>We compare delivery dates with actual handovers and check which developer is responsible for your phase.</p></details>
           <details><summary>What’s approved?</summary><p>We check the registration and plans for your phase, and flag what still needs a lawyer’s review.</p></details>
           <details><summary>What will you pay?</summary><p>We ask for a dated quote for your unit, including mandatory charges and deposits. Missing amounts stay open.</p><a class="lk" href="#/true-cost">Estimate the full cost</a></details>
-          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#/homes?profile=open">Check your commute</a></details>
+          <details><summary>How will a weekday feel?</summary><p>Walk the last stretch from the metro. Visit the balcony at rush hour. Check the drive at the time you leave for work.</p><a class="lk" href="#/homes">See the homes we have selected</a></details>
         </div>
       </div>
       <h2 class="h-l rv">Seven areas, <em>thirty-two checks.</em></h2>
@@ -651,7 +651,7 @@
   const tipOf = c => `Good looks like: ${c.g}. Stop if: ${c.r}.`;
   const share = state => {
     const codes = openItems(state).map(c => c.s).join(', ').slice(0, 200);
-    return `<button class="btn" data-lead="second_opinion" data-src="yes-test" data-project="${esc(state.home)}" data-open="${codes ? esc('YES Test · ' + codes) : ''}">Ask for a Decision Note</button>`;
+    return `<button class="btn" data-lead="second_opinion" data-src="yes-test" data-project="${esc(state.home)}" data-open="${codes ? esc('YES Test · ' + codes) : ''}">Ask for a second opinion</button>`;
   };
   function drawYes(focus = true) {
     const box = $('#yt'); if (!box) return;
@@ -667,7 +667,7 @@
       const open = openItems(yt), rest = nextItems(yt);
       box.innerHTML = `<div class="ytres"><p class="eyebrow">${esc(homeName(yt))} · ${answered} of ${order.length} answered</p>
         <h2 class="h-l" tabindex="-1">${open.length ? open.length + (open.length === 1 ? ' question to resolve.' : ' questions to resolve.') : rest.length ? 'You’ve made a start.' : 'Your checklist is complete.'}</h2>
-        <p class="lede">These are your answers, not a score for any home. Only a reviewed Decision Note contains an advisor’s recommendation.</p>
+        <p class="lede">These are your answers, not a score for any home. Only an advisor’s second opinion contains a recommendation.</p>
         ${MOMENTS.map(([m,t]) => {
           const group = open.filter(c => c.when === m);
           return group.length ? `<div class="ytg"><h3>${t}</h3><ul>${group.map(c => `<li><span class="chip ${yt.answers[c.n] === 'no' ? 'no' : 'ns'}">${status(yt.answers[c.n])}</span><div><b>${esc(c.ask)}</b><p>${esc(tipOf(c))}</p></div></li>`).join('')}</ul></div>` : '';
@@ -758,10 +758,10 @@
       <p class="bl-intro">${mine?'Your working list, saved in this tab.':'A second opinion on the homes you’ve shortlisted. See the trade-offs, our recommendation and what could change it.'}</p>
       ${list}
       <div class="bl-actions">${mine ? share(state) : '<a class="btn" href="#/brief/second_opinion" data-lead="second_opinion" data-src="note">Get a second opinion</a>'}<button class="lk" data-print-note>Print or save PDF</button>
-        <a class="lk" href="${mine?'#/decision-note':'#/yes-test'}">${mine?'Read an example Decision Note':'Take the YES Test'}</a>
+        <a class="lk" href="${mine?'#/brief/second_opinion':'#/yes-test'}"${mine?' data-lead="second_opinion" data-src="yes-test"':''}>${mine?'Get a second opinion':'Take the YES Test'}</a>
         ${!mine && Object.keys(state.answers).length ? '<a class="lk" href="#/decision-note/mine">My checklist</a>' : ''}
       </div>
-      <p class="bl-after">A shared Decision Note is available through <a class="lk" href="#/account">your account</a>. <a class="lk" href="#/about">Who reviews it</a></p>
+      <p class="bl-after">An advisor’s second opinion is shared through <a class="lk" href="#/account">your account</a>. <a class="lk" href="#/about">Who reviews it</a></p>
     </div></section>`;
     v.querySelectorAll('[data-revisit]').forEach(b => b.onclick = () => {
       yt = state; yt.quick = false; yt.index = +b.dataset.revisit; saveYes(); location.hash = '#/yes-test';

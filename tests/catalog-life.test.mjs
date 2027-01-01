@@ -10,6 +10,8 @@ async function boot(rows, legacy = false, noDetail = false) {
   const document = { createElement: () => ({}), getElementById: () => null,
     head: {appendChild() {}}, body: {appendChild() {}} };
   const fetch = async url => {
+    // 1 Jan 2027: the homepage collections come from their own table; only the listing queries are counted here.
+    if (url.includes('/homepage_collections?')) return {ok:true,json:async () => []};
     calls.push(url);
     if (legacy && url.includes('life_profile')) return {ok:false,status:400};
     if (noDetail && url.includes('amenities')) return {ok:false,status:400};
@@ -33,13 +35,15 @@ test('Published real projects replace samples and never inherit fictional adviso
 });
 test('Before migration the fallback query keeps browsing and the sample preview working', async () => {
   const { calls, listings } = await boot([sample], true);
-  // Newest query (30 Dec development and strengths), then Selection notes, property detail, featured order and Life Profile,
-  // then without the Selection notes, then featured without detail (BL-020), then Life Profile alone, then plain browsing (BL-019).
-  assert.equal(calls.length,6);
-  assert.ok(calls[0].includes('development') && calls[0].includes('strengths') && !calls[1].includes('development'));
-  assert.ok(calls[1].includes('selection_reason') && calls[1].includes('selection_compromise') && !calls[2].includes('selection_'));
+  // Newest query (1 Jan 2027 homepage collections), then 30 Dec development and strengths, then Selection notes, property detail,
+  // featured order and Life Profile, then without the Selection notes, then featured without detail (BL-020), then Life Profile
+  // alone, then plain browsing (BL-019).
+  assert.equal(calls.length,7);
+  assert.ok(calls[0].includes('homepage_collection') && calls[0].includes('property_subtype') && !calls[1].includes('homepage_collection'));
+  assert.ok(calls[1].includes('development') && calls[1].includes('strengths') && !calls[2].includes('development'));
+  assert.ok(calls[2].includes('selection_reason') && calls[2].includes('selection_compromise') && !calls[3].includes('selection_'));
   assert.ok(calls.every(url => url.includes('listing_state=eq.published')));
-  assert.ok(!calls[5].includes('life_profile') && !calls[5].includes('featured') && !calls[5].includes('amenities'));
+  assert.ok(!calls[6].includes('life_profile') && !calls[6].includes('featured') && !calls[6].includes('amenities'));
   assert.ok(listings[0].life.tags.time);
   const cleared = await boot([{...sample,life_profile:{}}]);
   assert.equal(cleared.listings[0].life.tags,undefined);
@@ -59,8 +63,8 @@ test('BL-020 property detail fields reach the page, and an older database still 
   assert.equal(none.amenities.length + none.specs.length, 0);
   assert.equal(none.pin, null);
   const old = await boot([sample], false, true);
-  assert.equal(old.calls.length, 4);
-  assert.ok(old.calls[3].includes('featured') && !old.calls[3].includes('amenities'));
+  assert.equal(old.calls.length, 5);
+  assert.ok(old.calls[4].includes('featured') && !old.calls[4].includes('amenities'));
   assert.equal(old.listings.length, 1);
 });
 
@@ -84,4 +88,14 @@ test('30 Dec 2026: development, strengths, ideal buyer and sizes reach the page;
   assert.equal(l.sourceCount, 1);
   const [none] = (await boot([{ ...sample, is_sample:false }])).listings;
   assert.deepEqual(JSON.parse(JSON.stringify(none.devt)), {}); assert.equal(none.strengths.length, 0); assert.equal(none.suits, '');
+});
+
+test('1 Jan 2027: the homepage collection, launch classification, order and subtype reach the page; an older database leaves them empty', async () => {
+  const real = { ...sample, is_sample:false, homepage_collection:'first_look', launch_classification:'eoi', collection_order:2, property_subtype:'row_villa' };
+  const [l] = (await boot([real])).listings;
+  assert.equal(l.coll, 'first_look'); assert.equal(l.launch, 'eoi'); assert.equal(l.corder, 2); assert.equal(l.subtype, 'row_villa');
+  const [o] = (await boot([{ ...sample, is_sample:false }])).listings;
+  assert.equal(o.coll, null); assert.equal(o.launch, null); assert.equal(o.corder, null); assert.equal(o.subtype, null);
+  const [n] = (await boot([{ ...real, collection_order:null }])).listings;
+  assert.equal(n.corder, null, 'no order is not order 0');
 });

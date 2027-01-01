@@ -116,6 +116,10 @@ function notes(p, c, r, a, consent, longEmail) {
   add('Submitted', ist(c.submitted_at));
   const pid = str(c.project_id) || str(p.project);
   if (pid) add('Project', str(c.project_name) ? `${str(c.project_name)} (ref ${pid})` : `ref ${pid}`);
+  // 1 Jan 2027: where the home sat on the site when the enquiry came in (homepage collection, First Look classification, type).
+  add('Homepage collection', c.homepage_collection);
+  add('Launch classification', c.launch_classification);
+  add('Listing property type', c.listing_type);
   add('EOI type', c.eoi_type);
   add('Unit or configuration', [c.unit, r.configuration].map(str).filter(Boolean).join(', '));
   add('Property type', r.property_type);
@@ -129,6 +133,7 @@ function notes(p, c, r, a, consent, longEmail) {
   add('Preferred contact', [ch, calls].filter(Boolean).join(', '));
   add('Preferred time', c.preferred_time);
   add('Sent from page', c.page);
+  add('Lead source', c.lead_source);
   add('Started from', SOURCE[str(c.source)] || c.source);
   add('Visit day', c.visit_day);
   if (c.confidential) L.push('Details: confidential brief, open it in the Brickloop console with the website reference.');

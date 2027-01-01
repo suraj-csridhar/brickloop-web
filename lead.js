@@ -27,6 +27,9 @@
 
   // What each kind of request is called, what it promises, and its button
   const INTEREST_TAG = 'Interest before launch';
+  // 1 Jan 2027: launch alerts for upcoming projects not yet open to EOIs (spec section 13A). Kept apart from interest in a
+  // particular pre-launch project and from official EOIs; never turned into an EOI without the buyer confirming it afresh.
+  const LAUNCH_TAG = 'Upcoming Launch Interest';
   const INTENT = {
     site_visit: {
       h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
@@ -51,6 +54,12 @@
       h: l => l ? `Register your interest in ${l.name}` : 'Register your interest',
       p: 'This project has not launched yet, so there is nothing to book or pay. Leave your details and an advisor calls you when its K-RERA registration and launch prices are out, to see if it still suits you.',
       b: 'Register my interest', ok: 'Your interest is registered. An advisor will call you when it launches.', as: 'callback',
+    },
+    // Saved as a requirement (shortlist) marked "Upcoming Launch Interest", with the buyer's location, budget, type and size.
+    launch_alert: {
+      h: () => 'Launch alerts',
+      p: 'Tell us what you are looking for. When a project that fits is announced near you, an advisor lets you know. There is nothing to book or pay, and no allocation is promised.',
+      b: 'Notify me', ok: 'You will hear from us when a project that fits is announced.', as: 'shortlist',
     },
     shortlist: {
       h: () => 'Tell us what you need',
@@ -205,6 +214,12 @@
           <p class="hint" id="${id}-localities-h">For example Hebbal, Thanisandra. Separate with commas.</p>
           <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
         </details>`;
+    }
+    if (intent === 'launch_alert') {
+      extra = `${chips(id, 'loc', 'Preferred location <i>Pick any</i>', AREAS(), 'checkbox')}
+        <div class="two">${select(id, 'budget', 'Budget', BUDGETS)}</div>
+        ${chips(id, 'ptype', 'Property type <i>Optional</i>', TYPES, 'checkbox')}
+        ${chips(id, 'size', 'Configuration <i>Optional</i>', SIZES, 'checkbox')}`;
     }
     if (intent === 'shortlist' && o.profile) {
       extra = `<label class="consent"><input type="checkbox" name="shareProfile" value="${esc(o.profile)}"><span>Include my Life Profile in this request<br>${esc(o.profile)}</span></label>
@@ -397,7 +412,7 @@
     if (picked('unit')[0] || d.unit) details.unit = picked('unit')[0] || d.unit;
     const homes = [d.home, ...picked('home')].filter(Boolean).join(', ');
     if (homes) details.home = homes;
-    const req = d.intent === 'shortlist';
+    const req = d.intent === 'shortlist' || d.intent === 'launch_alert';
     ['budget', 'area', 'timeline'].forEach(k => { const v = val(k) || (k === 'area' && !req ? d.area : ''); if (v) details[k] = v; });
     if (email) details.email = email;
     if (req) {
@@ -411,6 +426,7 @@
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
     if (d.intent === 'brochure') details.open_items = 'Brochure and floor plans, by email';
     if (d.intent === 'interest') details.open_items = INTEREST_TAG;
+    if (d.intent === 'launch_alert') { details.open_items = LAUNCH_TAG; delete details.timeline; }
     if (svc) {
       // Only this service's answers go with the request (Section 6).
       ['budget', 'area', 'timeline', 'home', 'unit', 'visit_day'].forEach(k => delete details[k]);
@@ -437,7 +453,8 @@
       ].filter(Boolean).join('\n') : d.open
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
         : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.`
-          : d.intent === 'interest' && home(d.project) ? `I would like to register my interest in ${home(d.project).name} before it launches.` : null), details, page: (location.hash || '#top').slice(0, 120),
+          : d.intent === 'interest' && home(d.project) ? `I would like to register my interest in ${home(d.project).name} before it launches.`
+          : d.intent === 'launch_alert' ? 'Please tell me when a project that fits is announced.' : null), details, page: (location.hash || '#top').slice(0, 120),
     };
     // The same request again in this visit: show the reference it already has and send nothing
     const sig = JSON.stringify([args.intent, args.project, args.preferred_time, args.message, details, phone.replace(/[^0-9+]/g, ''), email.toLowerCase()]);
@@ -525,7 +542,10 @@
     go.toggleAttribute('data-jump', !!form);
     if (form) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else if (onHome) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
-    else if (l && l.enquiries !== false) { go.dataset.lead = 'site_visit'; go.dataset.project = l.id; go.textContent = 'Book a visit'; }
+    else if (l && l.enquiries !== false) {
+      const interest = l.stage === 'pre_launch' || (l.coll === 'first_look' && l.launch === 'eoi');
+      go.dataset.lead = interest ? 'interest' : 'brochure'; go.dataset.project = l.id; go.textContent = interest ? 'Register interest' : 'Brochure & layouts';
+    }
     else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
     $('#abWa', b).href = wa(waText(l));

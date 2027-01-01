@@ -713,7 +713,7 @@
     const onListings = has('listings_editor') || has('approver'), onAssess = has('advisor') || has('listings_editor') || has('approver');
     const groups = [
       ['', [['today', 'Overview', true, 'grid']]],
-      ['Listings', [['listings', 'Projects', onListings, 'building'], ['builders', 'Developers', onListings, 'people'],
+      ['Listings', [['listings', 'Projects', onListings, 'building'], ['collections', 'Collections', onListings, 'grid'], ['builders', 'Developers', onListings, 'people'],
         ['corridors', 'Corridors', onAssess, 'map'], ['media', 'Media', canMedia() && onListings, 'image']]],
       ['Enquiries', [['enquiries', 'All enquiries', has('advisor'), 'inbox'], ['requirements', 'Customer requirements', has('advisor'), 'user'],
         ['opinions', 'Second opinions', has('advisor') || has('approver'), 'chat'], ['brochures', 'Brochure requests', has('advisor'), 'doc']]],
@@ -753,10 +753,95 @@
       </div></div>`;
     wireShell(v);
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
-    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, crm: cCrm, people: cPeople, audit: cAudit,
+    await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, collections: cColl, crm: cCrm, people: cPeople, audit: cAudit,
       requirements: (b, x) => cEnq(b, x, 'requirements'), brochures: (b, x) => cEnq(b, x, 'brochure'), builders: cDev, media: cMediaTab,
       opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
+  }
+
+  /* ================= Listings → Collections (1 Jan 2027, Residential Discovery revamp) =================
+     A light page, not a content system: the seven homepage collections with their name, write-up, position and whether
+     they show, and the homes in each in the order they appear. First Look is always first and always shown. A Super
+     Admin edits; the rest of the team can look. Every change is in the audit log (the database writes it). */
+  async function cColl(box, _x, notice = '') {
+    const [cq, pq] = await Promise.all([
+      sb.from('homepage_collections').select('*').order('display_order'),
+      sb.from('projects').select('id, name, listing_state, is_sample, homepage_collection, launch_classification, collection_order').order('name'),
+    ]);
+    if (cq.error || pq.error) { box.innerHTML = `<p>${esc(nice(cq.error || pq.error))}</p><p class="mute">Collections need the 1 Jan 2027 database change.</p>`; return; }
+    const boss = has('admin'), cols = cq.data || [], rows = (pq.data || []).filter(r => r.listing_state !== 'delisted');
+    // Keep the names the rest of the console and the site use in step with the database.
+    window.BL.homeCollections = cols.map(c => ({ key: c.key, name: c.name, write: c.write_up || '', accent: c.accent || '', order: c.display_order, visible: c.visible }));
+    const inCol = k => rows.filter(r => r.homepage_collection === k)
+      .sort((a, b) => ((a.collection_order ?? 1e6) - (b.collection_order ?? 1e6)) || a.name.localeCompare(b.name));
+    const unc = rows.filter(r => !r.homepage_collection);
+    const stateTag = r => `<span class="tag ${r.listing_state}">${esc(LSTATE[r.listing_state] || r.listing_state)}</span>${r.is_sample ? ' <span class="label">Sample</span>' : ''}`;
+    const moveSel = (r, here) => `<label class="sel ccmove"><span class="sr">Move ${esc(r.name)} to</span><select data-move="${esc(r.id)}">
+      <option value="">Move to…</option>
+      ${cols.flatMap(c => c.key === 'first_look' ? [['first_look:eoi', 'First Look · EOI'], ['first_look:newly_launched', 'First Look · Newly launched']] : [[c.key, c.name]])
+        .filter(([v]) => v.split(':')[0] !== here || (here === 'first_look' && v !== 'first_look:' + r.launch_classification))
+        .map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}
+      ${r.listing_state !== 'published' && here ? '<option value="-">Not in a collection</option>' : ''}</select></label>`;
+    const home = (r, i, list, key) => `<li><b>${esc(r.name)}</b> ${stateTag(r)}${r.launch_classification ? ` <span class="mute">· ${esc(LAUNCH_NAME[r.launch_classification])}</span>` : ''}
+      ${boss ? `<span class="ract">${key ? `<button class="lk" type="button" data-up="${esc(r.id)}" data-k="${esc(key)}" ${i ? '' : 'disabled'} aria-label="Move ${esc(r.name)} up">Up</button><button class="lk" type="button" data-down="${esc(r.id)}" data-k="${esc(key)}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move ${esc(r.name)} down">Down</button>` : ''}${moveSel(r, key)}</span>` : ''}</li>`;
+    box.innerHTML = `<p class="mute">The homepage shows First Look first, then each collection that has a published home, in the position set here. A home sits in one collection only; moving it takes it out of the old one. ${boss ? '' : 'Only a Super Admin can change collections.'}</p>
+      ${unc.some(r => r.listing_state === 'published' && !r.is_sample) ? `<div class="cpanel"><h2 class="h-s">Published homes not in a collection</h2><p class="mute">They show only under All homes until they have one.</p><ul class="cclist">${unc.filter(r => r.listing_state === 'published').map((r, i, l) => home(r, i, l, '')).join('')}</ul></div>` : ''}
+      ${cols.map(c => {
+        const list = inCol(c.key), fl = c.key === 'first_look', dis = boss ? '' : ' disabled';
+        return `<section class="cpanel cccol" aria-labelledby="cc-${c.key}-h"><h2 class="h-m" id="cc-${c.key}-h">${esc(c.name)} <span class="mute">· ${list.filter(r => r.listing_state === 'published').length} published</span></h2>
+          <form data-cform="${esc(c.key)}" novalidate><div class="lgrid">
+            <label class="inp"><span>Name</span><input name="name" maxlength="60" required value="${esc(c.name)}"${dis}></label>
+            ${fl ? '<p class="fine dk">First Look is always first and always shown. With no launch listed, it says "Waiting for the next launch near you?" with Notify me.</p>'
+              : `<label class="inp"><span>Position on the homepage, 1 comes right after First Look</span><input name="display_order" type="number" min="1" max="99" step="1" value="${esc(c.display_order)}"${dis}></label>
+                 <label class="consent"><input type="checkbox" name="visible"${c.visible ? ' checked' : ''}${dis}><span>Show on the homepage when it has homes</span></label>`}
+          </div>
+          <label class="inp ta"><span>Supporting write-up</span><textarea name="write_up" rows="2" maxlength="300"${dis}>${esc(c.write_up || '')}</textarea></label>
+          ${fl ? `<label class="inp"><span>Second line, in brick red</span><input name="accent" maxlength="120" value="${esc(c.accent || '')}"${dis}></label>` : ''}
+          ${boss ? '<button class="btn ghost" type="submit">Save</button>' : ''}</form>
+          <h3 class="h-s">Homes, in the order they show</h3>
+          ${list.length ? `<ol class="cclist">${list.map((r, i) => home(r, i, list, c.key)).join('')}</ol>` : '<p class="mute">No homes yet, so it does not show on the homepage.</p>'}
+        </section>`;
+      }).join('')}
+      <p class="done" id="ccmsg" role="status" hidden></p>`;
+    const msg = $('#ccmsg', box);
+    const report = t => { msg.hidden = false; msg.textContent = t; msg.tabIndex = -1; msg.focus(); };
+    if (notice) report(notice);
+    if (!boss) return;
+    $$('form[data-cform]', box).forEach(fm => fm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const k = fm.dataset.cform, g = n => fm.elements[n];
+      const row = { name: g('name').value.trim().replace(/\s+/g, ' '), write_up: g('write_up').value.trim() || null };
+      if (row.name.length < 2) return report('Give the collection a name of at least 2 characters.');
+      if (g('accent')) row.accent = g('accent').value.trim() || null;
+      if (g('display_order')) {
+        if (!g('display_order').checkValidity() || !g('display_order').value) return report('Use a whole number from 1 to 99 for the position.');
+        row.display_order = Number(g('display_order').value); row.visible = g('visible').checked;
+      }
+      const { error } = await sb.from('homepage_collections').update(row).eq('key', k);
+      if (error) return report(nice(error));
+      cColl(box, null, `${row.name} saved. Refresh the website to see it.`);
+    }));
+    const reorder = async (key, id, by) => {
+      const list = inCol(key), i = list.findIndex(r => r.id === id), j = i + by;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      const changes = list.map((r, n) => [r, n + 1]).filter(([r, n]) => r.collection_order !== n);
+      const res = await Promise.all(changes.map(([r, n]) => sb.from('projects').update({ collection_order: n }).eq('id', r.id).select('id').maybeSingle()));
+      const bad = res.find(x => x.error || !x.data);
+      if (bad) return report(bad.error ? nice(bad.error) : 'A home could not be moved. Refresh and try again.');
+      cColl(box, null, `Order saved for ${collName(key) || key}.`);
+    };
+    $$('[data-up]', box).forEach(b => b.addEventListener('click', () => reorder(b.dataset.k, b.dataset.up, -1)));
+    $$('[data-down]', box).forEach(b => b.addEventListener('click', () => reorder(b.dataset.k, b.dataset.down, 1)));
+    $$('select[data-move]', box).forEach(s => s.addEventListener('change', async () => {
+      const r = rows.find(x => x.id === s.dataset.move), v = s.value; if (!r || !v) return;
+      const [key, launch] = v === '-' ? [null, null] : v.split(':');
+      const to = key ? (collName(key) || key) + (launch ? ` (${LAUNCH_NAME[launch]})` : '') : 'no collection';
+      if (!confirm(`Move ${r.name} to ${to}? It leaves ${collName(r.homepage_collection) || 'where it is'}.`)) { s.value = ''; return; }
+      const { data, error } = await sb.from('projects').update({ homepage_collection: key, launch_classification: launch || null }).eq('id', r.id).select('id').maybeSingle();
+      if (error || !data) return report(error ? nice(error) : 'The home could not be moved. Refresh and try again.');
+      cColl(box, null, `${r.name} moved to ${to}.`);
+    }));
   }
 
   /* ================= Console shell: sidebar, phone menu, search, counts ================= */
@@ -1002,13 +1087,15 @@
   // than one type (a site visit is also about a project). YES Test and True Cost requests are those sent from those pages,
   // which always carry the client's consent. Second opinions also have their own work screen (Second opinions).
   const ENQ_TYPES = [['general', 'General enquiry'], ['project', 'About a project'], ['requirements', 'Home requirements'], ['opinion', 'Second opinion'],
-    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['interest', 'Interest before launch'], ['service', 'Land or retail leasing']];
+    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['interest', 'Interest before launch'], ['launch', 'Upcoming launch interest'], ['service', 'Land or retail leasing']];
   const INTEREST_TAG = 'Interest before launch'; // set by the register-interest form on EOI-stage projects (lead.js)
+  const LAUNCH_TAG = 'Upcoming Launch Interest'; // 1 Jan 2027: launch alerts (lead.js), never an EOI until the buyer confirms afresh
   const TOOL_PAGE = /(^|[#/])(yes-test|true-cost)(\/|$)/;
   const enqTypes = r => {
     const pl = r.payload || {}, t = [];
     if (r.item === 'eoi') t.push('eoi', 'interest');
     else if (pl.open_items === INTEREST_TAG) t.push('interest');
+    else if (pl.open_items === LAUNCH_TAG) t.push('launch');
     else if (r.kind === 'second_opinion' || pl.intent === 'second_opinion') t.push('opinion');
     else if (pl.intent === 'price') t.push('brochure');
     else if (pl.intent === 'shortlist' || r.kind === 'requirements' || pl.life_profile) t.push('requirements');
@@ -1101,10 +1188,12 @@
   // editor tab it lives on (30 Dec 2026).
   const LF = [
     ['name', 'Project name', 'text', 1, 'ess'], ['developer', 'Developer', 'text', 1, 'ess'], ['locality', 'Locality', 'text', 1, 'ess'],
-    ['micro_market', 'Micro-market', 'market', 1, 'ess'], ['home_type', 'Project type', 'type', 1, 'ess'], ['sales_stage', 'Project status', 'stage', 1, 'ess'],
+    ['micro_market', 'Micro-market', 'market', 1, 'ess'], ['home_type', 'Property type', 'type', 1, 'ess'], ['sales_stage', 'Project status', 'stage', 1, 'ess'],
     ['construction_status', 'Status wording on the page', 'text', 0, 'ess'], ['price_label', 'Price range or starting price', 'text', 2, 'ess'],
     ['configuration', 'Configurations', 'text', 2, 'ess'], ['possession', 'Possession timeline', 'text', 0, 'ess'], ['rera_number', 'K-RERA number', 'text', 0, 'ess'],
     ['eoi_route', 'EOI type, for example Online, non-paid', 'text', 0, 'ess'],
+    // 1 Jan 2027: the homepage collection (one per listing) and, inside First Look, the launch classification.
+    ['homepage_collection', 'Homepage Collection', 'coll', 2, 'ess'], ['launch_classification', 'Launch Classification', 'launch', 0, 'ess'],
     ['suits', 'Ideal customer profile', 'area', 0, 'adv'],
     ['sources', 'Source references, one link per line', 'lines', 2, 'media'], ['checked_on', 'Last verified on', 'date', 2, 'rev'],
   ];
@@ -1203,6 +1292,8 @@
   const TAB_NAME = Object.fromEntries(EDIT_TABS);
   // What a listing still lacks before it can go to the site, from its saved row or from the form.
   const gapsOf = (v, real) => {
+    // Fields from the 1 Jan 2027 database change: checked only where the listing (or the form) has them, so an older database still works.
+    const NEW_COLS = ['homepage_collection', 'launch_classification'];
     const out = [];
     // 31 Dec 2026 (Suraj): a project in its EOI stage (pre-launch) has no K-RERA registration and only an expected launch
     // price, so it needs that price but not configurations before it goes for approval.
@@ -1210,8 +1301,10 @@
     LF.forEach(([k, t, , req, tab]) => {
       const x = v[k], empty = Array.isArray(x) ? !x.length : x == null || String(x).trim() === '';
       if (pre && k === 'configuration') return;
+      if (NEW_COLS.includes(k) && !(k in v)) return;
       if ((req === 1 || (req === 2 && real)) && empty) out.push([tab, 'Fill in ' + (pre && k === 'price_label' ? 'Expected launch price' : t.replace(/, one link per line$/, ''))]);
     });
+    if ('homepage_collection' in v && v.homepage_collection === 'first_look' && !v.launch_classification) out.push(['ess', 'Choose a launch classification for First Look (EOI or Newly launched)']);
     if (real && v.checked_on) {
       if (ageDays(v.checked_on) < 0) out.push(['rev', 'Last verified on cannot be in the future']);
       else if (ageDays(v.checked_on) > VERIFY_DAYS) out.push(['rev', `Verify the details again: the last check is more than ${VERIFY_DAYS} days old`]);
@@ -1224,6 +1317,17 @@
   const DISCARD = 'You have unsaved changes to this listing. Leave without saving them?';
   const leaveOk = () => !EDIT.dirty || (confirm(DISCARD) && !(EDIT.dirty = false));
   addEventListener('beforeunload', e => { if (EDIT.dirty && location.hash.startsWith('#/console')) { e.preventDefault(); e.returnValue = ''; } });
+
+  // 1 Jan 2027: the seven homepage collections (names from the database copy boot.js loaded, else data.js) and property types.
+  const COLLS = () => (window.BL.homeCollections || []).slice().sort((a, b) => a.order - b.order);
+  const collName = k => (COLLS().find(c => c.key === k) || {}).name || '';
+  const LAUNCH_NAME = { eoi: 'EOI', newly_launched: 'Newly launched' };
+  const SUBS = () => (window.BLUI && window.BLUI.SUBTYPES) || [];
+  const LEGACY = { apartment: 'apartment', duplex: 'apartment', penthouse: 'apartment', independent_villa: 'villa', courtyard_villa: 'villa',
+    row_villa: 'rowvilla', villament: 'villament', residential_plot: 'plot', villa_plot: 'plot', farmhouse: 'farm', managed_farmland: 'farm', weekend_home: 'farm' };
+  const primaryOfSub = sub => (SUBS().find(([, , xs]) => xs.some(x => x[0] === sub)) || [])[0] || '';
+  const subName = sub => (SUBS().flatMap(([, , xs]) => xs).find(x => x[0] === sub) || [])[1] || '';
+  const uncategorised = r => !r.is_sample && r.listing_state === 'published' && 'homepage_collection' in r && !r.homepage_collection;
 
   async function cList(box, editId, notice = '', editTab = '') {
     EDIT.dirty = false;
@@ -1297,12 +1401,17 @@
     };
     const verified = r => r.is_sample ? '<span class="mute">Sample</span>'
       : `${r.checked_on ? esc(when(r.checked_on)) : '<span class="mute">Not verified</span>'}${needsCheck(r) ? '<br><span class="tag warn">Needs verification</span>' : ''}`;
-    box.innerHTML = `<div class="crow"><p class="mute">${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}. Add a draft, fill in its tabs, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project</button>' : ''}</div>
+    const hasColl = rows.some(r => 'homepage_collection' in r), unc = rows.filter(uncategorised);
+    const collCell = r => !('homepage_collection' in r) ? '' : r.homepage_collection
+      ? esc(collName(r.homepage_collection) || r.homepage_collection) + (r.launch_classification ? `<br><span class="mute">${esc(LAUNCH_NAME[r.launch_classification] || '')}</span>` : '')
+      : uncategorised(r) ? '<span class="tag warn">Needs a collection</span>' : '<span class="mute">Not chosen</span>';
+    box.innerHTML = `${unc.length ? `<div class="cpanel"><p><b>${unc.length} published ${unc.length === 1 ? 'listing is' : 'listings are'} not in a homepage collection yet:</b> ${unc.map(r => esc(r.name)).join(', ')}. ${unc.length === 1 ? 'It shows' : 'They show'} only under All homes until a Super Admin picks a collection with Edit.</p></div>` : ''}
+      <div class="crow"><p class="mute">${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}. Add a draft, fill in its tabs, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <span class="mute">· sent ${when(c.submitted_at)}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${rejected.length ? `<div class="cpanel"><h2 class="h-s">Changes not approved in the last 30 days</h2><ul class="chg">${rejected.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.keys(c.proposed || {}).map(k => k.replace(/_/g, ' ')).join(', '))} · ${when(c.reviewed_at)}${c.review_note ? ' · Reason: ' + esc(c.review_note) : ''}</span></li>`).join('')}</ul></div>` : ''}
-      ${fbar('fl', 'Project, developer or area', [['state', 'Status', Object.entries(LSTATE)], ['check', 'Verification', [['need', 'Needs verification'], ['ok', 'Verified']]], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
-      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Project</th><th>Developer</th><th>Location</th><th>Status</th><th>Last verified</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}" data-f-check="${needsCheck(r) ? 'need' : r.is_sample ? '' : 'ok'}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}${r.featured ? `<br><span class="mute">Featured · position ${esc(r.featured_order || 'not set')}</span>` : ''}</td>${cell(esc(r.developer || ''))}${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span>')}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason && r.listing_state === 'delisted' ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : '') + trail(r))}${cell(verified(r))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
+      ${fbar('fl', 'Project, developer or area', [['state', 'Status', Object.entries(LSTATE)], ...(hasColl ? [['coll', 'Collection', [...COLLS().map(c => [c.key, c.name]), ['none', 'Not in a collection']]]] : []), ['check', 'Verification', [['need', 'Needs verification'], ['ok', 'Verified']]], ['sample', 'Data', [['sample', 'Samples'], ['real', 'Real listings']]]])}
+      <div class="ctable-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Project</th><th>Developer</th><th>Location</th>${hasColl ? '<th>Collection</th>' : ''}<th>Status</th><th>Last verified</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
+      ${rows.map(r => `<tr data-s="${srch(r.name, r.developer, r.locality, r.micro_market, r.id)}" data-f-state="${esc(r.listing_state)}"${hasColl ? ` data-f-coll="${esc(r.homepage_collection || 'none')}"` : ''} data-f-check="${needsCheck(r) ? 'need' : r.is_sample ? '' : 'ok'}" data-f-sample="${r.is_sample ? 'sample' : 'real'}"><td><b>${esc(r.name)}</b>${r.is_sample ? ' <span class="label">Sample</span>' : ''}${r.featured ? `<br><span class="mute">Featured · position ${esc(r.featured_order || 'not set')}</span>` : ''}</td>${cell(esc(r.developer || ''))}${cell(esc(r.locality) + '<br><span class="mute">' + esc(r.micro_market) + '</span>')}${hasColl ? cell(collCell(r)) : ''}${cell('<span class="tag ' + r.listing_state + '">' + esc(LSTATE[r.listing_state] || r.listing_state) + '</span>' + (r.delist_reason && r.listing_state === 'delisted' ? '<br><span class="mute">' + esc(r.delist_reason) + '</span>' : '') + trail(r))}${cell(verified(r))}${cell(when(r.updated_at))}<td class="acts">${act(r)}</td></tr>`).join('')}
       </tbody></table></div><div id="cdetail"></div><p class="done" id="clmsg" data-delmsg role="status" hidden></p>`;
     const msg = $('#clmsg');
     const report = text => { msg.hidden = false; msg.textContent = text; msg.tabIndex = -1; msg.focus(); };
@@ -1321,13 +1430,23 @@
       const canFeature = has('admin') && present('featured');
       const hasDetail = present('amenities'), hasNotes = present('selection_reason'), hasDev = present('development');
       const hasSuits = present('suits'), hasSize = present('carpet_sqft_min');
+      const hasSub = present('property_subtype'), hasColl = present('homepage_collection');
       const D = (r.development && typeof r.development === 'object') ? r.development : {};
       const note0 = (NOTES[r.id] || {}).notes || '';
       const mk = req => req === 1 ? ' <abbr class="req" title="Needed to save">*</abbr>' : req === 2 ? ' <abbr class="req2" title="Needed before a real listing goes for approval">†</abbr>' : ' <i class="opt">Optional</i>';
       const inp = ([k, t, ty, req]) => {
         const val = r[k] == null ? '' : r[k];
         if (ty === 'market') return sel('lf-' + k, t + mk(req), [['', 'Choose'], ...window.BL.markets.map(m => [m, m])], val);
+        // 1 Jan 2027: property type and subtype, two separate choices; the subtype sets the older project type (kept hidden).
+        if (ty === 'type' && hasSub) {
+          const sub = r.property_subtype || '', prim = primaryOfSub(sub) || ({ villa: 'villa', rowvilla: 'villa', villament: 'villa' }[val] || val || '');
+          return `${sel('lf-ptype', 'Property type' + mk(1), [['', 'Choose'], ...SUBS().map(([p, n]) => [p, n])], prim)}
+            ${sel('lf-property_subtype', 'Subtype' + mk(1), [['', 'Choose'], ...((SUBS().find(x => x[0] === prim) || [, , []])[2])], sub)}
+            <input type="hidden" id="lf-${k}" value="${esc(val)}">`;
+        }
         if (ty === 'type') return sel('lf-' + k, t + mk(req), [['', 'Choose'], ...Object.entries(single)], val);
+        if (ty === 'coll') return hasColl ? `${sel('lf-' + k, t + mk(req), [['', 'Not in a collection yet'], ...COLLS().map(c => [c.key, c.name])], val)}` : '';
+        if (ty === 'launch') return hasColl ? `<div id="lf-launch-box">${sel('lf-' + k, t + mk(0), [['', 'Choose'], ['eoi', 'EOI'], ['newly_launched', 'Newly launched']], val)}</div>` : '';
         if (ty === 'stage') return sel('lf-' + k, t + mk(req), [['', 'Choose'], ...STAGES], val);
         if (ty === 'lines') return `<label class="inp ta"><span>${t}${mk(req)}</span><textarea id="lf-${k}" rows="3">${esc((val || []).join('\n'))}</textarea></label>`;
         if (ty === 'area') return `<label class="inp ta"><span>${t}${mk(req)}</span><textarea id="lf-${k}" rows="3" maxlength="600">${esc(val)}</textarea></label>`;
@@ -1349,6 +1468,8 @@
         <p class="fine dk lf-key"><abbr class="req">*</abbr> needed to save a draft. <abbr class="req2">†</abbr> needed before a real listing is sent for approval or published. Leave blank what is not confirmed: the site then says Not yet confirmed.</p>
         <form id="lf-form" class="lform" novalidate>
         ${panel('ess', `<div class="lgrid">${['name', 'developer', 'locality', 'micro_market', 'home_type', 'sales_stage', 'construction_status', 'price_label', 'configuration', 'possession', 'rera_number'].map(field).join('')}</div>
+          ${hasColl ? `<fieldset class="eoiopt"><legend>Homepage</legend><div class="lgrid">${field('homepage_collection')}${field('launch_classification')}</div>
+            <p class="fine dk" id="lf-coll-hint">Each published home sits in exactly one collection on the homepage. Moving it removes it from the old one. First Look needs a launch classification: EOI shows "Register interest" and takes buyers' interest; Newly launched stays until you change it. It is separate from the project status. ${has('approver') ? '' : 'Only a Super Admin can change the collection of a published home.'}</p></fieldset>` : ''}
           <p class="fine dk" id="lf-pre-hint" hidden>EOI stage: there is no K-RERA registration yet, so the site shows only the expected launch price, marked Expected, and visitors can register their interest. At launch, change the status, add the K-RERA number and the launch price, and follow up everyone who registered interest.</p>
           <p class="fine dk">Write the price as the developer states a range or starting price, for example ₹1.6 Cr to ₹2.4 Cr. The site always calls it indicative.</p>
           <div class="checks">
@@ -1371,7 +1492,7 @@
         ${panel('adv', `${hasNotes ? (has('admin')
             ? `<label class="inp ta"><span>Why Brickloop selected this project${mk(0)}</span><textarea id="lf-selection_reason" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_reason || '')}</textarea></label>
                <label class="inp ta"><span>Important compromises${mk(0)}</span><textarea id="lf-selection_compromise" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_compromise || '')}</textarea></label>
-               <p class="fine dk" id="lf-notes-hint">Public. Up to 400 characters each, backed by the sources. The card shows the first; the project page shows both. The homepage Selection shows a featured, published home only when both are written. Only a Super Admin can change them.</p>`
+               <p class="fine dk" id="lf-notes-hint">Public on the project page only, once a visitor opens the home (1 Jan 2027). Up to 400 characters each, backed by the sources. Only a Super Admin can change them.</p>`
             : ro('Why Brickloop selected this project', r.selection_reason) + ro('Important compromises', r.selection_compromise) + '<p class="fine dk">Only a Super Admin writes these two notes.</p>') : ''}
           ${hasDev ? `<label class="inp ta"><span>Key strengths, one per line${mk(0)}</span><textarea id="lf-strengths" rows="4" aria-describedby="lf-str-hint">${esc((Array.isArray(r.strengths) ? r.strengths : []).join('\n'))}</textarea></label><p class="fine dk" id="lf-str-hint">Public. Up to 8 lines of 200 characters, each one you can back with a source.</p>` : ''}
           ${hasSuits ? field('suits') : ''}
@@ -1463,6 +1584,22 @@
         lab('rera_number', pre ? 'K-RERA number (comes at launch)' : 'K-RERA number', 0);
         const h = $('#lf-pre-hint', f); if (h) h.hidden = !pre;
       };
+      // 1 Jan 2027: the subtype list follows the property type; plots and farmland hide the apartment-only fields.
+      const ptSel = $('#lf-ptype', f), subSel = $('#lf-property_subtype', f), legacy = $('#lf-home_type', f);
+      const syncType = () => {
+        if (!ptSel) return;
+        const p = ptSel.value, list = (SUBS().find(x => x[0] === p) || [, , []])[2], keep = subSel.value;
+        subSel.innerHTML = `<option value="">Choose</option>` + list.map(([k, t]) => `<option value="${esc(k)}"${k === keep ? ' selected' : ''}>${esc(t)}</option>`).join('');
+        if (!list.some(x => x[0] === keep)) subSel.value = list.length === 1 ? list[0][0] : '';
+        legacy.value = LEGACY[subSel.value] || '';
+        const land = p === 'plot' || p === 'farm';
+        const cfgLab = $('#lf-configuration', f); if (cfgLab && cfgLab.previousElementSibling && stageSel.value !== 'pre_launch') cfgLab.previousElementSibling.innerHTML = (land ? 'Plot or land sizes' : 'Configurations') + mk(2);
+        ['#lf-carpet_sqft_min', '#ld-towers', '#ld-floors'].forEach(id => { const el = $(id, f); const box3 = el && (el.closest('fieldset') && id.startsWith('#lf-carpet') ? el.closest('fieldset') : el.closest('label')); if (box3) box3.hidden = land; });
+      };
+      if (ptSel) { ptSel.addEventListener('change', syncType); subSel.addEventListener('change', () => { legacy.value = LEGACY[subSel.value] || ''; }); syncType(); }
+      const collSel = $('#lf-homepage_collection', f), lbox = $('#lf-launch-box', f);
+      const syncColl = () => { if (!collSel || !lbox) return; lbox.hidden = collSel.value !== 'first_look'; if (lbox.hidden) $('#lf-launch_classification', f).value = ''; };
+      if (collSel) { collSel.addEventListener('change', syncColl); syncColl(); }
       stageSel.addEventListener('change', () => { if (!wording.value.trim() || STAGES.some(x => x[1] === wording.value.trim())) wording.value = stageName(stageSel.value) || ''; syncEoi(); syncPre(); drawCheck(); });
       syncEoi(); syncPre();
       const close = () => { if (!leaveOk()) return; EDIT.dirty = false; d.innerHTML = ''; };
@@ -1521,6 +1658,13 @@
           tryTab('adv', () => { row.strengths = lines('#lf-strengths', 8, 200, 'key strengths'); });
         }
         ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
+        if (hasSub && $('#lf-property_subtype', f)) {
+          row.property_subtype = $('#lf-property_subtype', f).value || null;
+          if (!row.property_subtype) errs.push(['ess', 'Choose the property type and its subtype.']);
+          else row.home_type = LEGACY[row.property_subtype];
+        }
+        if (!hasColl) { delete row.homepage_collection; delete row.launch_classification; }
+        else if (row.homepage_collection !== 'first_look') row.launch_classification = null;
         if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
         if (canFeature) {
           const pos = $('#lf-featured_order', f);
@@ -1531,6 +1675,7 @@
         if (hasNotes && has('admin')) ['selection_reason', 'selection_compromise'].forEach(k => { row[k] = $('#lf-' + k, f).value.trim() || null; });
         const real = !row.is_sample;
         if (row.name && (row.name.length < 2 || row.name.length > 120)) errs.push(['ess', 'Use 2 to 120 characters for the project name.']);
+        if (hasColl && !isNew && r.listing_state === 'published' && !row.is_sample && !row.homepage_collection && r.homepage_collection) errs.push(['ess', 'A published home needs a homepage collection. Pick one, or unpublish it first.']);
         // Sending for approval needs what publishing needs, so an incomplete or unverified real listing never reaches the site.
         gapsOf(row, send && real).forEach(g => errs.push([g[0], g[1] + '.']));
         // 31 Dec 2026: leaving the EOI stage means the project has launched, with its K-RERA number and launch price.

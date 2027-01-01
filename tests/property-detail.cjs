@@ -103,13 +103,15 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   const tools = $$('.xtools a:not(.wa)', v).map(a => a.getAttribute('href'));
   assert.deepEqual(tools, ['#/yes-test/full', '#/true-cost/full']); // 30 Dec: Compare is off the customer site
   assert.ok(!$('a[href^="#/compare"]', v), 'no Compare link on the property page');
-  assert.ok($('#p-ask form', v), 'the site visit form beside the page');
-  assert.ok($('.lnav [data-lead="site_visit"][data-project="full"]', v), 'Book a visit in the bar');
+  // 1 Jan 2027: the page leads with the brochure and layouts by email, then Speak to an advisor; a site visit stays a link.
+  assert.ok($('#p-ask form[data-intent="brochure"]', v), 'the brochure request form beside the page');
+  assert.ok($('.lnav [data-lead="brochure"][data-project="full"]', v), 'Request brochure & layouts in the bar');
+  assert.ok($('#p-ask [data-lead="callback"][data-project="full"]', v) && $('#p-ask [data-lead="site_visit"][data-project="full"]', v), 'Speak to an advisor and Book a site visit beside it');
   const wa = $('#p-docs a.wa', v);
   assert.equal(wa.href, 'https://wa.me/916362880197?text=' + encodeURIComponent('Hi Brickloop, I would like to know more about Full Home.'));
   assert.match($('#p-ask .lalt', v).textContent, /WhatsApp us/);
   assert.equal($('#abWa').href, wa.href, 'the phone bar WhatsApp names the home too');
-  ok('YES Test, Compare and True Cost links, the visit form, Book a visit and WhatsApp are all on the page');
+  ok('YES Test and True Cost links, the brochure form, Speak to an advisor, a site visit and WhatsApp are all on the page');
 
   assert.equal(w.document.title, 'Full Home · Brickloop');
   assert.match(meta('description'), /^Full Home by Real Developer in Hebbal, North Bengaluru\. 3 BHK\. From ₹1\.6 Cr\. Under construction\. K-RERA PRM/);

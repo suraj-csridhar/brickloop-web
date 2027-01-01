@@ -1,3 +1,4 @@
+// Replaced on 1 Jan 2027: the homepage Selection and the Life Profile are gone; tests/browser/collections.mjs checks the new homepage.
 // Homepage edits of 23 Dec 2026: the shorter hero, The Brickloop Selection (0 to 3 homes) and one story inside the
 // Life Profile. Runs against a local copy of the site with the database stood in by fixtures; nothing reaches Supabase.
 // Usage: serve the repo (python3 -m http.server 8765), then

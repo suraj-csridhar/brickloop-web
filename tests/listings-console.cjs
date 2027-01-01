@@ -177,6 +177,7 @@ async function bootTests() {
     w.eval(file('data.js'));
     const asked = [];
     w.fetch = async url => {
+      if (url.includes('/homepage_collections?')) return { ok: true, status: 200, json: async () => [] }; // 1 Jan 2027: collection names, not counted
       asked.push(url);
       if (older && url.includes('featured')) return { ok: false, status: 400, json: async () => ({}) };
       const rows = [
@@ -195,11 +196,11 @@ async function bootTests() {
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[true,true,false]');
       ok('the public site asks for published homes only, featured first in position order, and marks them');
     } else {
-      // Newest query (30 Dec development and strengths), then Selection notes and BL-020 detail, then without the notes,
-      // then featured without detail, then no featured columns at all
-      assert.equal(asked.length, 5);
-      assert.doesNotMatch(asked[4], /featured/);
-      assert.match(asked[4], /order=created_at\.asc/);
+      // Newest query (1 Jan 2027 collections), then 30 Dec development and strengths, then Selection notes and BL-020 detail,
+      // then without the notes, then featured without detail, then no featured columns at all
+      assert.equal(asked.length, 6);
+      assert.doesNotMatch(asked[5], /featured/);
+      assert.match(asked[5], /order=created_at\.asc/);
       assert.equal(w.BL.source, 'live');
       assert.equal(JSON.stringify(w.BL.listings.map(l => l.featured)), '[false,false,false]');
       ok('before the database change, the site falls back to its earlier order and still lists homes');
