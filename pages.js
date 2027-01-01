@@ -407,7 +407,7 @@
     <section class="sec" id="credentials" aria-labelledby="cred-h" tabindex="-1"><div class="wrap"><h2 class="h-l" id="cred-h">Credentials</h2><div class="facts">${[['Trade name', 'Brickloop Advisors'], ['GSTIN', '29KENPS1135D1Z6'], ['K-RERA agent registration', 'PRM/KA/RERA/1251/446/AG/250514/005771'], ['Registered address', 'Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016'], ['Contact', '+91 63628 80197 · info@brickloop.co.in']].map(([k, d]) => `<div><span>${k}</span><b>${esc(d)}</b></div>`).join('')}</div></div></section>` + cta();
     if (story) {
       if (window.BLAdvise) window.BLAdvise($('.adv', v));
-      else if (!$('#advise-js')) { const s = document.createElement('script'); s.id = 'advise-js'; s.src = 'advise.js?v=20261229adv'; s.onerror = () => { s.remove(); $$('.adv-on').forEach(x => x.classList.remove('adv-on')); }; document.head.appendChild(s); }
+      else if (!$('#advise-js')) { const s = document.createElement('script'); s.id = 'advise-js'; s.src = 'advise.js?v=20270101ab'; s.onerror = () => { s.remove(); $$('.adv-on').forEach(x => x.classList.remove('adv-on')); }; document.head.appendChild(s); }
     }
     return 'About Brickloop';
   }

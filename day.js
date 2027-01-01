@@ -6,7 +6,7 @@
   'use strict';
   var root = document.documentElement;
   if (!root.classList.contains('day')) return;
-  var PAPER = '#f7f4ee', INK = '#141413', SPOT = '#d9381e';
+  var PAPER = '#ffffff', INK = '#222222', SPOT = '#c6a15b';
 
   /* ================= SETTINGS: change the journey here =================
      Shots: x = point of the drawing (0-1300) at the centre of the screen, zoom = 1 fills the width,
@@ -224,9 +224,9 @@
           ctx.fillStyle = f; ctx.fillRect(Math.min(q[0], q[1]), 60, 280, IH);
         });
       };
-      soften(PAPER, 'rgba(247,244,238,0)');
+      soften(PAPER, 'rgba(255,255,255,0)');
       ctx.save(); ctx.beginPath(); ctx.arc((sun.x - cam.x) / cam.s, (sun.y - cam.y) / cam.s, sun.r / cam.s, 0, 7); ctx.clip();
-      soften(SPOT, 'rgba(217,56,30,0)'); ctx.restore();     // the edge fades the drawing, never the sun
+      soften(SPOT, 'rgba(198,161,91,0)'); ctx.restore();     // the edge fades the drawing, never the sun
       ctx.globalAlpha = 1;
     }
   }
@@ -240,7 +240,7 @@
     var near = clamp((s - 3.2) / 3.5, 0, 1), cx = (WIN.x0 + WIN.x1) / 2, r = (WIN.x1 - WIN.x0) / 2, cy = WIN.top + r, o = r + 7;
     if (near > 0) {
       ctx.globalAlpha = near; ctx.fillStyle = '#1d1d1b'; ctx.fillRect(cx - 230, cy - 200, 460, 400);
-      ctx.strokeStyle = 'rgba(247,244,238,.30)'; ctx.lineWidth = .16; ctx.beginPath();      // the brick wall, as line work
+      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = .16; ctx.beginPath();      // the brick wall, as line work
       for (var row = 0, by = cy - 60; by < cy + 90; by += 2.6, row++) {
         ctx.moveTo(cx - 170, by); ctx.lineTo(cx + 170, by);
         for (var bx = cx - 170 + (row % 2) * 3.6; bx < cx + 170; bx += 7.2) { ctx.moveTo(bx, by); ctx.lineTo(bx, by + 2.6); }

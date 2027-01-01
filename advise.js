@@ -3,7 +3,7 @@
    A small ink renderer on a 2D canvas: no library. If anything fails, the still page shows. */
 (function () {
   'use strict';
-  var SHEET = '#fffdf8', INK = '#141413', SPOT = '#d9381e', SHADE = '#dcd7cc', MID = '#ece8de';
+  var SHEET = '#ffffff', INK = '#222222', SPOT = '#c6a15b', SHADE = '#dddddd', MID = '#ebebeb';
 
   /* ================= SETTINGS =================
      Shots: at = point of the plan in the middle (metres), span = metres across the drawing area, pitch and turn in degrees,
