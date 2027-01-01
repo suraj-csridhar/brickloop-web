@@ -30,6 +30,15 @@
   // 1 Jan 2027: launch alerts for upcoming projects not yet open to EOIs (spec section 13A). Kept apart from interest in a
   // particular pre-launch project and from official EOIs; never turned into an EOI without the buyer confirming it afresh.
   const LAUNCH_TAG = 'Upcoming Launch Interest';
+  // 1 Jan 2027 (defect resolution BL-04): a registered project awaiting the developer's official EOIs takes "notify me"
+  // requests; a project with an open, approved EOI window takes EOI requests, each confirmed afresh by the buyer. Both are
+  // kept apart from general launch interest, and neither is ever turned into an official EOI without the buyer.
+  const EOI_NOTIFY_TAG = 'Notify when EOIs open', EOI_REQ_TAG = 'EOI requested';
+  // BL-13: each document request says which document and how it will reach the buyer (the database tracks each one).
+  const DOC_TAG = { brochure: { available: 'Brochure, by email', via_advisor: 'Brochure, by email', unavailable: 'Brochure, notify when available' },
+    layout: { available: 'Floor plans, by email', via_advisor: 'Floor plans, by email', unavailable: 'Floor plans, notify when available' } };
+  const docOf = fm => (fm.dataset.doc === 'layout' ? 'layout' : 'brochure');
+  const docStateOf = (fm, l) => fm.dataset.docstate || (window.BLUI && window.BLUI.docState && l ? window.BLUI.docState(l, docOf(fm)) : 'via_advisor');
   const INTENT = {
     site_visit: {
       h: l => l ? `Book a visit to ${l.name}` : 'Book a site visit',
@@ -56,6 +65,16 @@
       b: 'Register my interest', ok: 'Your interest is registered. An advisor will call you when it launches.', as: 'callback',
     },
     // Saved as a requirement (shortlist) marked "Upcoming Launch Interest", with the buyer's location, budget, type and size.
+    eoi_notify: {
+      h: l => l ? `Notify me when EOIs open for ${l.name}` : 'Notify me when EOIs open',
+      p: 'The developer has not opened official expressions of interest (EOIs) yet. Leave your details and we let you know when they open. Nothing is booked or paid, and no home is allocated.',
+      b: 'Notify me when EOIs open', ok: 'We will let you know when official EOIs open. Nothing has been booked.', as: 'callback',
+    },
+    eoi_request: {
+      h: l => l ? `Request an EOI for ${l.name}` : 'Request an EOI',
+      p: 'The developer is taking official EOIs. An advisor calls you to complete yours with the developer. Nothing is booked or paid here, and no home is allocated until the developer confirms.',
+      b: 'Request an EOI', ok: 'Your EOI request is in. An advisor will call you to complete it with the developer. Nothing is allocated until the developer confirms.', as: 'callback',
+    },
     launch_alert: {
       h: () => 'Launch alerts',
       p: 'Tell us what you are looking for. When a project that fits is announced near you, an advisor lets you know. There is nothing to book or pay, and no allocation is promised.',
@@ -69,12 +88,12 @@
     // 30 Dec 2026: the project page offers the brochure and floor plans by email only, never as a download. It is saved as a
     // price request (the same request the database and CRM already know: "price sheet and floor plans"), marked so the console
     // can show it under Brochure and layout requests. An email address is needed, because that is how it is sent.
+    // 1 Jan 2027 (BL-13): the wording follows the document's availability (DOC in app.js); this is the fallback.
+    // The confirmation never says the document was sent: the request is tracked until it is.
     brochure: {
-      h: l => l ? `Brochure and floor plans for ${l.name}` : 'Brochure and floor plans',
-      // 31 Dec 2026 (Suraj): brochures are not on the site yet, so the form says it will be mailed on request. Each request
-      // also emails the team (supabase/migrations/20261231040000_brochure_notify.sql).
-      p: 'The brochure is not on the site yet. It will be mailed to your email on request: leave your email address and we will send it with the floor plans.',
-      b: 'Email me the brochure', ok: 'Your request is in. We will mail the brochure to your email.', as: 'price',
+      h: l => l ? `Brochure for ${l.name}` : 'Project brochure',
+      p: 'Our advisor will obtain the latest brochure and email it to you.',
+      b: 'Request brochure', ok: 'Your request is in. We will email the brochure to you once we have the latest version.', as: 'price',
     },
     second_opinion: {
       h: l => l ? `A second opinion on ${l.name}` : 'Get a second opinion',
@@ -189,7 +208,17 @@
 
   // o: project, unit, units (list), area, home (names), msg, open (Yes Test items), full (contact page), title, page
   function form(intent, o = {}) {
-    const I = INTENT[intent] || INTENT.callback, l = home(o.project), id = 'lf' + (++n);
+    let I = INTENT[intent] || INTENT.callback;
+    const l = home(o.project), id = 'lf' + (++n);
+    if (intent === 'brochure' && window.BLUI && window.BLUI.DOC) {
+      const k = o.doc === 'layout' ? 'layout' : 'brochure', st = o.docState || (l ? window.BLUI.docState(l, k) : 'via_advisor'), D = window.BLUI.DOC[st];
+      const what = k === 'layout' ? 'floor plans' : 'brochure';
+      I = { ...I, h: x => `${k === 'layout' ? 'Floor plans' : 'Brochure'}${x ? ' for ' + x.name : ''}`, p: D[k === 'layout' ? 'pl' : 'p'], b: D[k === 'layout' ? 'bl' : 'b'],
+        ok: st === 'unavailable' ? `We will let you know when the ${what} ${k === 'layout' ? 'are' : 'is'} available.`
+          : st === 'available' ? `Your request is in. We will email the approved ${what} to you.`
+          : `Your request is in. An advisor will get the latest ${what} and email ${k === 'layout' ? 'them' : 'it'} to you.` };
+      o = { ...o, doc: k, docState: st };
+    }
     // Signed in with enough on file: start from the account and show the fields folded away.
     const pre = acctReady() ? acct : null, kept = me();
     const m = pre ? { name: pre.name, phone: kept.phone || pre.phone, email: kept.email || pre.email } : kept;
@@ -203,17 +232,23 @@
     if (intent === 'shortlist') {
       // An area passed in (a neighbourhood page) is ticked when it is one of the choices, or written into the localities box.
       const inList = o.area && AREAS().includes(o.area);
+      // BL-10: filters picked on the homepage come along (budget, area, type, size), so nothing is asked twice.
+      let pf = {}; try { pf = o.prefill ? JSON.parse(o.prefill) : {}; } catch (e) { pf = {}; }
       extra = `<fieldset class="chips"><legend>Buying for <i>Optional</i></legend>${PURPOSE.map(([v, t], i) =>
           `<label><input type="radio" name="purpose" value="${v}" id="${id}-purpose-${i}"><span>${t}</span></label>`).join('')}</fieldset>
-        <div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'timeline', 'When do you plan to buy?', BUY)}</div>
-        ${chips(id, 'loc', 'Preferred areas <i>Pick any</i>', AREAS(), 'checkbox', inList ? o.area : '')}
-        <details class="lmore"${o.area && !inList ? ' open' : ''}><summary>Add more detail <i>Optional</i></summary>
-          ${chips(id, 'ptype', 'Property type', TYPES, 'checkbox')}
-          ${chips(id, 'size', 'Configuration', SIZES, 'checkbox')}
+        <div class="two">${select(id, 'budget', 'Budget', BUDGETS, pf.budget)}${select(id, 'timeline', 'When do you plan to buy?', BUY)}</div>
+        ${chips(id, 'loc', 'Preferred areas <i>Pick any</i>', AREAS(), 'checkbox', inList ? o.area : pf.loc)}
+        <details class="lmore"${(o.area && !inList) || pf.ptype || pf.size ? ' open' : ''}><summary>Add more detail <i>Optional</i></summary>
+          ${chips(id, 'ptype', 'Property type', TYPES, 'checkbox', pf.ptype)}
+          ${chips(id, 'size', 'Configuration', SIZES, 'checkbox', pf.size)}
           <label class="inp"><span>Specific localities</span><input id="${id}-localities" name="localities" maxlength="160" autocomplete="off" value="${esc(o.area && !inList ? o.area : '')}" aria-describedby="${id}-localities-h"></label>
           <p class="hint" id="${id}-localities-h">For example Hebbal, Thanisandra. Separate with commas.</p>
           <label class="inp ta"><span>Anything else that matters</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
         </details>`;
+    }
+    if (intent === 'eoi_request') {
+      extra = `<label class="consent"><input type="checkbox" name="eoiConfirm" required aria-describedby="${id}-eoiConfirm-e"><span>I want Brickloop to request an EOI for me with ${esc(l ? l.dev || 'the developer' : 'the developer')}. I understand this does not book or allocate a home.</span></label>
+        <p class="err" id="${id}-eoiConfirm-e"></p>`;
     }
     if (intent === 'launch_alert') {
       extra = `${chips(id, 'loc', 'Preferred location <i>Pick any</i>', AREAS(), 'checkbox')}
@@ -230,7 +265,7 @@
       + `<div class="two">${select(id, 'budget', 'Budget', BUDGETS)}${select(id, 'area', 'Area', AREAS())}</div>`
       + `<label class="sel"><span>When</span><select id="${id}-timeline" name="timeline"><option value="">Just exploring</option>${['Within 3 months', 'Within 6 months', 'Within a year'].map(t => `<option>${t}</option>`).join('')}</select></label>`;
     if (o.full || intent === 'second_opinion') extra += `<label class="inp ta"><span>Anything we should know <i>Optional</i></span><textarea name="message" rows="3" maxlength="${o.open ? 780 : 1000}"></textarea></label>`;
-    const data = { intent, role: isService(intent) ? (o.role || '') : '', sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
+    const data = { doc: intent === 'brochure' ? o.doc || '' : '', docstate: intent === 'brochure' ? o.docState || '' : '', intent, role: isService(intent) ? (o.role || '') : '', sourcing: o.profile ? (o.sourcing ? 'search' : 'review') : '', project: l ? l.id : '', unit: o.unit || '', area: o.area || '', home: o.home || '', msg: o.msg || '', open: o.open || '', page: o.page || '' };
     return `<form class="form lead" novalidate data-fid="${id}"${pre ? ' data-acct="1"' : ''} ${o.title === false ? '' : `aria-labelledby="${id}-h" `}${Object.entries(data).filter(([, v]) => v).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>
       ${o.title === false ? '' : `<h3 class="lh" id="${id}-h">${esc(o.title || I.h(l))}</h3>`}
       ${o.lede === false ? '' : `<p class="lp">${esc(o.lede || I.p)}</p>`}
@@ -238,7 +273,7 @@
       <div class="lwho"${pre ? '' : ' hidden'}><p class="lwho-t">${pre ? esc(`Sending as ${m.name}, ${[m.phone, m.email].filter(Boolean).join(', ')}.`) : ''}</p><button type="button" class="lk">Change</button></div>
       <div class="lme"${pre ? ' hidden' : ''}>
       <div class="fld"><label class="inp"><span>Your name</span><input id="${id}-name" name="name" autocomplete="name" required maxlength="120" value="${esc(m.name || '')}" aria-describedby="${id}-name-e"></label><p class="err" id="${id}-name-e"></p></div>
-      <p class="hint" id="${id}-reach-h">${intent === 'brochure' ? 'We send the brochure by email. A mobile number is optional.' : 'A mobile number or an email is enough. Give both if you like.'}</p>
+      <p class="hint" id="${id}-reach-h">${intent === 'brochure' ? 'We send documents by email. A mobile number is optional.' : 'A mobile number or an email is enough. Give both if you like.'}</p>
       <div class="two">
         <div class="fld"><label class="inp"><span>Mobile number</span><input id="${id}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(m.phone || '')}" aria-describedby="${id}-reach-h ${id}-phone-h ${id}-phone-e"></label><p class="hint" id="${id}-phone-h">10 digits, or + and your country code</p><p class="err" id="${id}-phone-e"></p></div>
         <div class="fld"><label class="inp"><span>Email</span><input id="${id}-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" value="${esc(m.email || '')}" aria-describedby="${id}-reach-h ${id}-email-e"></label><p class="err" id="${id}-email-e"></p></div>
@@ -334,6 +369,7 @@
     if (/contact is needed/.test(m)) return 'Please add a mobile number or an email address.';
     if (/phone/.test(m)) return 'Please check the mobile number.';
     if (/too many/.test(m)) return 'We already have your request from this number. To add anything, WhatsApp us.';
+    if (/not taking EOIs/.test(m)) return 'This project is not taking EOIs right now. An advisor can tell you what is open: call or WhatsApp us.';
     if (/not taking enquiries/.test(m)) return 'This home is not taking enquiries right now. Call us about similar homes.';
     if (/email/.test(m)) return 'Please check the email address, or leave it empty.';
     if (/consent/.test(m)) return 'Please confirm how Brickloop may contact you about this request.';
@@ -391,7 +427,7 @@
     // A mobile, an email, or both (BL-QA-002). Each is checked when given.
     mark(fm, 'name', name.length < 2 ? 'Please add your name.' : ''); if (name.length < 2) bad.push(f.name);
     const noWay = !phone && !email;
-    const needEmail = d.intent === 'brochure' && !email;
+    const needEmail = d.intent === 'brochure' && !email;   // documents go by email (BL-13); a mobile stays optional
     const phoneMsg = needEmail ? '' : noWay ? 'Please add a mobile number or an email address.' : phone && !phoneOk(phone) ? 'Please enter a 10-digit mobile number, or + and your country code.' : '';
     mark(fm, 'phone', phoneMsg); if (phoneMsg) bad.push(f.phone);
     const emailMsg = needEmail ? 'Please add your email address. We send the brochure by email.' : email.length > 200 ? 'Please use an email address of up to 200 characters, or add a mobile number instead.' : email && !emailOk(email) ? 'Please check the email address.' : '';
@@ -400,6 +436,7 @@
     if (bad.some(x => x.closest('.lme[hidden]'))) { $('.lme', fm).hidden = false; $('.lwho', fm).hidden = true; }
     const svc = isService(d.intent);
     if (svc) serviceChecks(fm, bad);
+    if (f.eoiConfirm) { mark(fm, 'eoiConfirm', f.eoiConfirm.checked ? '' : 'Please confirm that you want us to request an EOI for you.'); if (!f.eoiConfirm.checked) bad.push(f.eoiConfirm); }
     mark(fm, 'consent', !f.consent.checked ? 'Please tick the box to send this request.' : ''); if (!f.consent.checked) bad.push(f.consent);
     if (bad.length) { st.textContent = bad.length === 1 ? 'One thing to fix before sending.' : `${bad.length} things to fix before sending.`; bad[0].focus(); return; }
     st.textContent = '';
@@ -424,7 +461,9 @@
       if (picked('size').length) details.configuration = picked('size').join(', ');
     }
     if (d.open && f.includeChecks?.checked) details.open_items = d.open.slice(0, 200);
-    if (d.intent === 'brochure') details.open_items = 'Brochure and floor plans, by email';
+    if (d.intent === 'brochure') details.open_items = DOC_TAG[docOf(fm)][docStateOf(fm, home(d.project))] || DOC_TAG.brochure.via_advisor;
+    if (d.intent === 'eoi_notify') details.open_items = EOI_NOTIFY_TAG;
+    if (d.intent === 'eoi_request') details.open_items = EOI_REQ_TAG;
     if (d.intent === 'interest') details.open_items = INTEREST_TAG;
     if (d.intent === 'launch_alert') { details.open_items = LAUNCH_TAG; delete details.timeline; }
     if (svc) {
@@ -452,7 +491,9 @@
         val('message')
       ].filter(Boolean).join('\n') : d.open
         ? [val('message'), details.open_items].filter(Boolean).join('\n') || null
-        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the brochure and floor plans for ${home(d.project).name}.`
+        : val('message') || d.msg || (d.intent === 'brochure' && home(d.project) ? `Please email me the ${docOf(fm) === 'layout' ? 'floor plans' : 'brochure'} for ${home(d.project).name}.`
+          : d.intent === 'eoi_notify' && home(d.project) ? `Please tell me when official EOIs open for ${home(d.project).name}.`
+          : d.intent === 'eoi_request' && home(d.project) ? `I confirm I want Brickloop to request an EOI for me for ${home(d.project).name}.`
           : d.intent === 'interest' && home(d.project) ? `I would like to register my interest in ${home(d.project).name} before it launches.`
           : d.intent === 'launch_alert' ? 'Please tell me when a project that fits is announced.' : null), details, page: (location.hash || '#top').slice(0, 120),
     };
@@ -480,7 +521,14 @@
 
   function done(fm, name, ref, phone, again, email) {
     const how = reachOf(fm), to = how === 'email' ? `We’ll email you at ${email}.` : `We’ll ${how === 'phone' ? 'call you on' : 'reply on WhatsApp at'} ${phone}.`;
-    const I = INTENT[fm.dataset.intent] || INTENT.callback, l = home(fm.dataset.project);
+    let I = INTENT[fm.dataset.intent] || INTENT.callback;
+    const l = home(fm.dataset.project);
+    if (fm.dataset.intent === 'brochure') {
+      const k = docOf(fm), st = docStateOf(fm, l), what = k === 'layout' ? 'floor plans' : 'brochure', pl = k === 'layout';
+      I = { ok: st === 'unavailable' ? `We will let you know when the ${what} ${pl ? 'are' : 'is'} available.`
+        : st === 'available' ? `Your request is in. We will email the approved ${what} to you.`
+        : `Your request is in. An advisor will get the latest ${what} and email ${pl ? 'them' : 'it'} to you.` };
+    }
     const box = document.createElement('div');
     box.className = 'lok';
     box.innerHTML = `<p class="eyebrow dk">Sent</p><h3 tabindex="-1">Thank you, ${esc(name.split(' ')[0])}.</h3>
@@ -507,8 +555,8 @@
       dlg.addEventListener('close', () => { document.documentElement.classList.remove('lsopen'); from && from.isConnected && from.focus(); });
     }
     from = el || document.activeElement;
-    const I = INTENT[intent] || INTENT.callback;
-    $('#lsh-h', dlg).textContent = o.title || I.h(home(o.project));
+    const I = INTENT[intent] || INTENT.callback, lp = home(o.project);
+    $('#lsh-h', dlg).textContent = o.title || (intent === 'brochure' ? `${o.doc === 'layout' ? 'Floor plans' : 'Brochure'}${lp ? ' for ' + lp.name : ''}` : I.h(lp));
     // Section 6: the two business services open the three-service form, with the service and role already chosen.
     $('.lsbody', dlg).innerHTML = isService(intent) ? services({ service: intent, role: o.role, page: o.page || location.hash.slice(2).split(/[/?]/)[0] })
       : form(intent, { ...o, title: false });
@@ -521,7 +569,7 @@
     const t = e.target.closest('[data-lead]'); if (!t) return;
     e.preventDefault();
     const d = t.dataset;
-    open(d.lead, { project: d.project, projects: d.projects, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title, role: d.role, src: d.src, concern: d.concern }, t);
+    open(d.lead, { project: d.project, projects: d.projects, unit: d.unit, area: d.area, home: d.home, msg: d.msg, open: d.open, title: d.title, role: d.role, src: d.src, concern: d.concern, doc: d.doc, docState: d.docstate, prefill: d.prefill }, t);
   });
 
   /* ---------- Quick contact bar on phones: call, WhatsApp, and the next step for this page ---------- */
@@ -543,8 +591,9 @@
     if (form) { delete go.dataset.lead; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else if (onHome) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else if (l && l.enquiries !== false) {
-      const interest = l.stage === 'pre_launch' || (l.coll === 'first_look' && l.launch === 'eoi');
-      go.dataset.lead = interest ? 'interest' : 'brochure'; go.dataset.project = l.id; go.textContent = interest ? 'Register interest' : 'Brochure & layouts';
+      const ls = window.BLUI && window.BLUI.launchState ? window.BLUI.launchState(l) : '';
+      const [lead, t] = ls === 'eoi_awaiting' ? ['eoi_notify', 'Notify me'] : ls === 'eoi_open' ? ['eoi_request', 'Request an EOI'] : ls === 'eoi_closed' ? ['callback', 'Speak to an advisor'] : ['brochure', 'Brochure'];
+      go.dataset.lead = lead; go.dataset.project = l.id; go.textContent = t; delete go.dataset.doc;
     }
     else if (h.startsWith('#/homes') || h.startsWith('#/zones') || h.startsWith('#/neighbourhoods')) { go.dataset.lead = 'shortlist'; delete go.dataset.project; go.textContent = 'Get a shortlist'; }
     else { go.dataset.lead = 'callback'; delete go.dataset.project; go.textContent = 'Get a call back'; }
