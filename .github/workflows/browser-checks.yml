@@ -33,6 +33,10 @@ jobs:
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8766/index.html shots before
       - name: After (this branch)
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8765/index.html shots after
+      - name: Print the screenshots into the log too (for readers who can't reach the download)
+        if: always()
+        run: |
+          echo "SHOTS-BEGIN $(tar czf - -C shots . | base64 -w0) SHOTS-END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

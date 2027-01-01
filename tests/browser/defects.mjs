@@ -175,7 +175,7 @@ for (const [width, height, max] of [[390, 844, 1.25], [1440, 900, 1.5], [1920, 1
   for (let y = 0; y <= Math.round(height * 0.8); y += Math.round(height / 10)) {
     await p.evaluate(v => scrollTo(0, v), y); await wait(350);
     const c = await p.evaluate(() => {
-      const shown = [...document.querySelectorAll('.day-wrap .opening h1, .day-cap, .day-end .day-t')].filter(e => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && e.getBoundingClientRect().height; })
+      const shown = [...document.querySelectorAll('.day-wrap .opening h1, .day-cap, .day-end .day-t')].filter(e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.style.visibility !== 'hidden' && e.getBoundingClientRect().height)
         .filter(e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && [...e.querySelectorAll('i')].concat(e).some(x => { const t = getComputedStyle(x).transform; return !/matrix\(1, 0, 0, 1, 0, [1-9]\d{2,}/.test(t); }); });
       const boxes = shown.map(e => e.getBoundingClientRect());
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
