@@ -102,8 +102,8 @@
   const whenT = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   const STATUS = {
     received: 'Received', in_review: 'Being reviewed', needs_info: 'We need a detail from you', matched: 'Options shared',
-    closed: 'Closed', withdrawn: 'Withdrawn', registered: 'Interest received', sent_to_developer: 'Registered with the developer',
-    receipt_confirmed: 'Developer confirmed receipt', draft: 'Draft', published: 'Published', delisted: 'Delisted',
+    closed: 'Closed', withdrawn: 'Withdrawn', registered: 'EOI requested', sent_to_developer: 'Submitted to developer',
+    receipt_confirmed: 'Developer acknowledgement received', draft: 'Draft', published: 'Published', delisted: 'Delisted',
     verified: 'Verification done', readiness_call_done: 'Launch plan agreed', launch_day: 'Launch day', not_interested: 'Closed: not interested',
   };
   // Listing states use their own words: "Being reviewed" is what a client sees on an enquiry.
@@ -403,36 +403,39 @@
     const bar = $('.lnav .in', v);
     bar.insertAdjacentHTML('beforeend', `<button class="lk save" data-save="${esc(l.id)}" aria-pressed="false">Save</button>`);
     drawSave(l.id);
-    if (l.eoi && C.eoiIntakeEnabled === true) {
+    // 1 Jan 2027 (BL-04): only inside an open, approved official window (the database checks the same), and confirmed afresh.
+    if (l.eoi && C.eoiIntakeEnabled === true && (!window.BLUI || !window.BLUI.eoiLive || window.BLUI.eoiLive(l))) {
       const shareWording = 'I agree that Brickloop may share the information needed to submit my EOI with ' + l.dev + '.';
       $('#p-ask', v).insertAdjacentHTML('beforebegin', `<section class="sec eoisec" id="p-eoi"><div class="wrap center">
-        <p class="eyebrow dk rv">Expression of interest</p>
-        <h2 class="h-xl rv d1">Register your <em>interest.</em></h2>
+        <p class="eyebrow dk rv">Accepting EOIs now</p>
+        <h2 class="h-xl rv d1">Request an <em>EOI.</em></h2>
         <p class="lede rv d2">${esc(l.eoiRoute || 'EOI')}. We register it with the developer and tell you each step. Nothing is paid here. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>
         <form class="form eoiform rv d2" novalidate>
           ${sel('eoich', 'How should we reach you?', CHANNELS, 'whatsapp')}
+          <label class="consent"><input type="checkbox" name="confirm" required><span>I want Brickloop to request an EOI for me with ${esc(l.dev)}. I understand this does not book or allocate a home.</span></label>
           <label class="consent"><input type="checkbox" name="share" required><span>${esc(shareWording)}</span></label>
           <p class="fine dk"><a class="lk" href="#/privacy" target="_blank" rel="noopener">Privacy notice<span class="sr"> (opens in a new tab)</span></a></p>
           <div class="gatebox" hidden></div>
-          <button class="btn" type="submit">Register interest</button>
+          <button class="btn" type="submit">Request an EOI</button>
           <p class="done" role="status" hidden></p>
         </form></div></section>`);
       observe($('#p-eoi', v));
       $('.eoiform', v).addEventListener('submit', async e => {
         e.preventDefault();
         const fm = e.target, done = $('.done', fm), say = t => { done.hidden = false; done.innerHTML = t; };
+        if (!fm.elements.confirm.checked) { say('Please confirm that you want us to request an EOI for you.'); fm.elements.confirm.focus(); return; }
         if (!fm.elements.share.checked) { say('Please tick the box so we can share your details with the developer.'); fm.elements.share.focus(); return; }
         done.hidden = true;
-        await gate($('.gatebox', fm), 'Sign in to register your interest.');
+        await gate($('.gatebox', fm), 'Sign in to request your EOI.');
         const ch = $('#eoich', fm).value;
-        say('Registering…');
+        say('Sending…');
         try {
           const c = await sb.from('consents').insert([consentRow('share_with_developer', true, shareWording), consentRow('contact_' + ch, true)]);
           if (c.error) throw c.error;
           const { data, error } = await sb.from('eois').insert({ project_id: l.id, contact_channel: ch }).select('ref').single();
           if (error) throw error;
           if (window.BLLead && window.BLLead.crmKick) window.BLLead.crmKick();
-          say(`Registered. Your reference is <b>${esc(data.ref)}</b>. You can follow each step, or withdraw, in <a class="lk" href="#/account">your account</a>.`);
+          say(`EOI requested. Your reference is <b>${esc(data.ref)}</b>. Nothing is allocated until the developer acknowledges it. You can follow each step, or withdraw, in <a class="lk" href="#/account">your account</a>.`);
         } catch (err) { say(esc(nice(err))); }
       });
     }
@@ -754,7 +757,7 @@
     wireShell(v);
     const AC = window.BLAssessConsole, later = () => { $('#cbody').innerHTML = '<p class="mute">Still loading. Try again in a moment.</p>'; };
     await ({ today: cToday, clients: box => window.BLClients.manage(box, sb, { boss: has('admin'), me: uid() }), enquiries: cEnq, listings: cList, collections: cColl, crm: cCrm, people: cPeople, audit: cAudit,
-      requirements: (b, x) => cEnq(b, x, 'requirements'), brochures: (b, x) => cEnq(b, x, 'brochure'), builders: cDev, media: cMediaTab,
+      requirements: (b, x) => cEnq(b, x, 'requirements'), brochures: cDocs, builders: cDev, media: cMediaTab,
       opinions: (b, x) => AC ? AC.opinionTab(b, x) : later(), corridors: (b, x) => AC ? AC.corridorTab(b, x) : later() })[CT.tab]($('#cbody'), rest && rest[0]);
     return title;
   }
@@ -1087,7 +1090,9 @@
   // than one type (a site visit is also about a project). YES Test and True Cost requests are those sent from those pages,
   // which always carry the client's consent. Second opinions also have their own work screen (Second opinions).
   const ENQ_TYPES = [['general', 'General enquiry'], ['project', 'About a project'], ['requirements', 'Home requirements'], ['opinion', 'Second opinion'],
-    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['interest', 'Interest before launch'], ['launch', 'Upcoming launch interest'], ['service', 'Land or retail leasing']];
+    ['brochure', 'Brochure, floor plans or price sheet'], ['tools', 'From the YES Test or True Cost'], ['eoi', 'EOI'], ['eoireq', 'EOI requested on the website'], ['eoinotify', 'Notify when EOIs open'], ['interest', 'Interest before launch'], ['launch', 'Upcoming launch interest'], ['service', 'Land or retail leasing']];
+  // 1 Jan 2027 (defect resolution BL-04): two more kinds, kept apart from general launch interest and from EOI records.
+  const EOI_REQ_TAG = 'EOI requested', EOI_NOTIFY_TAG = 'Notify when EOIs open';
   const INTEREST_TAG = 'Interest before launch'; // set by the register-interest form on EOI-stage projects (lead.js)
   const LAUNCH_TAG = 'Upcoming Launch Interest'; // 1 Jan 2027: launch alerts (lead.js), never an EOI until the buyer confirms afresh
   const TOOL_PAGE = /(^|[#/])(yes-test|true-cost)(\/|$)/;
@@ -1096,6 +1101,8 @@
     if (r.item === 'eoi') t.push('eoi', 'interest');
     else if (pl.open_items === INTEREST_TAG) t.push('interest');
     else if (pl.open_items === LAUNCH_TAG) t.push('launch');
+    else if (pl.open_items === EOI_REQ_TAG) t.push('eoireq', 'interest');
+    else if (pl.open_items === EOI_NOTIFY_TAG) t.push('eoinotify', 'interest');
     else if (r.kind === 'second_opinion' || pl.intent === 'second_opinion') t.push('opinion');
     else if (pl.intent === 'price') t.push('brochure');
     else if (pl.intent === 'shortlist' || r.kind === 'requirements' || pl.life_profile) t.push('requirements');
@@ -1187,10 +1194,14 @@
   // Listing fields: key, label, kind, needed (1 to save, 2 before a real listing goes for approval or is published) and the
   // editor tab it lives on (30 Dec 2026).
   const LF = [
-    ['name', 'Project name', 'text', 1, 'ess'], ['developer', 'Developer', 'text', 1, 'ess'], ['locality', 'Locality', 'text', 1, 'ess'],
-    ['micro_market', 'Micro-market', 'market', 1, 'ess'], ['home_type', 'Property type', 'type', 1, 'ess'], ['sales_stage', 'Project status', 'stage', 1, 'ess'],
+    ['name', 'Project name', 'text', 1, 'ess'], ['developer', 'Developer', 'text', 1, 'ess'], ['locality', 'Detailed location', 'text', 1, 'ess'],
+    // 1 Jan 2027 (BL-07): the short location the cards show, for example Hoskote. The detailed wording stays on the project page.
+    ['display_location', 'Short display location', 'short', 2, 'ess'],
+    ['micro_market', 'Region', 'market', 1, 'ess'], ['home_type', 'Property type', 'type', 1, 'ess'], ['sales_stage', 'Project status', 'stage', 1, 'ess'],
     ['construction_status', 'Status wording on the page', 'text', 0, 'ess'], ['price_label', 'Price range or starting price', 'text', 2, 'ess'],
-    ['configuration', 'Configurations', 'text', 2, 'ess'], ['possession', 'Possession timeline', 'text', 0, 'ess'], ['rera_number', 'K-RERA number', 'text', 0, 'ess'],
+    ['configuration', 'Configurations', 'text', 2, 'ess'], ['possession', 'Possession timeline', 'text', 0, 'ess'],
+    // 1 Jan 2027 (BL-02, BL-03): structured possession replaces the free text where the database has it.
+    ['possession_status', 'Possession', 'poss', 2, 'ess'], ['rera_number', 'K-RERA number', 'text', 0, 'ess'],
     ['eoi_route', 'EOI type, for example Online, non-paid', 'text', 0, 'ess'],
     // 1 Jan 2027: the homepage collection (one per listing) and, inside First Look, the launch classification.
     ['homepage_collection', 'Homepage Collection', 'coll', 2, 'ess'], ['launch_classification', 'Launch Classification', 'launch', 0, 'ess'],
@@ -1283,6 +1294,36 @@
      verified and last updated, and quick actions. The editor is five tabs (Essentials, Development, Advisory, Media and
      documents, Review and publish) over one form, so nothing typed is lost when moving between them. The lifecycle, the
      approvals and who may do what are unchanged: Draft → Under review → Published → Delisted. */
+  // 1 Jan 2027 (BL-13): brochure and layout requests, one line per document, then the enquiries they came with.
+  // Nothing here says a document was sent unless the delivery service confirmed it (Sent) or a team member recorded
+  // sending it by hand. Failed sends can be retried; automatic sending needs the email service key (not set yet).
+  async function cDocs(box, x) {
+    box.innerHTML = '<div id="cdocs"><p class="mute">Loading…</p></div><div id="cdocs-enq"></div>';
+    const docs = $('#cdocs', box);
+    const draw = async notice => {
+      const { data, error } = await sb.from('document_requests').select('id, project_id, doc_kind, availability, state, attempts, last_error, note, doc_version, created_at, sent_at, briefs(ref, contact_name, payload)').order('created_at', { ascending: false }).limit(300);
+      if (error) { docs.innerHTML = ''; return; }
+      const rows = data || [], open = rows.filter(r => ['pending', 'failed'].includes(r.state));
+      const STATE = { pending: 'Waiting to be sent', sending: 'Sending', sent: 'Sent (confirmed by the email service)', failed: 'Not delivered', fulfilled_manually: 'Sent by hand', cancelled: 'Cancelled' };
+      const AV = { available: 'Approved and available', via_advisor: 'Advisor to obtain', unavailable: 'Notify when available' };
+      const pname = id => ((window.BLUI && window.BLUI.byId(id)) || {}).name || id || '';
+      docs.innerHTML = `<div class="cpanel"><h2 class="h-s">Document requests</h2>
+        <p class="mute">${open.length ? `${open.length} waiting. ` : 'Nothing waiting. '}Automatic sending is off until the email service is set up, so each request is sent by the team and recorded here.</p>
+        ${rows.length ? `<div class="ctable-wrap" tabindex="0" role="region" aria-label="Document requests, scrolls sideways on small screens"><table class="ct"><thead><tr><th>Ref</th><th>Home</th><th>Document</th><th>Availability</th><th>Status</th><th>Requested</th><th></th></tr></thead><tbody>
+          ${rows.map(r => `<tr><td>${esc((r.briefs || {}).ref || '')}<br><span class="mute">${esc((r.briefs || {}).contact_name || '')}${(r.briefs && r.briefs.payload && r.briefs.payload.email) ? ', ' + esc(r.briefs.payload.email) : ''}</span></td>
+            <td>${esc(pname(r.project_id))}</td><td>${r.doc_kind === 'layout' ? 'Floor plans' : 'Brochure'}${r.doc_version ? `<br><span class="mute">${esc(r.doc_version)}</span>` : '<br><span class="mute">No approved file on record</span>'}</td>
+            <td>${esc(AV[r.availability] || r.availability)}</td><td>${esc(STATE[r.state] || r.state)}${r.last_error ? `<br><span class="mute">${esc(r.last_error)}</span>` : ''}${r.note ? `<br><span class="mute">${esc(r.note)}</span>` : ''}</td>
+            <td>${esc(when(r.created_at))}</td>
+            <td><span class="ract">${['pending', 'failed'].includes(r.state) ? `<button class="lk" type="button" data-dsent="${r.id}">Mark sent by hand</button><button class="lk" type="button" data-dcancel="${r.id}">Cancel</button>` : ''}${r.state === 'failed' ? `<button class="lk" type="button" data-dretry="${r.id}">Retry</button>` : ''}</span></td></tr>`).join('')}
+          </tbody></table></div>` : ''}
+        <p class="done" role="status" ${notice ? '' : 'hidden'}>${esc(notice || '')}</p></div>`;
+      const upd = async (id, row, done) => { const { error: er } = await sb.from('document_requests').update(row).eq('id', id); draw(er ? nice(er) : done); };
+      $$('[data-dsent]', docs).forEach(b => b.addEventListener('click', () => { const note = prompt('How was it sent? For example: emailed from info@brickloop.co.in'); if (note === null) return; upd(b.dataset.dsent, { state: 'fulfilled_manually', note: note.trim().slice(0, 500) || null }, 'Recorded as sent by hand.'); }));
+      $$('[data-dcancel]', docs).forEach(b => b.addEventListener('click', () => { if (confirm('Cancel this document request?')) upd(b.dataset.dcancel, { state: 'cancelled' }, 'Cancelled.'); }));
+      $$('[data-dretry]', docs).forEach(b => b.addEventListener('click', () => upd(b.dataset.dretry, { state: 'pending' }, 'Queued again.')));
+    };
+    await Promise.all([draw(), cEnq($('#cdocs-enq', box), x, 'brochure')]);
+  }
   const VERIFY_DAYS = 90;
   const ageDays = d => d ? Math.floor((Date.now() - new Date(String(d).slice(0, 10) + 'T00:00:00').getTime()) / 864e5) : Infinity;
   const srcList = r => (Array.isArray(r.sources) ? r.sources : []).filter(x => typeof x === 'string' && x.trim());
@@ -1293,7 +1334,7 @@
   // What a listing still lacks before it can go to the site, from its saved row or from the form.
   const gapsOf = (v, real) => {
     // Fields from the 1 Jan 2027 database change: checked only where the listing (or the form) has them, so an older database still works.
-    const NEW_COLS = ['homepage_collection', 'launch_classification'];
+    const NEW_COLS = ['homepage_collection', 'launch_classification', 'display_location', 'possession_status'];
     const out = [];
     // 31 Dec 2026 (Suraj): a project in its EOI stage (pre-launch) has no K-RERA registration and only an expected launch
     // price, so it needs that price but not configurations before it goes for approval.
@@ -1304,7 +1345,11 @@
       if (NEW_COLS.includes(k) && !(k in v)) return;
       if ((req === 1 || (req === 2 && real)) && empty) out.push([tab, 'Fill in ' + (pre && k === 'price_label' ? 'Expected launch price' : t.replace(/, one link per line$/, ''))]);
     });
-    if ('homepage_collection' in v && v.homepage_collection === 'first_look' && !v.launch_classification) out.push(['ess', 'Choose a launch classification for First Look (EOI or Newly launched)']);
+    if ('homepage_collection' in v && v.homepage_collection === 'first_look' && !v.launch_classification) out.push(['ess', 'Choose a launch classification for First Look (Awaiting EOIs or Newly launched)']);
+    // 1 Jan 2027 (BL-03): the stage and the possession agree before a listing goes to the site.
+    if (real && 'possession_status' in v && v.possession_status && v.sales_stage && (v.possession_status === 'ready_to_move') !== (v.sales_stage === 'ready_to_move'))
+      out.push(['ess', 'Stage and possession disagree: choose Ready to move for both, or for neither']);
+    if ('possession_status' in v && v.possession_status === 'expected' && v._possOk === false) out.push(['ess', 'Enter the expected possession date, for example Jul 2032, 31/07/2032, Q4 2030 or 2032']);
     if (real && v.checked_on) {
       if (ageDays(v.checked_on) < 0) out.push(['rev', 'Last verified on cannot be in the future']);
       else if (ageDays(v.checked_on) > VERIFY_DAYS) out.push(['rev', `Verify the details again: the last check is more than ${VERIFY_DAYS} days old`]);
@@ -1321,7 +1366,15 @@
   // 1 Jan 2027: the seven homepage collections (names from the database copy boot.js loaded, else data.js) and property types.
   const COLLS = () => (window.BL.homeCollections || []).slice().sort((a, b) => a.order - b.order);
   const collName = k => (COLLS().find(c => c.key === k) || {}).name || '';
-  const LAUNCH_NAME = { eoi: 'EOI', newly_launched: 'Newly launched' };
+  const LAUNCH_NAME = { eoi: 'Awaiting EOIs', newly_launched: 'Newly launched' };
+  // 1 Jan 2027 (defect resolution): structured possession and the developer's EOI window.
+  const POSS = [['', 'Choose'], ['expected', 'Expected possession'], ['ready_to_move', 'Ready to move'], ['not_confirmed', 'Not yet confirmed'], ['not_applicable', 'Not applicable (plots and land)']];
+  const PREC_NAME = { day: 'exact date', month: 'month and year', quarter: 'quarter and year', year: 'year only' };
+  const possText = r => { const P = window.BLPoss; if (!P || !r.possession_date) return ''; const d = r.possession_date, [y, m, dd] = d.split('-');
+    return r.possession_precision === 'day' ? `${+dd}/${m}/${y}` : r.possession_precision === 'quarter' ? `Q${Math.ceil(+m / 3)} ${y}` : r.possession_precision === 'year' ? y : P.when({ date: d, precision: 'month' }, 'card'); };
+  const phaseText = r => (Array.isArray(r.possession_phases) ? r.possession_phases : []).map(x => x && x.label ? `${x.label}: ${possText({ possession_date: x.date, possession_precision: x.precision })}` : '').filter(Boolean).join('\n');
+  const EOI_STATE = [['not_open', 'Not open yet'], ['open', 'Open'], ['closed', 'Closed']];
+  const DOC_AVAIL = [['', 'Not set: an advisor obtains it'], ['available', 'Approved and available'], ['via_advisor', 'Available through an advisor'], ['unavailable', 'Not available yet']];
   const SUBS = () => (window.BLUI && window.BLUI.SUBTYPES) || [];
   const LEGACY = { apartment: 'apartment', duplex: 'apartment', penthouse: 'apartment', independent_villa: 'villa', courtyard_villa: 'villa',
     row_villa: 'rowvilla', villament: 'villament', residential_plot: 'plot', villa_plot: 'plot', farmhouse: 'farm', managed_farmland: 'farm', weekend_home: 'farm' };
@@ -1331,7 +1384,7 @@
 
   async function cList(box, editId, notice = '', editTab = '') {
     EDIT.dirty = false;
-    const [pj, ch, mq, rj, bq, nq] = await Promise.all([
+    const [pj, ch, mq, rj, bq, nq, rq] = await Promise.all([
       sb.from('projects').select('*').order('updated_at', { ascending: false }),
       sb.from('project_changes').select('*').eq('state', 'submitted').order('submitted_at'),
       canMedia() ? sb.from('listing_media').select('project_id').eq('review_state', 'pending') : Promise.resolve({ data: [] }),
@@ -1341,6 +1394,8 @@
       sb.from('builders').select('id, name, name_key').order('name'),
       // 30 Dec 2026: internal advisory notes, never public. An older database without the table gives an error: the field is hidden.
       sb.from('project_notes').select('project_id, notes, updated_at'),
+      // 1 Jan 2027 (defect resolution): what needs a person's look. An older database without it gives an error: none shown.
+      sb.rpc('listing_review_list'),
     ]);
     const builders = bq && !bq.error ? bq.data || [] : null;
     const notesOk = !!(nq && !nq.error), NOTES = Object.fromEntries((notesOk ? nq.data || [] : []).map(x => [x.project_id, x]));
@@ -1362,6 +1417,9 @@
       return t.map(x => '<br><span class="mute">' + esc(x) + '</span>').join('');
     };
     const rejected = rj && !rj.error ? rj.data || [] : [];
+    const reviewItems = rq && !rq.error ? rq.data || [] : [];
+    const reviewBy = reviewItems.reduce((a, x) => { (a[x.project_id] = a[x.project_id] || { name: x.name, state: x.listing_state, items: [] }).items.push(x); return a; }, {});
+    const REVIEW_WORD = { possession: 'Possession', possession_overdue: 'Possession date passed', cover_image: 'Cover image', rera: 'K-RERA', display_location: 'Short location', eoi_window: 'EOI window' };
     // BL-028: the property page as visitors would see it, with approved media only, before anything is published
     const preview = async r => {
       if (!r) return;
@@ -1405,7 +1463,12 @@
     const collCell = r => !('homepage_collection' in r) ? '' : r.homepage_collection
       ? esc(collName(r.homepage_collection) || r.homepage_collection) + (r.launch_classification ? `<br><span class="mute">${esc(LAUNCH_NAME[r.launch_classification] || '')}</span>` : '')
       : uncategorised(r) ? '<span class="tag warn">Needs a collection</span>' : '<span class="mute">Not chosen</span>';
-    box.innerHTML = `${unc.length ? `<div class="cpanel"><p><b>${unc.length} published ${unc.length === 1 ? 'listing is' : 'listings are'} not in a homepage collection yet:</b> ${unc.map(r => esc(r.name)).join(', ')}. ${unc.length === 1 ? 'It shows' : 'They show'} only under All homes until a Super Admin picks a collection with Edit.</p></div>` : ''}
+    const reviewPanel = Object.keys(reviewBy).length ? `<div class="cpanel lreviews"><h2 class="h-s">Needs a look (${Object.keys(reviewBy).length} ${Object.keys(reviewBy).length === 1 ? 'listing' : 'listings'})</h2>
+      <p class="fine dk">Found when the 1 Jan 2027 changes were applied, or since. Nothing here changes a listing by itself, and published listings stay published.</p>
+      <ul class="chg">${Object.entries(reviewBy).map(([id, x]) => `<li><b>${esc(x.name)}</b> <span class="tag ${esc(x.state)}">${esc(LSTATE[x.state] || x.state)}</span>
+        <ul>${x.items.map(i => `<li><b>${esc(REVIEW_WORD[i.issue] || i.issue)}:</b> ${esc(i.detail)}</li>`).join('')}</ul>
+        ${rows.some(r => r.id === id && editable(r)) ? `<button class="lk" type="button" data-edit="${esc(id)}">Open</button>` : ''}</li>`).join('')}</ul></div>` : '';
+    box.innerHTML = `${reviewPanel}${unc.length ? `<div class="cpanel"><p><b>${unc.length} published ${unc.length === 1 ? 'listing is' : 'listings are'} not in a homepage collection yet:</b> ${unc.map(r => esc(r.name)).join(', ')}. ${unc.length === 1 ? 'It shows' : 'They show'} only under All homes until a Super Admin picks a collection with Edit.</p></div>` : ''}
       <div class="crow"><p class="mute">${rows.length} ${rows.length === 1 ? 'listing' : 'listings'}. Add a draft, fill in its tabs, preview it and send it for approval. Only a Super Admin can publish, unpublish, feature or delist.</p>${has('listings_editor') ? '<button class="btn" data-new>Add project</button>' : ''}</div>
       ${canPub && (ch.data || []).length ? `<div class="cpanel"><h2 class="h-s">Changes waiting for approval</h2><ul class="chg">${ch.data.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.entries(c.proposed).map(([k, x]) => k.replace(/_/g, ' ') + ': ' + (k === 'sales_stage' ? stageName(x) : x)).join(' · '))}${c.reason ? ' · ' + esc(c.reason) : ''}</span> <span class="mute">· sent ${when(c.submitted_at)}</span> <button class="lk" data-rv="1" data-id="${c.id}">Approve</button> <button class="lk" data-rv="0" data-id="${c.id}">Reject</button></li>`).join('')}</ul></div>` : ''}
       ${rejected.length ? `<div class="cpanel"><h2 class="h-s">Changes not approved in the last 30 days</h2><ul class="chg">${rejected.map(c => `<li><b>${esc((rows.find(r => r.id === c.project_id) || {}).name || c.project_id)}</b> <span class="mute">${esc(Object.keys(c.proposed || {}).map(k => k.replace(/_/g, ' ')).join(', '))} · ${when(c.reviewed_at)}${c.review_note ? ' · Reason: ' + esc(c.review_note) : ''}</span></li>`).join('')}</ul></div>` : ''}
@@ -1431,6 +1494,8 @@
       const hasDetail = present('amenities'), hasNotes = present('selection_reason'), hasDev = present('development');
       const hasSuits = present('suits'), hasSize = present('carpet_sqft_min');
       const hasSub = present('property_subtype'), hasColl = present('homepage_collection');
+      const hasPoss = present('possession_status'), hasEoiWin = present('developer_eoi_status'), hasDocs = present('brochure_availability'), hasResearch = present('research');
+      const RS = (r.research && typeof r.research === 'object') ? r.research : {};
       const D = (r.development && typeof r.development === 'object') ? r.development : {};
       const note0 = (NOTES[r.id] || {}).notes || '';
       const mk = req => req === 1 ? ' <abbr class="req" title="Needed to save">*</abbr>' : req === 2 ? ' <abbr class="req2" title="Needed before a real listing goes for approval">†</abbr>' : ' <i class="opt">Optional</i>';
@@ -1446,8 +1511,19 @@
         }
         if (ty === 'type') return sel('lf-' + k, t + mk(req), [['', 'Choose'], ...Object.entries(single)], val);
         if (ty === 'coll') return hasColl ? `${sel('lf-' + k, t + mk(req), [['', 'Not in a collection yet'], ...COLLS().map(c => [c.key, c.name])], val)}` : '';
-        if (ty === 'launch') return hasColl ? `<div id="lf-launch-box">${sel('lf-' + k, t + mk(0), [['', 'Choose'], ['eoi', 'EOI'], ['newly_launched', 'Newly launched']], val)}</div>` : '';
+        if (ty === 'launch') return hasColl ? `<div id="lf-launch-box">${sel('lf-' + k, t + mk(0), [['', 'Choose'], ['eoi', 'Awaiting official EOIs'], ['newly_launched', 'Newly launched']], val)}</div>` : '';
+        if (ty === 'short') return hasPoss ? `<label class="inp"><span>${t}${mk(req)}</span><input id="lf-${k}" maxlength="40" placeholder="For example Hoskote" aria-describedby="lf-short-hint" value="${esc(val)}"></label><p class="fine dk" id="lf-short-hint">One or two words for the cards, with no commas. Cards show it with the region: Hoskote · East Bengaluru.</p>` : '';
+        if (ty === 'poss') return hasPoss ? `<fieldset class="eoiopt lposs"><legend>Possession${mk(req)}</legend><div class="lgrid">
+            ${sel('lf-' + k, 'Status', POSS, val)}
+            <label class="inp" id="lf-poss-when-box"><span>Expected possession date</span><input id="lf-poss-when" autocomplete="off" placeholder="Jul 2032, 31/07/2032, Q4 2030 or 2032" aria-describedby="lf-poss-read" value="${esc(possText(r))}"></label></div>
+            <p class="fine dk" id="lf-poss-read" aria-live="polite"></p>
+            <label class="inp ta"><span>Phase timelines, one per line <i class="opt">Optional</i></span><textarea id="lf-poss-phases" rows="2" placeholder="Phase 1 (Wings 1 &amp; 2): 31/07/2032" aria-describedby="lf-phase-hint">${esc(phaseText(r))}</textarea></label>
+            <p class="fine dk" id="lf-phase-hint">Only when phases hand over at different times. The site lists each phase on the project page.</p>
+            ${has('admin') ? `<label class="consent"><input type="checkbox" id="lf-poss-reg" ${r.possession_registered ? 'checked' : ''}><span>The exact date is the K-RERA registered possession date (checked on K-RERA)</span></label>` : r.possession_registered ? '<p class="fine dk">Marked as the K-RERA registered date by a Super Admin.</p>' : ''}
+            ${r.possession_review ? `<div class="lreview"><p><b>Needs a look:</b> ${esc(r.possession_review)}</p><p class="fine dk">Earlier text: ${esc(r.possession_legacy || r.possession || 'none')}</p><label class="consent"><input type="checkbox" id="lf-poss-ok"><span>I have checked the possession fields</span></label></div>` : ''}
+            <p class="fine dk">Ready to move only when the project is ready and the stage says so. A passed date never makes a home ready: it is flagged for you to check instead.</p></fieldset>` : '';
         if (ty === 'stage') return sel('lf-' + k, t + mk(req), [['', 'Choose'], ...STAGES], val);
+        if (k === 'possession' && hasPoss) return '';
         if (ty === 'lines') return `<label class="inp ta"><span>${t}${mk(req)}</span><textarea id="lf-${k}" rows="3">${esc((val || []).join('\n'))}</textarea></label>`;
         if (ty === 'area') return `<label class="inp ta"><span>${t}${mk(req)}</span><textarea id="lf-${k}" rows="3" maxlength="600">${esc(val)}</textarea></label>`;
         // BL-QA-006: type to search the builder list; a name not on it is added to the list once, after a check.
@@ -1467,19 +1543,31 @@
         <div class="ltabs" role="tablist" aria-label="Listing sections">${EDIT_TABS.map(([k, t], i) => `<button type="button" role="tab" id="lt-${k}" aria-controls="lp-${k}" aria-selected="false" tabindex="-1" data-tab="${k}"><span>${i + 1}. ${t}</span><i class="lt-err" hidden></i></button>`).join('')}</div>
         <p class="fine dk lf-key"><abbr class="req">*</abbr> needed to save a draft. <abbr class="req2">†</abbr> needed before a real listing is sent for approval or published. Leave blank what is not confirmed: the site then says Not yet confirmed.</p>
         <form id="lf-form" class="lform" novalidate>
-        ${panel('ess', `<div class="lgrid">${['name', 'developer', 'locality', 'micro_market', 'home_type', 'sales_stage', 'construction_status', 'price_label', 'configuration', 'possession', 'rera_number'].map(field).join('')}</div>
+        ${panel('ess', `<div class="lgrid">${['name', 'developer', 'display_location', 'locality', 'micro_market', 'home_type', 'sales_stage', 'construction_status', 'price_label', 'configuration', 'possession', 'rera_number'].map(field).join('')}</div>
+          ${field('possession_status')}
+          ${hasEoiWin ? `<fieldset class="eoiopt"><legend>K-RERA registration</legend>
+            ${has('admin') ? `<label class="consent"><input type="checkbox" id="lf-rera-ok" ${r.rera_verified_on ? 'checked' : ''}><span>I have checked this K-RERA number on the Karnataka RERA website${r.rera_verified_on ? ` (verified ${esc(when(r.rera_verified_on))})` : ''}</span></label>
+              <label class="inp"><span>Registration not needed, because <i class="opt">Optional</i></span><input id="lf-rera-exempt" maxlength="300" value="${esc(r.rera_exempt_reason || '')}" placeholder="Only where K-RERA registration is not required"></label>`
+            : `<p class="fine dk">${r.rera_verified_on ? 'Verified by a Super Admin on ' + esc(when(r.rera_verified_on)) + '.' : 'Not verified yet. A Super Admin checks the number on K-RERA before the listing is published.'}</p>`}
+            <p class="fine dk">A new listing is published only once its K-RERA registration is verified. Changing the number clears the verification.</p></fieldset>` : ''}
           ${hasColl ? `<fieldset class="eoiopt"><legend>Homepage</legend><div class="lgrid">${field('homepage_collection')}${field('launch_classification')}</div>
-            <p class="fine dk" id="lf-coll-hint">Each published home sits in exactly one collection on the homepage. Moving it removes it from the old one. First Look needs a launch classification: EOI shows "Register interest" and takes buyers' interest; Newly launched stays until you change it. It is separate from the project status. ${has('approver') ? '' : 'Only a Super Admin can change the collection of a published home.'}</p></fieldset>` : ''}
+            <p class="fine dk" id="lf-coll-hint">Each published home sits in exactly one collection on the homepage. Moving it removes it from the old one. First Look needs a launch classification: Awaiting official EOIs offers "Notify me when EOIs open"; Newly launched stays until you change it. The classification never opens EOIs by itself: that needs the official EOI window below. ${has('approver') ? '' : 'Only a Super Admin can change the collection of a published home.'}</p></fieldset>` : ''}
           <p class="fine dk" id="lf-pre-hint" hidden>EOI stage: there is no K-RERA registration yet, so the site shows only the expected launch price, marked Expected, and visitors can register their interest. At launch, change the status, add the K-RERA number and the launch price, and follow up everyone who registered interest.</p>
           <p class="fine dk">Write the price as the developer states a range or starting price, for example ₹1.6 Cr to ₹2.4 Cr. The site always calls it indicative.</p>
           <div class="checks">
             <label class="consent"><input type="checkbox" id="lf-accepts_enquiries" ${r.accepts_enquiries ? 'checked' : ''}><span>Taking enquiries</span></label>
             <label class="consent"><input type="checkbox" id="lf-is_sample" ${r.is_sample ? 'checked' : ''}><span>This is an invented sample</span></label>
           </div>
-          <fieldset class="eoiopt"><legend>Expressions of interest</legend>
-            <label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
+          <fieldset class="eoiopt"><legend>${hasEoiWin ? 'Official developer EOIs' : 'Expressions of interest'}</legend>
+            ${hasEoiWin ? `<div class="lgrid">${sel('lf-eoi-state', 'Developer EOI status', EOI_STATE, r.developer_eoi_status || 'not_open')}
+              <label class="inp"><span>EOIs open on <i class="opt">Optional</i></span><input id="lf-eoi-opens" type="date" value="${esc(r.eoi_opens_on || '')}"></label>
+              <label class="inp"><span>EOIs close on <i class="opt">Optional</i></span><input id="lf-eoi-closes" type="date" value="${esc(r.eoi_closes_on || '')}"></label>
+              ${field('eoi_route')}</div>
+              ${has('admin') ? `<label class="consent"><input type="checkbox" id="lf-eoi-ok" ${r.eoi_approved_at ? 'checked' : ''}><span>Approve official EOI requests for this window</span></label>` : `<p class="fine dk">${r.eoi_approved_at ? 'Approved by a Super Admin.' : 'A Super Admin approves official EOI requests.'}</p>`}
+              <p class="fine dk" id="lf-eoi-hint">The site says "Accepting EOIs now" and takes EOI requests only while the listing is published, its K-RERA registration is verified, the developer's window is open, a Super Admin has approved it, and today is inside the dates. Moving the dates or closing the window needs a new approval. Notify-me requests and launch alerts are never turned into EOIs.</p>`
+            : `<label class="consent"><input type="checkbox" id="lf-eoi_open" aria-describedby="lf-eoi-hint" ${r.eoi_open && EOI_STAGES.includes(r.sales_stage) ? 'checked' : ''}><span>Taking EOIs</span></label>
             <p class="fine dk" id="lf-eoi-hint"></p>
-            <div class="lgrid">${field('eoi_route')}</div>
+            <div class="lgrid">${field('eoi_route')}</div>`}
           </fieldset>`)}
         ${panel('dev', `${hasDev ? `<fieldset class="eoiopt"><legend>The development</legend><p class="fine dk">As the developer states it. Public once the listing is published.</p>
             <div class="lgrid">${dtext('extent', 'Project extent', 'For example 7.5 acres')}${dtext('towers', 'Towers', 'For example 4 towers')}${dtext('floors', 'Floors', 'For example G+24')}
@@ -1488,21 +1576,29 @@
             <label class="inp"><span>Smallest carpet area in sq ft${mk(0)}</span><input id="lf-carpet_sqft_min" type="number" min="50" max="100000" step="1" inputmode="numeric" value="${esc(r.carpet_sqft_min ?? '')}"></label>
             <label class="inp"><span>Largest carpet area in sq ft${mk(0)}</span><input id="lf-carpet_sqft_max" type="number" min="50" max="100000" step="1" inputmode="numeric" value="${esc(r.carpet_sqft_max ?? '')}"></label></div></fieldset>` : ''}
           ${hasDetail ? detailFields(r) : ''}
-          ${hasDev ? `<fieldset class="eoiopt"><legend>The neighbourhood</legend>${dlist('connectivity', 'Connectivity', 'For example Hebbal metro station, 2.1 km.')}${dlist('work_hubs', 'Employment hubs', 'For example Manyata Tech Park, 6 km.')}${dlist('social', 'Schools, hospitals and daily needs', 'For example Aster CMI Hospital, 4 km.')}</fieldset>` : ''}`)}
+          ${hasDev ? `<fieldset class="eoiopt"><legend>The neighbourhood</legend>${dlist('connectivity', 'Connectivity', 'For example Hebbal metro station, 2.1 km.')}${dlist('work_hubs', 'Employment corridors', 'For example Manyata Tech Park, 6 km.')}${dlist('social', 'Schools, hospitals and daily needs', 'For example Aster CMI Hospital, 4 km.')}</fieldset>` : ''}`)}
         ${panel('adv', `${hasNotes ? (has('admin')
-            ? `<label class="inp ta"><span>Why Brickloop selected this project${mk(0)}</span><textarea id="lf-selection_reason" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_reason || '')}</textarea></label>
-               <label class="inp ta"><span>Important compromises${mk(0)}</span><textarea id="lf-selection_compromise" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_compromise || '')}</textarea></label>
-               <p class="fine dk" id="lf-notes-hint">Public on the project page only, once a visitor opens the home (1 Jan 2027). Up to 400 characters each, backed by the sources. Only a Super Admin can change them.</p>`
-            : ro('Why Brickloop selected this project', r.selection_reason) + ro('Important compromises', r.selection_compromise) + '<p class="fine dk">Only a Super Admin writes these two notes.</p>') : ''}
-          ${hasDev ? `<label class="inp ta"><span>Key strengths, one per line${mk(0)}</span><textarea id="lf-strengths" rows="4" aria-describedby="lf-str-hint">${esc((Array.isArray(r.strengths) ? r.strengths : []).join('\n'))}</textarea></label><p class="fine dk" id="lf-str-hint">Public. Up to 8 lines of 200 characters, each one you can back with a source.</p>` : ''}
+            ? `<label class="inp ta"><span>Why we selected it${mk(0)}</span><textarea id="lf-selection_reason" rows="3" maxlength="400" aria-describedby="lf-notes-hint lf-why-count">${esc(r.selection_reason || '')}</textarea></label>
+               <p class="fine dk" id="lf-why-count" aria-live="polite"></p>
+               <label class="inp ta"><span>What you should consider${mk(0)}</span><textarea id="lf-selection_compromise" rows="3" maxlength="400" aria-describedby="lf-notes-hint">${esc(r.selection_compromise || '')}</textarea></label>
+               <p class="fine dk" id="lf-notes-hint">Public on the project page. Write for a buyer: about 30 to 50 words on why, and the genuine compromises, in plain words. Every claim backed by the sources; no superlatives or predictions of price rises. Only a Super Admin can change them.</p>`
+            : ro('Why we selected it', r.selection_reason) + ro('What you should consider', r.selection_compromise) + '<p class="fine dk">Only a Super Admin writes these two notes.</p>') : ''}
+          ${hasResearch ? `<fieldset class="eoiopt"><legend>Detailed supporting research</legend><p class="fine dk">Public, in closed sections under The neighbourhood. One point per line, each with its source in Sources. Connectivity and employment corridors are on Development.</p>
+            ${[['infrastructure', 'Infrastructure'], ['surroundings', 'Surrounding development'], ['market', 'Market considerations']].map(([k, t]) => `<label class="inp ta"><span>${t}, one per line${mk(0)}</span><textarea id="lr-${k}" rows="3">${esc((Array.isArray(RS[k]) ? RS[k] : []).join('\n'))}</textarea></label>`).join('')}
+            <p class="fine dk">Up to 12 lines of 300 characters each.</p></fieldset>` : ''}
+          ${hasDev ? `<label class="inp ta"><span>More reasons we selected it, one per line${mk(0)}</span><textarea id="lf-strengths" rows="4" aria-describedby="lf-str-hint">${esc((Array.isArray(r.strengths) ? r.strengths : []).join('\n'))}</textarea></label><p class="fine dk" id="lf-str-hint">Public. Up to 8 lines of 200 characters, each one you can back with a source.</p>` : ''}
           ${hasSuits ? field('suits') : ''}
           ${notesOk ? `<label class="inp ta"><span>Internal advisory notes${mk(0)}</span><textarea id="lf-notes" rows="4" maxlength="4000" aria-describedby="lf-int-hint">${esc(note0)}</textarea></label><p class="fine dk" id="lf-int-hint">Never shown on the site. Seen only by the team working on listings.</p>` : ''}
           ${isNew || 'life_profile' in r
             ? lifeFields(r.life_profile ?? (r.is_sample && L.find(l => l.sample && l.id === r.id && l.name === r.name)?.life))
             : '<p class="fine dk">Life Profile storage is not available yet.</p>'}`)}
-        ${panel('media', `${field('sources')}<p class="fine dk">The developer's own pages, the K-RERA page or the documents the details come from.</p>`)}
+        ${panel('media', `${hasDocs ? `<fieldset class="eoiopt"><legend>Brochure and layouts on the project page</legend><div class="lgrid">
+            ${sel('lf-bro-avail', 'Brochure', DOC_AVAIL, r.brochure_availability || '')}${sel('lf-lay-avail', 'Floor plans and layouts', DOC_AVAIL, r.layout_availability || '')}</div>
+            <p class="fine dk">Approved and available: "Email me the brochure". Through an advisor: "Request brochure", and the team gets it. Not available: "Notify me when available". Documents are always sent by email, never linked. Requests are listed under Enquiries, Brochure requests.</p></fieldset>` : ''}
+          ${field('sources')}<p class="fine dk">The developer's own pages, the K-RERA page or the documents the details come from.</p>`)}
         ${panel('rev', `<div class="lgrid">${field('checked_on')}</div><p class="fine dk">The day someone last checked these details against the sources. A real listing needs a check within the last ${VERIFY_DAYS} days before it goes for approval or is published.</p>
           <div class="lcheck" id="lf-check" aria-live="polite"></div>
+          <div class="lcheck" id="lf-ready" aria-live="polite"></div>
           ${canFeature ? `<fieldset class="eoiopt"><legend>Featured on the site</legend>
             <label class="consent"><input type="checkbox" id="lf-featured" aria-describedby="lf-feat-hint" ${r.featured ? 'checked' : ''}><span>Featured</span></label>
             <div class="lgrid"><label class="inp"><span>Position among featured homes, 1 shows first</span><input id="lf-featured_order" type="number" min="1" max="999" step="1" inputmode="numeric" value="${esc(r.featured_order ?? '')}"></label></div>
@@ -1529,11 +1625,42 @@
       };
       const drawCheck = () => {
         const box2 = $('#lf-check', d); if (!box2) return;
-        const real = !$('#lf-is_sample', f).checked, gaps = gapsOf(formValues(), real);
+        const real = !$('#lf-is_sample', f).checked, fv = formValues();
+        if ('possession_status' in fv) fv._possOk = possRead().ok;
+        const gaps = gapsOf(fv, real);
         box2.innerHTML = `<h3 class="h-s">Listing completeness</h3>${gaps.length
           ? `<p class="mute">${real ? 'Before this listing can be sent for approval or published:' : 'Before this sample can be saved:'}</p><ul class="lgaps">${gaps.map(([tab, t]) => `<li><button class="lk" type="button" data-go="${tab}">${esc(TAB_NAME[tab])}</button> ${esc(t)}</li>`).join('')}</ul>`
           : `<p class="lok-l">Everything needed is filled in.${real ? '' : ' This is a sample, so it shows on the site with a Sample label.'}</p>`}`;
         $$('[data-go]', box2).forEach(b => b.addEventListener('click', () => show(b.dataset.go, true)));
+      };
+      // 1 Jan 2027: what the possession date field reads as, said back as the editor types (the same reading as the site).
+      const possRead = () => {
+        const P = window.BLPoss, stSel = $('#lf-possession_status', f), w = $('#lf-poss-when', f), out = $('#lf-poss-read', f);
+        if (!P || !stSel || !w) return { ok: true };
+        const box3 = $('#lf-poss-when-box', f); box3.hidden = stSel.value !== 'expected';
+        if (stSel.value !== 'expected') { out.textContent = ''; return { ok: true }; }
+        const x = P.parse(w.value, 'under_construction');
+        const ok = x.status === 'expected' && !!x.date;
+        out.textContent = !w.value.trim() ? 'Enter the date as the developer or K-RERA states it.' : ok ? `Reads as ${P.when(x, x.precision === 'day' ? 'exact' : 'overview')} (${PREC_NAME[x.precision]}). Cards show ${P.when(x, 'card')}.` : 'Not understood. Use for example Jul 2032, 31/07/2032, Q4 2030 or 2032.';
+        return { ok, x };
+      };
+      if ($('#lf-poss-when', f)) { ['input', 'change'].forEach(ev => { $('#lf-poss-when', f).addEventListener(ev, possRead); $('#lf-possession_status', f).addEventListener(ev, possRead); }); possRead(); }
+      const whyCount = () => { const t = $('#lf-selection_reason', f), c = $('#lf-why-count', f); if (!t || !c) return; const n = t.value.trim() ? t.value.trim().split(/\s+/).length : 0; c.textContent = n ? `${n} words${n > 60 ? ': shorter reads better, aim for 30 to 50' : ''}` : ''; };
+      if ($('#lf-selection_reason', f)) { $('#lf-selection_reason', f).addEventListener('input', whyCount); whyCount(); }
+      // Publication readiness (section 14): cover image, K-RERA, possession and EOI, from the saved listing.
+      let coverN = null;
+      const drawReady = async () => {
+        const box4 = $('#lf-ready', d); if (!box4 || isNew || r.is_sample) return;
+        if (coverN === null) { const q = await sb.from('listing_media').select('id', { count: 'exact', head: true }).eq('project_id', r.id).in('kind', ['photo', 'render', 'brickloop_render']).eq('review_state', 'approved'); coverN = q.error ? -1 : q.count || 0; }
+        const items = [
+          ['Approved cover image', coverN > 0, coverN < 0 ? 'Could not check.' : 'Add an image on Media and documents; a Super Admin approves it.'],
+          hasEoiWin ? ['K-RERA registration verified', !!r.rera_verified_on || !!r.rera_exempt_reason, 'A Super Admin checks the number on K-RERA (Essentials).'] : null,
+          hasPoss ? ['Possession status and date', !!r.possession_status && !r.possession_review, r.possession_review ? 'The possession fields need a look (Essentials).' : 'Choose the possession status (Essentials).'] : null,
+          hasPoss && r.possession_status === 'expected' && window.BLPoss && window.BLPoss.overdue({ status: 'expected', date: r.possession_date }) ? ['Possession date still ahead', false, 'The expected date has passed. Check with the developer; the listing is not marked Ready on its own.'] : null,
+          hasEoiWin && r.developer_eoi_status === 'open' ? ['Official EOIs', !!r.eoi_approved_at && !!r.eoi_open, r.eoi_approved_at ? 'EOIs show only while published and inside the dates.' : 'Waiting for a Super Admin to approve the EOI window.'] : null,
+        ].filter(Boolean);
+        box4.innerHTML = `<h3 class="h-s">Publication readiness</h3><ul class="lgaps">${items.map(([t, ok, how]) => `<li>${ok ? '✓' : '✗'} ${esc(t)}${ok ? '' : ` <span class="mute">${esc(how)}</span>`}</li>`).join('')}</ul>
+          <p class="fine dk">${r.listing_state === 'published' ? 'This listing is published. Anything marked ✗ is flagged for correction; the listing stays published.' : 'A new listing can be published only with every item ticked.'}</p>`;
       };
       const mediaBox = $('#lf-mediabox', d);
       let mediaDrawn = false;
@@ -1548,7 +1675,7 @@
           else if (!canMedia()) mediaBox.innerHTML = '<p class="fine dk">Your role does not manage media.</p>';
           else { const done = () => {}; done.embedded = true; cMedia(mediaBox, r, done); }
         }
-        if (k === 'rev') drawCheck();
+        if (k === 'rev') { drawCheck(); drawReady(); }
       };
       tabBtns.forEach((b, i) => {
         b.addEventListener('click', () => show(b.dataset.tab));
@@ -1566,6 +1693,7 @@
       }));
       const eoiBox = $('#lf-eoi_open', f), eoiHint = $('#lf-eoi-hint', f), stageSel = $('#lf-sales_stage', f);
       const syncEoi = () => {
+        if (!eoiBox) return;   // 1 Jan 2027: the official EOI window replaces the single switch
         const ok = EOI_STAGES.includes(stageSel.value);
         if (!ok) eoiBox.checked = false;
         eoiBox.disabled = !ok;
@@ -1657,7 +1785,53 @@
           });
           tryTab('adv', () => { row.strengths = lines('#lf-strengths', 8, 200, 'key strengths'); });
         }
-        ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { row[k] = $('#lf-' + k, f).checked; });
+        ['accepts_enquiries', 'eoi_open', 'is_sample'].forEach(k => { const el = $('#lf-' + k, f); if (el) row[k] = el.checked; });
+        // 1 Jan 2027 (defect resolution): structured possession, K-RERA verification, the EOI window, documents and research.
+        if (hasPoss) {
+          delete row.possession;
+          const st = row.possession_status, rd = possRead(), P = window.BLPoss;
+          if (st === 'expected') {
+            if (!rd.ok) errs.push(['ess', 'Enter the expected possession date, for example Jul 2032, 31/07/2032, Q4 2030 or 2032.']);
+            else { row.possession_date = rd.x.date; row.possession_precision = rd.x.precision; }
+          } else { row.possession_date = null; row.possession_precision = null; }
+          tryTab('ess', () => {
+            const ph = lines('#lf-poss-phases', 12, 120, 'phase lines').map(t => {
+              const i = t.lastIndexOf(':'), label = i > 0 ? t.slice(0, i).trim() : '', x = P.parse(i > 0 ? t.slice(i + 1) : '', 'under_construction');
+              if (!label || x.status !== 'expected' || !x.date) throw Error(`Write each phase as "Phase 1: Jul 2032": "${t.slice(0, 40)}"`);
+              return { label: label.slice(0, 60), date: x.date, precision: x.precision };
+            });
+            row.possession_phases = ph;
+          });
+          if ($('#lf-poss-reg', f)) row.possession_registered = $('#lf-poss-reg', f).checked && st === 'expected';
+          if (row.possession_registered && row.possession_precision !== 'day') errs.push(['ess', 'A registered possession date needs the exact day from K-RERA, for example 31/07/2032.']);
+          if ($('#lf-poss-ok', f) && $('#lf-poss-ok', f).checked) row.possession_review = null;
+          // The older free-text field follows the structured one, for anything that still reads it.
+          row.possession = st === 'ready_to_move' ? 'Ready to move' : st === 'expected' && rd.ok ? 'Possession ' + P.when(rd.x, 'card') : null;
+          if (row.display_location !== undefined && row.display_location && /[,;]/.test(row.display_location)) errs.push(['ess', 'Keep the short display location to a place name, without commas.']);
+        }
+        if (hasEoiWin) {
+          row.developer_eoi_status = $('#lf-eoi-state', f).value;
+          row.eoi_opens_on = $('#lf-eoi-opens', f).value || null; row.eoi_closes_on = $('#lf-eoi-closes', f).value || null;
+          if (row.eoi_opens_on && row.eoi_closes_on && row.eoi_closes_on < row.eoi_opens_on) errs.push(['ess', 'The EOI closing date is before the opening date.']);
+          if (has('admin')) {
+            const rv = $('#lf-rera-ok', f).checked;
+            row.rera_verified_on = rv ? (r.rera_verified_on && (row.rera_number || '') === (r.rera_number || '') ? r.rera_verified_on : new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10)) : null;
+            if (rv && !String(row.rera_number || '').trim()) errs.push(['ess', 'Add the K-RERA number before marking it verified.']);
+            const ex = $('#lf-rera-exempt', f).value.trim(); row.rera_exempt_reason = ex || null;
+            if (ex && ex.length < 5) errs.push(['ess', 'Say in a few words why K-RERA registration is not needed.']);
+            const ok = $('#lf-eoi-ok', f).checked;
+            row.eoi_approved_at = ok ? (r.eoi_approved_at || new Date().toISOString()) : null;
+            if (ok && row.developer_eoi_status !== 'open') errs.push(['ess', 'Approve EOI requests only while the developer\'s window is open.']);
+            if (row.developer_eoi_status === 'open' && !row.rera_verified_on) errs.push(['ess', 'Verify the K-RERA registration before opening the EOI window.']);
+          }
+          delete row.eoi_open;
+        }
+        if (hasDocs) { row.brochure_availability = $('#lf-bro-avail', f).value || null; row.layout_availability = $('#lf-lay-avail', f).value || null; }
+        if (hasResearch) tryTab('adv', () => {
+          const rs = {};
+          [['infrastructure', 'infrastructure lines'], ['surroundings', 'surrounding development lines'], ['market', 'market considerations']].forEach(([k, name]) => { const xs = lines('#lr-' + k, 12, 300, name); if (xs.length) rs[k] = xs; });
+          row.research = rs;
+        });
         if (hasSub && $('#lf-property_subtype', f)) {
           row.property_subtype = $('#lf-property_subtype', f).value || null;
           if (!row.property_subtype) errs.push(['ess', 'Choose the property type and its subtype.']);
@@ -1665,7 +1839,7 @@
         }
         if (!hasColl) { delete row.homepage_collection; delete row.launch_classification; }
         else if (row.homepage_collection !== 'first_look') row.launch_classification = null;
-        if (!EOI_STAGES.includes(row.sales_stage)) row.eoi_open = false;
+        if (!EOI_STAGES.includes(row.sales_stage) && 'eoi_open' in row) row.eoi_open = false;
         if (canFeature) {
           const pos = $('#lf-featured_order', f);
           row.featured = $('#lf-featured', f).checked;
@@ -1677,7 +1851,7 @@
         if (row.name && (row.name.length < 2 || row.name.length > 120)) errs.push(['ess', 'Use 2 to 120 characters for the project name.']);
         if (hasColl && !isNew && r.listing_state === 'published' && !row.is_sample && !row.homepage_collection && r.homepage_collection) errs.push(['ess', 'A published home needs a homepage collection. Pick one, or unpublish it first.']);
         // Sending for approval needs what publishing needs, so an incomplete or unverified real listing never reaches the site.
-        gapsOf(row, send && real).forEach(g => errs.push([g[0], g[1] + '.']));
+        gapsOf({ ...row, ...(hasPoss ? { _possOk: row.possession_status !== 'expected' || !!row.possession_date } : {}) }, send && real).forEach(g => { if (!errs.some(e => e[1].startsWith(g[1]))) errs.push([g[0], g[1] + '.']); });
         // 31 Dec 2026: leaving the EOI stage means the project has launched, with its K-RERA number and launch price.
         const launching = !isNew && real && r.sales_stage === 'pre_launch' && row.sales_stage && row.sales_stage !== 'pre_launch';
         if (launching && !String(row.rera_number || '').trim()) errs.push(['ess', 'Add the K-RERA number: the project is moving past its EOI stage.']);
@@ -1735,7 +1909,7 @@
         // At launch, everyone who registered interest (or an EOI) before launch is waiting for a call.
         if (launching) {
           const [bi, ei] = await Promise.all([
-            sb.from('briefs').select('id', { count: 'exact', head: true }).eq('project_id', res.data.id).eq('payload->>open_items', INTEREST_TAG).not('status', 'in', '(closed,withdrawn)'),
+            sb.from('briefs').select('id', { count: 'exact', head: true }).eq('project_id', res.data.id).in('payload->>open_items', [INTEREST_TAG, EOI_NOTIFY_TAG]).not('status', 'in', '(closed,withdrawn)'),
             sb.from('eois').select('id', { count: 'exact', head: true }).eq('project_id', res.data.id).not('status', 'in', '(closed,withdrawn,not_interested)')]);
           const n = (bi.count || 0) + (ei.count || 0);
           noteMsg += n ? ` ${n} ${n === 1 ? 'person' : 'people'} registered interest before launch. Call them to see if they still want it: Enquiries, Type: Interest before launch.`
@@ -1965,8 +2139,9 @@
         <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${p.id === coverId ? '<span class="mcov">Cover</span>' : ''}<span class="mkind">${esc(MEDIA_KIND[p.kind] || p.kind)}</span></div>
         <div class="mbody"><div>${badge(p)}</div>
         <div class="mrow2">${sel('mk-' + p.id, 'Type', MEDIA_KINDS, p.kind)}<label class="inp"><span>Caption, also read out to people who cannot see the image</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label></div>
+        ${'source_note' in p ? `<label class="inp"><span>Source <i class="opt">Optional</i></span><input data-src value="${esc(p.source_note || '')}" maxlength="200" placeholder="For example: developer's brochure, Dec 2026"></label>` : ''}
         <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < imgs.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i && isCoverKind(p.kind) ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}${reviewBtns(p)}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
-        : '<p class="mempty">No images yet. Until an approved photo or render is added, the page shows a drawing.</p>'}
+        : '<p class="mempty">No images yet. A new listing cannot be published without an approved cover image; a published one shows "Images to follow" and is flagged under Projects until one is approved.</p>'}
       <div class="mbro"><h3 class="h-s">Brochure</h3>
         ${bro ? `<p><a class="lk" href="${esc(url(PDF, bro.path))}" target="_blank" rel="noopener">${esc(bro.file_name || 'Brochure.pdf')}</a> <span class="mute">${bro.bytes ? window.BLUI.mb(bro.bytes) : ''}</span></p><div>${badge(bro)}</div>` : '<p class="mute">No brochure yet.</p>'}
         <p class="mute">One PDF, up to 20 MB. The site never links it: advisors email it to buyers who ask for it from the listing page.</p>
@@ -2028,6 +2203,12 @@
         const { error: er } = await sb.from('listing_media').update({ caption: cap }).eq('id', p.id);
         if (er) { say(nice(er)); return; }
         again(boss ? 'Caption saved.' : 'Caption saved. It waits for approval before it shows.');
+      });
+      const srcIn = $('[data-src]', li);
+      if (srcIn) srcIn.addEventListener('change', async e => {
+        const { error: er } = await sb.from('listing_media').update({ source_note: e.target.value.trim() || null }).eq('id', p.id);
+        if (er) { say(nice(er)); return; }
+        again('Source saved.');
       });
       $('#mk-' + p.id, li).addEventListener('change', async e => {
         const kind = e.target.value;

@@ -42,6 +42,7 @@ const sb = {
   async rpc(name,args){
     if(name==='my_access') return {error:{message:'Older database without my_access'}}; // exercises the fallback
     if(name==='admin_users') return {data:[]}; // BL-028: names for who sent and approved a listing
+    if(name==='listing_review_list') return {error:{message:'Older database without the review list'}}; // 1 Jan 2027
     calls++;
     assert.equal(name,'transition_listing');
     const r=rows.find(x=>x.id===args.project);
