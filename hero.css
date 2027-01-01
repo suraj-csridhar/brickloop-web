@@ -1,0 +1,81 @@
+/* The homepage hero (1 Jan 2027): the opening words on the paper, over a wide ink drawing of the Bengaluru skyline with
+   Vidhana Soudha. Still: no animation (the animated scroll story is kept on the branch archive/animated-hero-2027-01-01).
+   On tablets and desktops the drawing runs the full width along the bottom of the hero and the words sit in its open sky.
+   On phones the words come first and the drawing follows, cropped around Vidhana Soudha. */
+.ink-hero {
+  --brick: #8f2b1d;
+  --art-h: calc(100vw * 625 / 2100);          /* the drawing's height at full width */
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--white);
+}
+.ink-hero-in {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  /* the words end above the low buildings on the left of the drawing (they start 65% down it) */
+  padding-top: clamp(40px, 5vw, 76px);
+  padding-bottom: calc(var(--art-h) * .4);
+  min-height: calc(var(--art-h) + clamp(24px, 3vw, 48px));
+}
+.ink-hero .opening { max-width: 56%; container-type: inline-size; }
+.ink-hero .opening .kicker {
+  margin: 0 0 clamp(14px, 1.4vw, 22px);
+  font: 600 clamp(11px, .85vw, 13px)/1.4 var(--sans);
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: var(--black);
+}
+.ink-hero .opening .kicker .sl { margin: 0 .9em 0 .6em; }
+.ink-hero .opening h1 {
+  margin: 0;
+  font: 400 clamp(44px, 6.2vw, 104px)/1.02 var(--serif);
+  font-size: min(clamp(44px, 6.2vw, 104px), 14.2cqi);   /* "Considered differently." always fits on one line */
+  letter-spacing: -.028em;
+  color: var(--black);
+}
+.ink-hero .opening h1 .ln { display: block; }
+.ink-hero .opening h1 em { font-style: italic; color: var(--brick); letter-spacing: -.02em; }
+.ink-hero .opening .intro {
+  max-width: 46ch;
+  margin: clamp(16px, 1.6vw, 26px) 0 0;
+  font: 400 clamp(17px, 1.35vw, 21px)/1.5 var(--sans);
+  color: #2e2b28;
+}
+.ink-hero .actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: clamp(24px, 3vw, 48px);
+  row-gap: 8px;
+  margin-top: clamp(22px, 2.2vw, 34px);
+}
+.ink-hero .actions .hx-go {
+  min-height: 52px;
+  padding: 0 clamp(20px, 1.8vw, 28px);
+  border-radius: 4px;
+  background: var(--brick);
+  color: #fff;
+  font: 500 clamp(15px, 1.15vw, 18px)/1 var(--sans);
+}
+.ink-hero .actions .hx-go:hover { background: #76220f; }
+.ink-hero .actions .hx-alt { font: 400 clamp(15px, 1.15vw, 18px)/1.4 var(--sans); }
+.ink-hero .actions .hx-alt a { color: var(--black); text-decoration-color: currentColor; text-underline-offset: 7px; }
+.ink-hero .actions .hx-alt a:hover { color: var(--brick); }
+
+/* The drawing: full width along the bottom, behind the words */
+.ink-hero .city { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; width: 100%; isolation: auto; }
+.ink-hero .city::before { display: none; }   /* the red sun is part of the drawing now */
+.ink-hero .city img { display: block; width: 100%; height: auto; aspect-ratio: 2100/625; mix-blend-mode: normal; }
+
+/* Phones: words first, then the drawing below, cropped to keep Vidhana Soudha */
+@media (max-width: 699px) {
+  .ink-hero-in { padding-top: 32px; padding-bottom: 0; min-height: 0; }
+  .ink-hero .opening { max-width: none; }
+  .ink-hero .opening .kicker { letter-spacing: .26em; font-size: 11px; }
+  .ink-hero .opening .intro { font-size: 17px; }
+  .ink-hero .actions { column-gap: 24px; }
+  .ink-hero .city { position: relative; margin-top: 20px; }
+  .ink-hero .city img { height: clamp(200px, 58vw, 380px); aspect-ratio: auto; object-fit: cover; object-position: 84% 100%; }
+}
