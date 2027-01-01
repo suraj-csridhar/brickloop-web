@@ -134,12 +134,13 @@ for (const k of [1, 2, 3, 6, 10, 15]) {
     await guard(`${k} homes at ${width}`, async keep => { const p = keep(await pageAt(width)); await p.goto(site); await ready(p); await wait(250);
     const r = await p.evaluate(() => {
       const sec = document.querySelector('#c-room_to_grow'), cards = [...sec.querySelectorAll('.cc')], row = sec.querySelector('.cl-row');
-      const ctl = sec.querySelector('.cl-ctl'), arrowsShown = !!ctl && getComputedStyle(ctl.querySelector('.cl-arr')).display !== 'none';
+      const ctl = sec.querySelector('.cl-ctl'), arrowsShown = !!ctl && getComputedStyle(ctl).display !== 'none' && getComputedStyle(ctl.querySelector('.cl-arr')).display !== 'none';
+      const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
       const h = sec.getBoundingClientRect().height, img = cards[0].querySelector('.cc-img').getBoundingClientRect();
       return { n: cards.length, w: Math.round(cards[0].getBoundingClientRect().width), ratio: +(img.width / img.height).toFixed(2),
-        overflows: row.scrollWidth > row.clientWidth + 2, arrowsShown, h: Math.round(h), vh: innerHeight, sw: document.scrollingElement.scrollWidth, W: document.documentElement.clientWidth };
+        overflows: row.scrollWidth > row.clientWidth + 2, arrowsShown, touch, h: Math.round(h), vh: innerHeight, sw: document.scrollingElement.scrollWidth, W: document.documentElement.clientWidth };
     });
-    check(`${k} homes at ${width}: arrows only when the row overflows`, r.arrowsShown === r.overflows, JSON.stringify(r));
+    check(`${k} homes at ${width}: arrows only when the row overflows (none on touch screens)`, r.arrowsShown === (r.overflows && !r.touch), JSON.stringify(r));
     check(`${k} homes at ${width}: image shape 1.1:1`, Math.abs(r.ratio - 1.1) < 0.03, String(r.ratio)); // 2 Jan 2027 redesign
     check(`${k} homes at ${width}: the collection is not taller than one screen`, r.h < r.vh, `${r.h} of ${r.vh}`);
     check(`${k} homes at ${width}: no page overflow`, r.sw <= r.W, `${r.sw} > ${r.W}`);

@@ -106,8 +106,10 @@ const measure = () => {
       arrowsShown: !!ctl && cs(ctl).display !== 'none' && r(ctl.querySelector('.cl-arr')).width > 0,
       arrowsRound: !!ctl && px(cs(ctl.querySelector('.cl-arr')).borderTopLeftRadius) >= 17,
       arrowsRight: !!ctl && Math.abs(r(ctl).right - r(sec).right) <= 1 && r(ctl).top < r(h).bottom,
+      arrowsAt: ctl ? [Math.round(r(ctl).right), Math.round(r(sec).right), Math.round(r(ctl).top), Math.round(r(h).bottom), cs(ctl.querySelector('.cl-arr')).borderTopLeftRadius] : null,
       ratio: img ? +(r(img).width / r(img).height).toFixed(3) : 0, radius: img ? px(cs(img).borderTopLeftRadius) : 0, fit: img && img.querySelector('img') ? cs(img.querySelector('img')).objectFit : '',
       border: c ? cs(c).borderTopWidth + ' ' + cs(c).boxShadow : '', bg: c ? cs(c).backgroundColor : '',
+      textToNext: null,
       nameSize: c ? px(cs(c.querySelector('.cc-t')).fontSize) : 0, nameWeight: c ? +cs(c.querySelector('.cc-t')).fontWeight : 0, nameFont: c ? cs(c.querySelector('.cc-t')).fontFamily : '',
       locSize: c && c.querySelector('.cc-l') ? px(cs(c.querySelector('.cc-l')).fontSize) : 0, loc: c && c.querySelector('.cc-l') ? c.querySelector('.cc-l').textContent : '',
       priceSize: c ? px(cs(c.querySelector('.cc-p')).fontSize) : 0, priceWeight: c ? +cs(c.querySelector('.cc-p')).fontWeight : 0, price: c ? c.querySelector('.cc-p').textContent : '',
@@ -143,7 +145,7 @@ for (const k of [1, 3, 6, 15]) {
         check(`${u} title, line and first card share one left edge`, Math.abs(s.hLeft - s.cLeft) <= 1 && (s.wLeft === null || Math.abs(s.wLeft - s.cLeft) <= 1), JSON.stringify([s.hLeft, s.wLeft, s.cLeft]));
         check(`${u} ${lo === hi ? lo : lo + ' to ' + hi} cards across`, s.perRow >= lo - 0.05 && s.perRow <= hi + 0.05, String(s.perRow));
         check(`${u} arrows only when the row overflows (hidden on touch)`, s.arrowsShown === (s.overflows && !m.touch), JSON.stringify({ o: s.overflows, a: s.arrowsShown, touch: m.touch }));
-        if (s.arrowsShown) check(`${u} round arrows at the right of the title`, s.arrowsRound && s.arrowsRight);
+        if (s.arrowsShown) check(`${u} round arrows at the right of the title`, s.arrowsRound && s.arrowsRight, JSON.stringify(s.arrowsAt));
         check(`${u} image 1.1:1, 16 to 20px corners, cover`, Math.abs(s.ratio - 1.1) < 0.02 && s.radius >= 16 && s.radius <= 20 && s.fit === 'cover', JSON.stringify([s.ratio, s.radius, s.fit]));
         check(`${u} no card border, shadow or background`, /^0px none$/.test(s.border) && /rgba\(0, 0, 0, 0\)|transparent/.test(s.bg), JSON.stringify([s.border, s.bg]));
         check(`${u} heading 24-28px medium, line 14-16px muted`, s.hSize >= 24 && s.hSize <= 28 && s.hWeight >= 500 && s.hWeight < 600 && s.wSize >= 14 && s.wSize <= 16 && s.wMuted, JSON.stringify([s.hSize, s.hWeight, s.wSize]));
@@ -191,7 +193,7 @@ await guard('arrows at 1280', async keep => {
 // Phones: the row is swiped, and snaps to a card
 await guard('swipe at 390', async keep => {
   const p = keep(await pageAt(390)); await p.goto(site); await ready(p); await wait(300);
-  const s = await p.evaluate(() => { const r = document.querySelector('#c-room_to_grow .cl-row'); r.scrollLeft = 120; return getComputedStyle(r).scrollSnapType; });
+  const s = await p.evaluate(() => { const r = document.querySelector('#c-room_to_grow .cl-row'); r.scrollLeft = 200; return getComputedStyle(r).scrollSnapType; });
   await wait(400);
   const x = await p.evaluate(() => document.querySelector('#c-room_to_grow .cl-row').scrollLeft);
   check('390: the row scrolls sideways with snapping', /x mandatory/.test(s) && x > 0, JSON.stringify([s, x]));

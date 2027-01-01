@@ -21,7 +21,7 @@
    2 Jan 2027, Suraj's "Airbnb-Inspired Property Discovery Redesign": title, one short line, then the row of cards, all on one
    left edge, one collection under the next (40 to 48px apart). Round previous and next buttons at the right of the title, shown
    only when the row has more homes than fit. No side-by-side heading, no fixed heights, no container around the cards. */
-.cl { margin-top: clamp(40px, 3vw, 48px); }
+.cl { margin-top: clamp(40px, 3vw, 44px); } /* plus the row's 4px: 44 to 48px from the last card's text to the next title */
 .df + #dcols > .cl:first-child { margin-top: 32px; }
 .cl-head { margin-bottom: 20px; min-width: 0; }
 .cl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
@@ -29,7 +29,7 @@
 .cl-w { margin: 4px 0 0; max-width: 68ch; color: var(--mute); font: 400 15px/1.45 var(--sans); }
 @media (max-width: 699px) { .cl-w { font-size: 14px; } .cl-head { margin-bottom: 18px; } }
 .cl-ctl { display: flex; align-items: center; gap: 8px; flex: none; }
-.cl-ctl.cl-fit { display: none; }
+.cl-ctl.cl-fit, .cl-ctl.cl-fit .cl-arr { display: none; }
 .cl-arr { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(20,20,19,.22); border-radius: 50%; background: var(--white); color: var(--black); cursor: pointer; position: relative; }
 .cl-arr::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } /* 44px to tap */
 .cl-arr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -37,7 +37,7 @@
 .cl-arr:disabled { opacity: .3; cursor: default; }
 .cl-arr:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
 /* The arrows are for pointers; on touch screens the row is swiped. */
-@media (hover: none) and (pointer: coarse) { .cl-ctl { display: none; } }
+@media (hover: none) and (pointer: coarse) { .cl-ctl, .cl-arr { display: none; } }
 
 /* One row per collection, scrolled sideways with snapping. Cards per row: 6 on large screens, 5 on desktops, 4 on laptops, 3 on
    tablets and 1.5 on phones, where the row runs to the screen edge so the next home peeks in. BL-01 still holds: the card width
@@ -46,7 +46,7 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: var(--cw); justify-content: start; min-width: 0; max-width: 100%;
   gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
 .cl-row::-webkit-scrollbar { display: none; }
-.cl-row > .cc { scroll-snap-align: start; }
+.cl-row > .cc { scroll-snap-align: start; padding-bottom: 0; }
 @media (min-width: 1600px) { .cl-row { --per: 6; } }
 @media (max-width: 1279px) { .cl-row { --per: 4; } }
 @media (max-width: 1023px) { .cl-row { --per: 3; } }
@@ -88,8 +88,10 @@
 .cc-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(247,244,238,.6); }
 .cc-dots i.on { background: var(--white); }
 .cc-b { padding-top: 10px; }
+.cc-more > .cc, .hgrid > .cc { padding-bottom: 0; }
 .cc-s { margin: 0 0 4px; color: var(--mute); font: 500 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
-.cc-t { margin: 0; font: 600 17px/1.3 var(--sans); letter-spacing: -.01em; color: var(--black); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+/* .cc .cc-t: outranks an older compare-page rule for .cc h3 (pages.css) */
+.cc .cc-t { margin: 0; font: 600 17px/1.3 var(--sans); letter-spacing: -.01em; color: var(--black); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .cc-l { margin: 2px 0 0; color: var(--mute); font: 400 14px/1.4 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-p { margin: 6px 0 0; font: 600 15px/1.35 var(--sans); }
 .cc-d { margin: 2px 0 0; font: 400 14px/1.4 var(--sans); color: var(--black); overflow-wrap: anywhere; }
