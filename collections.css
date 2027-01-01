@@ -28,9 +28,10 @@
 .cl-h { margin: 0; min-width: 0; font: 500 clamp(24px, .4vw + 21px, 28px)/1.2 var(--serif); letter-spacing: -.01em; color: var(--black); }
 .cl-w { margin: 4px 0 0; max-width: 68ch; color: var(--mute); font: 400 15px/1.45 var(--sans); }
 @media (max-width: 699px) { .cl-w { font-size: 14px; } .cl-head { margin-bottom: 18px; } }
-.cl-ctl { display: flex; align-items: center; gap: 8px; flex: none; }
+.cl-ctl { display: flex; align-items: center; gap: 8px; flex: none; margin-block: -6px; } /* never taller than the title's line */
 .cl-ctl.cl-fit, .cl-ctl.cl-fit .cl-arr { display: none; }
-.cl-arr { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(20,20,19,.22); border-radius: 50%; background: var(--white); color: var(--black); cursor: pointer; position: relative; }
+.cl-arr { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(20,20,19,.22); border-radius: 50% !important; background: var(--white); color: var(--black); cursor: pointer; position: relative; }
+/* Round by Suraj's spec (2 Jan 2027); ink.css squares every other button. */
 .cl-arr::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; } /* 44px to tap */
 .cl-arr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cl-arr:hover:not(:disabled) { border-color: var(--black); }
@@ -79,7 +80,7 @@
 .cc-save svg { width: 24px; height: 24px; fill: rgba(20,20,19,.45); stroke: #fff; stroke-width: 2.2; }
 .cc-save[aria-pressed="true"] svg { fill: #d9381e; }
 .cc-save:hover svg { transform: scale(1.06); }
-.cc-save:focus-visible { outline: 2px solid var(--black); outline-offset: -4px; border-radius: 50%; }
+.cc-save:focus-visible { outline: 2px solid var(--black); outline-offset: -4px; border-radius: 50% !important; }
 .cc-nav { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--black); font: 400 20px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity .15s; }
 .cc-pv { left: 10px; } .cc-nx { right: 10px; }
 .cc:hover .cc-nav, .cc-nav:focus-visible { opacity: 1; }
