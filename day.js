@@ -275,7 +275,7 @@
     var e = span(p, TIME.end); show(end, e > 0);
     [].forEach.call(end.querySelectorAll('i'), function (n, j) { n.style.transform = 'translate3d(0,' + ((1 - ease(clamp(e * 1.4 - j * .4, 0, 1))) * 120).toFixed(1) + '%,0)'; });
     [].forEach.call(end.querySelectorAll('p,a'), function (n) { n.style.clipPath = e >= 1 ? 'none' : 'inset(-6px ' + (100 - 100 * ease(clamp(e * 2 - 1, 0, 1))).toFixed(1) + '% -6px -6px)'; });
-    show(skip, p > .25 && p < .86);
+    show(skip, p < .86);   // 1 Jan 2027: the way to the homes shows from the start
   }
 
   function target() { var r = wrap.getBoundingClientRect(); return clamp((nav.offsetHeight - r.top) / Math.max(1, r.height - H), 0, 1); }

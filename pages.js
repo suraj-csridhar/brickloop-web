@@ -29,7 +29,8 @@
   const hero = (eyebrow, title, lede, cls = '', illustration = '') => `<section class="phero ${cls}"><div class="wrap">
       ${illustration ? U.drawing(illustration, '', '(max-width: 640px) 120px, 270px') : ''}<nav class="crumb rv" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><span aria-current="page">${eyebrow}</span></nav><h1 class="h-hero rv d1">${title}</h1>${lede ? `<p class="lede rv d2">${lede}</p>` : ''}</div></section>`;
   // 30 Dec 2026: Homes uses the one listing card (app.js) in both views; the list view lays the same card out in a row.
-  const hcard = (l, i) => U.card(l, 'm', i, 'hc');
+  // 1 Jan 2027: the grid uses the collection card (photography first, whole card clickable); the list view keeps the row card.
+  const hcard = l => U.ccard(l);
   const hrow = (l, i) => U.card(l, 'm', i, 'hrow-card');
   const cta = (t = 'Want a second pair of eyes on a home?', o = {}) => `<section class="pstrip"><div class="wrap"><p>${t}</p>
       <div class="links"><button class="btn" data-lead="${o.intent || 'callback'}"${o.src ? ` data-src="${esc(o.src)}"` : ''}${o.concern ? ` data-concern="${esc(o.concern)}"` : ''}${o.msg ? ` data-msg="${esc(o.msg)}"` : ''}${o.title ? ` data-title="${esc(o.title)}"` : ''}>${o.button || 'Get a call back'}</button><a class="lk" href="${esc(window.BLLead ? window.BLLead.wa() : 'https://wa.me/916362880197')}" target="_blank" rel="noopener">WhatsApp us</a><a class="lk" href="tel:+916362880197">+91 63628 80197</a></div></div></section>`;
@@ -49,12 +50,13 @@
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
   const bands = [['', 'Any budget'], ['0-100', 'Under ₹1 Cr'], ['100-200', '₹1 to 2 Cr'], ['200-400', '₹2 to 4 Cr'], ['400-99999', 'Above ₹4 Cr']];
   const stats = [['', 'Any stage'], ['launch', 'Pre-launch or new launch'], ['uc', 'Under construction'], ['ready', 'Ready to move']];
-  const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['rowvilla', 'Row villas'], ['villament', 'Villaments'], ['plot', 'Plots']];
+  // 1 Jan 2027: the four primary property types. Villas include row villas, villaments and courtyard villas.
+  const types = [['all', 'All'], ['apartment', 'Apartments'], ['villa', 'Villas'], ['plot', 'Plotted developments'], ['farm', 'Farm and weekend']];
   const sorts = [['featured', 'Featured'], ['plo', 'Price, low to high'], ['phi', 'Price, high to low'], ['poss', 'Earliest possession']];
   const areas = [['', 'All of Bengaluru'], ...window.BL.markets.map(m => [m, m])];
   const homeFilters = [
     ['type', 'type', types], ['mm', 'area', areas], ['band', 'budget', bands], ['status', 'stage', stats],
-    ['sort', 'sort', sorts], ['view', 'view', [['list'], ['grid']]], ['list', 'list', [['all'], ['short']]],
+    ['sort', 'sort', sorts], ['view', 'view', [['grid'], ['list']]], ['list', 'list', [['all'], ['short']]],
   ];
   const homeSelects = { hmm: 'mm', hband: 'band', hstat: 'status', hsort: 'sort' };
   function readHomeFilters(query) {
@@ -77,7 +79,7 @@
   }
   const sel = (id, label, opts, v) => `<label class="sel"><span>${label}</span><select id="${id}">${opts.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   function homesList() {
-    let list = L.filter(l => (H.list === 'all' || SHORT.includes(l.id)) && (H.type === 'all' || l.type === H.type) && (!H.mm || l.mm === H.mm));
+    let list = L.filter(l => (H.list === 'all' || SHORT.includes(l.id)) && (H.type === 'all' || U.primaryOf(l) === H.type) && (!H.mm || l.mm === H.mm));
     const terms = H.q.toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length) list = list.filter(l => {
       const text = [l.name, l.dev, l.loc, l.mm, l.rera].join(' ').toLowerCase();
@@ -133,9 +135,7 @@
   function homes(v, query) {
     if (catalog.message) return catalogPage(v, 'All homes');
     readHomeFilters(query);
-    const profileOpen = new URLSearchParams(query).get('profile') === 'open';
     v.innerHTML = hero('All homes', 'Every home, <em>looked at twice.</em>', `Filter by type, area, budget and stage.`) + `
-    <details class="lp-fold" id="lpFold"${profileOpen ? ' open' : ''}><summary><span class="wrap"><b>Not sure where to start?</b> Answer three questions about the life you want, and see the homes that fit.</span></summary><div id="lpSlot"></div></details>
     <div class="hzone">
     <div class="hbar"><div class="wrap">
       ${SHORT.length ? `<div class="hlist-tog" id="hlist" role="group" aria-label="Show"><button data-hl="short" aria-pressed="false">Our shortlist <i>${SHORT.length}</i></button><button data-hl="all" aria-pressed="true">All homes <i>${L.length}</i></button></div>` : ''}
@@ -163,9 +163,7 @@
     Object.entries(homeSelects).forEach(([id, key]) => $('#' + id).addEventListener('change', e => updateHomeFilters({ [key]: e.target.value })));
     drawHomes();
     stickBar();
-    // 30 Dec: the Life Profile is part of the selection journey, so it opens here, above the filters, instead of on the homepage.
-    const lp = $('#life-profile'); if (lp) $('#lpSlot').appendChild(lp);
-    if (profileOpen) requestAnimationFrame(() => { const f = $('#lpFold'); if (f) f.scrollIntoView({ block: 'start' }); });
+    // 1 Jan 2027: the standalone Life Profile is off the customer site (spec section 3); its code stays in discovery.js, unused.
     return 'All homes';
   }
 
@@ -389,7 +387,7 @@
         <div class="adv-note"><h3>Selection</h3><p>We show a small selection of homes in Bengaluru. If none fit, you can ask us to look beyond it.</p></div>
         <div class="adv-note"><h3>Advisor</h3><p>Your advisor compares the homes against your priorities. Ask for their name, the project relationship and the source behind each claim.</p></div>
         <div class="adv-note"><h3>Review</h3><p>A second team member reviews findings before publication. Ask a qualified lawyer or engineer to review issues that need specialist advice.</p></div>
-        <div class="adv-note"><h3>Your information</h3><p>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</p><a class="lk" href="#/decision-note">Example Decision Note</a></div>
+        <div class="adv-note"><h3>Your information</h3><p>You choose whether to send us your Life Profile. We don’t need a cheque image or KYC documents for discovery.</p><a class="lk" href="#/brief/second_opinion" data-lead="second_opinion" data-src="direct">Get a second opinion</a></div>
       </div></div></section>
     <section class="sec" aria-labelledby="founder-h"><div class="wrap bl-paper"><h2 class="h-l" id="founder-h">Meet the Founder</h2>
       <div class="bl-founder"><figure><img src="img/team/sandeep-ink-480.webp" srcset="img/team/sandeep-ink-480.webp 480w, img/team/sandeep-ink-960.webp 960w" sizes="(max-width: 640px) calc(100vw - 40px), 320px" width="960" height="960" loading="lazy" decoding="async" alt="Pen and ink drawing of Sandeep Shridhar, Founder and Director of Brickloop Advisors, arms folded, in a jacket and open-collared shirt"></figure>
@@ -551,8 +549,10 @@
     catalogPage(v, 'Home listing', 'This home is no longer listed.', '<a class="lk" href="#/homes">See available homes</a>');
 
   // 30 Dec: Compare is off the customer site. Old links to it open all homes; compare() above is kept, unrouted, for later.
+  // 1 Jan 2027: the example Decision Note is off the customer site; old links open the YES Test. Your own answers stay at #/decision-note/mine.
+  const toYes = v => { try { history.replaceState(history.state, '', '#/yes-test'); } catch (e) { /* the page still shows the YES Test */ } return window.BLAssess.yes(v); };
   const toHomes = v => { try { history.replaceState(history.state, '', '#/homes'); } catch (e) { /* the page still shows all homes */ } return homes(v, ''); };
-  const routes = { homes, compare: toHomes, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v,mode) => window.BLAssess.note(v,mode), 'true-cost': cost, journal, about, contact, privacy, experiences,
+  const routes = { homes, compare: toHomes, 'missing-home': missingHome, zones: hoods, neighbourhoods: hoods, 'how-we-assess': v => window.BLAssess.how(v), 'yes-test': (v,id) => window.BLAssess.yes(v,id), 'decision-note': (v, mode) => mode === 'mine' ? window.BLAssess.note(v, mode) : toYes(v), 'true-cost': cost, journal, about, contact, privacy, experiences,
     'land-acquisition': servicePage('land-acquisition'), 'retail-leasing': servicePage('retail-leasing'), partners,
     // 24 Dec review, section 10: the second-opinion flow needs no account, so it draws before account.js arrives.
     // account.js replaces this route for its other request forms and hands second_opinion back to opinion.js.

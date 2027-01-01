@@ -48,7 +48,19 @@
       : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
-  const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development' };
+  const single = { apartment: 'Apartment', villa: 'Villa', rowvilla: 'Row villa', villament: 'Villament', plot: 'Plotted development', farm: 'Farm or weekend home' };
+  // 1 Jan 2027: property subtypes, grouped under four primary types (Apartment, Villa, Plotted Development, Farm and Weekend).
+  const SUBTYPES = [
+    ['apartment', 'Apartment', [['apartment', 'Apartment'], ['duplex', 'Duplex'], ['penthouse', 'Penthouse']]],
+    ['villa', 'Villa', [['independent_villa', 'Independent villa'], ['row_villa', 'Row villa'], ['villament', 'Villament'], ['courtyard_villa', 'Courtyard villa']]],
+    ['plot', 'Plotted development', [['residential_plot', 'Residential plot'], ['villa_plot', 'Villa plot']]],
+    ['farm', 'Farm and weekend', [['farmhouse', 'Farmhouse'], ['managed_farmland', 'Managed farmland'], ['weekend_home', 'Weekend home']]],
+  ];
+  const SUB = Object.fromEntries(SUBTYPES.flatMap(([, , xs]) => xs));
+  // The primary type a home belongs to, from its subtype, or from the older project type (villa, rowvilla, villament are villas).
+  const primaryOf = l => (l.subtype && (SUBTYPES.find(([, , xs]) => xs.some(x => x[0] === l.subtype)) || [])[0])
+    || (['villa', 'rowvilla', 'villament'].includes(l.type) ? 'villa' : l.type || 'apartment');
+  const typeLabel = l => SUB[l.subtype] || single[l.type] || 'Home';
 
   // Display fields and illustrative unit list for each sample (still invented)
   const extra = {
@@ -144,48 +156,72 @@
       <p class="lc-price">${cardPrice(l)}</p>
       ${kinds ? `<p class="cfgl">${esc(kinds)}</p>` : ''}
       ${st ? `<p class="lc-st">${esc(st)}</p>` : ''}
-      ${l.why ? `<p class="lc-why"><span>Why we selected it</span> ${esc(l.why)}</p>` : ''}
       <div class="foot"><span class="lk">Explore project</span></div>
     </div>
     <a class="cover" href="#home/${esc(l.id)}" aria-label="Explore ${esc(l.name)}, ${esc(l.loc)}"></a>
   </article>`;
   };
 
+  /* ---------- Collection card (1 Jan 2027, Residential Discovery revamp) ----------
+     Photography first: one large image with rounded corners, then the project name, location and type, the indicative
+     starting price, and configurations with expected possession. The whole card opens the project. No buttons, badges,
+     scores, descriptions or scarcity words. In First Look a short label says whether the project takes interest before
+     launch or has newly launched. A home without an approved image shows the ink sketch, marked as a sketch. */
+  const LAUNCH_LABEL = { eoi: 'Register interest', newly_launched: 'Newly launched' };
+  const ccPrice = l => l.priceKnown === false ? esc(l.price) : preLaunch(l) ? `Expected ${esc(l.price)} at launch` : `From ${esc(l.price)}`;
+  const ccPoss = l => l.ps === 'Expected possession' && l.pb ? 'Expected possession ' + l.pb : l.pb === 'Ready' ? 'Ready to move' : '';
+  const ccImg = (l, i) => {
+    const p = l.photos || [], c = p[i];
+    return c ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">${renderTag(c)}` : `${homeDrawing(l)}<span class="cc-sk">Sketch</span>`;
+  };
+  const ccard = (l, o = {}) => {
+    const label = l.coll === 'first_look' && LAUNCH_LABEL[l.launch], n = (l.photos || []).length;
+    const d = [l.cfg, ccPoss(l)].filter(Boolean).join(' · ');
+    return `<article class="cc${o.wide ? ' cc-wide' : ''}" data-id="${esc(l.id)}">
+    <div class="cc-img${n ? '' : ' cc-draw'}" data-at="0">${ccImg(l, 0)}
+      ${label ? `<span class="cc-lb">${label}</span>` : ''}
+      ${n > 1 ? `<button type="button" class="cc-nav cc-pv" data-ccimg="-1" aria-label="Previous image of ${esc(l.name)}"><span aria-hidden="true">‹</span></button><button type="button" class="cc-nav cc-nx" data-ccimg="1" aria-label="Next image of ${esc(l.name)}"><span aria-hidden="true">›</span></button><span class="cc-dots" aria-hidden="true">${Array.from({ length: Math.min(n, 5) }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}
+    </div>
+    <div class="cc-b">
+      ${l.sample !== false ? '<p class="cc-s">Sample</p>' : ''}
+      <h3 class="cc-t">${esc(l.name)}</h3>
+      <p class="cc-l"><span>${esc(l.loc)}</span> · ${esc(typeLabel(l))}</p>
+      <p class="cc-p">${ccPrice(l)}</p>
+      ${d ? `<p class="cc-d">${esc(d)}</p>` : ''}
+    </div>
+    <a class="cover" href="#home/${esc(l.id)}" aria-label="${esc(l.name)}, ${esc(l.loc)}${label ? ', ' + label : ''}"></a>
+  </article>`;
+  };
+  // Image browsing inside a card: the arrows step through its approved photos and renders without opening the project.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ccimg]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const box = b.closest('.cc-img'), l = byId(b.closest('.cc').dataset.id); if (!l || !l.photos || !l.photos.length) return;
+    const n = l.photos.length, at = ((+box.dataset.at || 0) + +b.dataset.ccimg + n) % n, c = l.photos[at];
+    box.dataset.at = at;
+    const img = $('img', box); if (!img) return;
+    img.src = c.thumb;
+    const tag = $('.mtag', box);
+    if (tag) tag.outerHTML = renderTag(c);
+    else if (c.render) img.insertAdjacentHTML('afterend', renderTag(c));
+    $$('.cc-dots i', box).forEach((d, k) => d.classList.toggle('on', k === at % 5));
+  });
+
   /* ---------- Home ---------- */
   const match = (l, f) => f === 'all' || l.type === f || l.tags.includes(f);
   const categoryHref = id => '#/homes?' + new URLSearchParams({ [['launch', 'ready'].includes(id) ? 'stage' : 'type']: id });
-  // A home qualifies for The Brickloop Selection only when a Super Admin has featured it and written both notes.
-  // Sample homes are never shown there, except in the bundled preview (previewOnly), where they carry the Sample label.
-  const selection = list => list.filter(l => l.featured && l.why && l.compromise && (l.sample === false || BL.source === 'preview')).slice(0, 3);
-  const selCard = (l, i) => card(l, 'm', i, 'sel-card');
   function renderHome() {
 
-    // Kinds of home with at least one published home. The homepage no longer shows them as a carousel; the footer
-    // still lists them, and the full filters stay on Homes.
-    const kinds = catalog.message ? [] : BL.categories.filter(c => L.some(l => match(l, c.id)));
 
-    // The Brickloop Selection: up to three published homes from the editorial shortlist (featured, in the position a
-    // Super Admin gave them; boot.js sorts them), each with both editorial notes written. Nothing fills a gap.
-    const picks = selection(L);
-    const box = $('#selHomes');
-    box.innerHTML = picks.map(selCard).join('');
-    box.hidden = !picks.length;
-    box.dataset.count = picks.length;
-    $('#selAll').hidden = !picks.length;
-    const st = $('#catalog-status');
-    if (!picks.length) {
-      // A load failure keeps its own message and Retry. Otherwise the buyer is asked what they need.
-      st.innerHTML = (BL.source === 'unavailable' ? `<p class="sel-err">${catalog.message} ${catalog.retry}</p>` : `<h3 class="sel-eh">We're preparing our next selection.</h3>`)
-        + `<button class="sel-ec" type="button" data-lead="shortlist">Tell us what you need <span aria-hidden="true">→</span></button>`;
-      st.hidden = false;
-      $('#discover').classList.add('sel-none');
-    } else { st.hidden = true; st.innerHTML = ''; $('#discover').classList.remove('sel-none'); }
-
+    // 1 Jan 2027: the homepage collections (First Look and six lifestyle collections) replace The Brickloop Selection.
+    // collections.js draws them into #discover; a Super Admin's Selection notes now show only on each project page.
     // 30 Dec: the homepage has no form of its own; its buttons open the enquiry flow (lead.js). A copy that still has the box fills it.
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
-    $('#fHomes').innerHTML = kinds.length ? kinds.map(c => `<li><a href="${categoryHref(c.id)}">${esc(c.name)}</a></li>`).join('') : '<li><a href="#/contact">Speak to an advisor</a></li>';
+    // 1 Jan 2027: the footer lists All homes, First Look and the collections that have homes.
+    const cols = (BL.homeCollections || []).filter(c => c.visible !== false && (c.key === 'first_look' || L.some(l => l.coll === c.key)));
+    $('#fHomes').innerHTML = `<li><a href="#/homes">All homes</a></li>` + cols.map(c => `<li><a href="#c-${esc(c.key)}">${esc(c.name)}</a></li>`).join('');
     const fm = $('#fMarkets'); if (fm) fm.innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }
 
@@ -237,6 +273,8 @@
       <p class="mapopen"><a class="lk" href="https://www.google.com/maps/search/?api=1&amp;query=${f(la)}%2C${f(lo)}" target="_blank" rel="noopener">Open in Google Maps</a> <span class="mute">Map data © OpenStreetMap contributors</span></p>`;
   }
 
+  const collName = l => { const c = l.coll && (BL.homeCollections || []).find(x => x.key === l.coll); return c ? c.name : ''; };
+
   /* ---------- Property view ---------- */
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
@@ -244,8 +282,11 @@
     // A home that has stopped taking enquiries offers a call about similar homes instead
     const open = l.enquiries !== false, pj = `data-project="${esc(l.id)}"`;
     const pre = preLaunch(l);
-    const visit = (cls, t) => open && pre ? `<button class="${cls}" data-lead="interest" ${pj}>Register interest</button>`
-      : open ? `<button class="${cls}" data-lead="site_visit" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
+    // 1 Jan 2027: a project in First Look marked EOI takes interest first, like a pre-launch project; Brickloop calls when
+    // official EOIs open. Every other home leads with the brochure and layouts by email, then a call with an advisor.
+    const interest = pre || (l.coll === 'first_look' && l.launch === 'eoi');
+    const visit = (cls, t) => open && interest ? `<button class="${cls}" data-lead="interest" ${pj}>Register interest</button>`
+      : open ? `<button class="${cls}" data-lead="brochure" ${pj}>${t}</button>` : `<button class="${cls}" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`;
     const v = $('#prop-view');
     // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
     const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
@@ -282,18 +323,18 @@
     const sqft = (l.sqft || []).filter(Boolean), size = sqft.length ? (sqft.length === 2 && sqft[0] !== sqft[1] ? `${sqft[0].toLocaleString('en-IN')} to ${sqft[1].toLocaleString('en-IN')} sq ft` : `${sqft[0].toLocaleString('en-IN')} sq ft`) + ' carpet area' : '';
     const why = [l.why, l.strengths && l.strengths.length, l.compromise, l.suits].some(Boolean);
     const near = [['Connectivity', D.connectivity], ['Employment hubs', D.work_hubs], ['Schools, hospitals and daily needs', D.social]];
-    const tabs = [['p-over', 'Overview'], ['p-why', 'Why we selected it'], ['p-dev', 'The development'], ['p-homes', 'The homes'], ['p-loc', 'The neighbourhood'], ['p-docs', 'Documents']];
+    const tabs = [['p-over', 'Overview'], ['p-why', 'Why Brickloop selected it'], ['p-dev', 'The development'], ['p-homes', 'The homes'], ['p-loc', 'The neighbourhood'], ['p-docs', 'Documents']];
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
       <nav aria-label="On this page">${tabs.map(([id, t]) => `<button data-to="${id}">${t}</button>`).join('')}</nav>
-      ${visit('btn go', 'Book a visit')}</div></div>
+      ${visit('btn go', 'Request brochure &amp; layouts')}</div></div>
 
     <div class="wrap xp">
       <div class="xp-main">
         <section class="xp-top" id="p-over" aria-labelledby="p-h">
           <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">All homes</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
           <div class="xp-head">
-            <div><p class="eyebrow dk">${real ? 'Listing' : 'Sample listing'} · ${esc(tn)}</p>
+            <div><p class="eyebrow dk">${real ? 'Listing' : 'Sample listing'} · ${esc(typeLabel(l) || tn)}${collName(l) ? ' · ' + esc(collName(l)) : ''}</p>
               <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
               <p class="xp-l">${esc(l.loc)}, ${esc(l.mm)} · By ${esc(l.dev)}</p></div>
             <p class="xp-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>${pre ? 'Expected' : 'From'}</span><b>${esc(l.price)}</b><small>${pre ? 'Expected launch price' : real ? 'Indicative starting price' : 'Indicative sample price'}</small>`}</p>
@@ -306,12 +347,12 @@
         </section>
 
         <section class="xp-sec" id="p-why" aria-labelledby="p-why-h">
-          <h2 class="h-m" id="p-why-h">Why we selected it</h2>
+          <h2 class="h-m" id="p-why-h">Why Brickloop selected it</h2>
           ${why ? `${l.why ? `<p class="xp-lede">${esc(l.why)}</p>` : ''}
           <div class="xwhy">
             ${l.strengths && l.strengths.length ? `<div><h3 class="h-s">Strengths</h3>${ul('xlist')(l.strengths)}</div>` : ''}
-            ${l.compromise ? `<div><h3 class="h-s">The compromise</h3><p>${esc(l.compromise)}</p></div>` : ''}
-            ${l.suits ? `<div><h3 class="h-s">Best suited to</h3><p>${esc(l.suits)}</p></div>` : ''}
+            ${l.suits ? `<div><h3 class="h-s">Who it is ideal for</h3><p>${esc(l.suits)}</p></div>` : ''}
+            ${l.compromise ? `<div><h3 class="h-s">Important compromises</h3><p>${esc(l.compromise)}</p></div>` : ''}
           </div>`
           : `<p class="xp-note">Brickloop has not yet published its reasons for this home. An advisor can tell you what we know about it, and what we do not yet.</p>`}
         </section>
@@ -365,16 +406,20 @@
 
       <aside class="xp-ask" id="p-ask" aria-labelledby="p-ask-h">
         <div class="xp-card">
-          <h2 id="p-ask-h">${open && pre ? 'Register your interest' : open ? `See ${esc(l.name)} in person` : 'Not taking enquiries'}</h2>
-          <p class="xp-cp">${open && pre ? 'Nothing to book or pay before launch. When K-RERA registration and launch prices are out, an advisor calls to see if it still suits you.' : open ? 'An advisor confirms the time by phone and comes along with you.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
-          ${window.BLLead ? window.BLLead.form(open ? (pre ? 'interest' : 'site_visit') : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
+          <h2 id="p-ask-h">${open && interest ? 'Register your interest' : open ? 'Request brochure &amp; layouts' : 'Not taking enquiries'}</h2>
+          <p class="xp-cp">${open && pre ? 'Nothing to book or pay before launch. When K-RERA registration and launch prices are out, an advisor calls to see if it still suits you.'
+            : open && interest ? 'Nothing to book or pay now. When official EOIs open, an advisor calls to see if it still suits you.'
+            : open ? 'We email the brochure and floor plans. A mobile number is optional.' : 'Tell us what you liked about it and we will find similar homes.'}</p>
+          ${window.BLLead ? window.BLLead.form(open ? (interest ? 'interest' : 'brochure') : 'callback', open ? { project: l.id, title: false, lede: false, page: 'property' } : { title: false, lede: false, msg: 'Please call me about homes like ' + l.name + '.', page: 'property' }) : ''}
+          ${open ? `<div class="xp-alt"><button class="btn ghost" data-lead="callback" ${pj} data-title="${esc('Speak to an advisor about ' + l.name)}" data-msg="${esc('Please call me about ' + l.name + '.')}">Speak to an advisor</button>
+            ${interest ? '' : `<button class="lk" data-lead="site_visit" ${pj}>Book a site visit</button>`}</div>` : ''}
           ${l.eoi ? `<p class="xp-more">This launch is taking expressions of interest. <button type="button" class="lk" data-eoi>What is an EOI?</button></p>` : ''}
         </div>
       </aside>
     </div>
 
     <section class="sec xp-others">
-      <div class="wrap"><h2 class="h-l rv">More homes to consider</h2><div class="more">${others.map((o, i) => card(o, 'm', i)).join('')}</div></div>
+      <div class="wrap"><h2 class="h-l rv">More homes to consider</h2><div class="more cc-more">${others.map(o => ccard(o)).join('')}</div></div>
     </section>`;
 
     const drawUnit = i => {
@@ -473,10 +518,10 @@
   const jump = f => { const r = document.documentElement, b = r.style.scrollBehavior; r.style.scrollBehavior = 'auto'; f(); r.style.scrollBehavior = b; };
   // The homepage search (#find) was replaced by The Brickloop selection (BL-002); old links land there.
   const HASH_ALIAS = { find: 'discover' };
-  // The lifestyle stories moved into the Life Profile, and on 30 Dec the Life Profile moved from the homepage into the full
-  // selection on Homes (pages.js). Old links to either land there with it open, and the address says so.
+  // The lifestyle stories moved into the Life Profile, which moved to Homes on 30 Dec and was taken off the customer site on
+  // 1 Jan 2027 (the collections replace it). Old links to either land on All homes, and the address says so.
   const MOVED = { 'life-stories': 'life-profile' };
-  const PROFILE = '#/homes?profile=open';
+  const PROFILE = '#/homes';
   function route() {
     const moved = MOVED[location.hash.slice(1)] || location.hash.slice(1);
     if (moved === 'life-profile') { try { history.replaceState(history.state, '', PROFILE); } catch (e) { location.hash = PROFILE; return; } }
@@ -553,7 +598,7 @@
   $('.menu').addEventListener('click', e => { const o = $('#mainnav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); });
   addEventListener('hashchange', route);
 
-  window.BLUI = { L, byId, preview, catalog, card, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
+  window.BLUI = { L, byId, preview, catalog, card, ccard, SUBTYPES, SUB, primaryOf, typeLabel, preLaunch, LAUNCH_LABEL, drawing, pic, withMedia, fileUrl, mb, esc, observe, grow, S, single, PAL, reduce, $, $$, typeName, redraw: () => { current = ''; } };
   window.BLRoute = route;
   renderHome();
   observe(document);

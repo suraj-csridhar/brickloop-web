@@ -6,10 +6,10 @@ A static prototype of the Brickloop Advisors website. It is for review only and 
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.
 
 ## Pages
-- Homepage: `index.html`, simplified on 30 Dec 2026 around The Brickloop Selection at `#discover`; the Life Profile now opens on Homes (`#/homes?profile=open`). See `docs/homepage-2026-12-30.md` (earlier: `docs/homepage-2026-12-23.md`)
+- Homepage: `index.html`, rebuilt on 1 Jan 2027 around seven collections at `#discover` (First Look first, then six lifestyle collections, with filters). The Life Profile, Compare and the customer Decision Note are off the site. See `docs/collections-2027-01-01.md` (earlier: `docs/homepage-2026-12-30.md`, `docs/homepage-2026-12-23.md`)
 - Property pages: `#home/<project-id>`, six sections since 30 Dec 2026; listing cards and the console were simplified the same day. See `docs/listing-simplify-2026-12-30.md`
 - Team console: `#/console/today`, five modules (Overview, Listings, Enquiries, Content, Settings); Assessments and Life Profile visits are hidden until Phase 2. A buyer's second opinion: `#/opinion/<id>`
-- Homes with filters and compare: `#/homes`, `#/homes?type=villa`, `#/compare`
+- All homes with filters: `#/homes`, `#/homes?type=villa` (old `#/compare` links open it)
 - Neighbourhoods, How we assess, The Yes Test, The true cost, Journal, About, Contact: `#/neighbourhoods`, `#/how-we-assess`, `#/yes-test`, `#/true-cost`, `#/journal`, `#/about`, `#/contact`
 
 ## Files
@@ -152,3 +152,10 @@ addresses into the site. Before going live, remove the `noindex` line in `index.
 Simplified header (Homes ▾ · Land Acquisition · Retail Leasing · About ▾ · Speak to us · account icon), `#/land-acquisition`,
 `#/retail-leasing`, `#/partners`, `#/about/credentials`, and one contact form for Homes, Land Acquisition and Retail Leasing.
 Database change `supabase/migrations/20261223132952_service_enquiries.sql` (applied 23 Dec 2026). Details, release order and tests: `docs/section-6.md`.
+
+## Residential discovery: seven collections (1 Jan 2027)
+Homepage collections (`collections.js`, `collections.css`): First Look with Register interest and Newly launched labels, then The First
+Address, Closer to Life, Room to Grow, A World of Your Own, Beyond the City and The Long View, each a sideways row of cards, with filters
+across all of them. New property types and subtypes, a required homepage collection per published listing and a Collections page in the
+console. Database change `supabase/migrations/20270101130000_homepage_collections.sql` (applied 1 Jan 2027). Details, decisions and tests:
+`docs/collections-2027-01-01.md`.

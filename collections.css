@@ -1,0 +1,102 @@
+/* Residential discovery (1 Jan 2027): the homepage collections, the collection card and the filters (collections.js, app.js ccard).
+   Photography first, subtle rounded corners on images and rounded status labels (Suraj, 1 Jan 2027); everything else keeps
+   the Ink on Paper rules: ivory paper, charcoal type, brick-red accent, no shadows, no gradients. */
+#discover.sec { padding-block: clamp(28px, 4vw, 56px) clamp(40px, 5vw, 72px); }
+#discover > .wrap { max-width: min(1760px, 100%); }
+
+/* ---------- Filters ---------- */
+.df { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.df-s { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.df-f { display: block; margin: 0; }
+.df-f select { appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 38px 0 14px; border: 1px solid var(--line); border-color: rgba(20,20,19,.28); background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141413' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--black); font: 400 15px/1.2 var(--sans); cursor: pointer; }
+.df-f select:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+.df-clear { min-height: 44px; padding: 0 4px; }
+.df-n { margin: 0; color: var(--mute); font: 400 15px/1.4 var(--sans); }
+.df-n .lk { color: var(--black); }
+
+/* ---------- Collections ---------- */
+.cl { margin-top: clamp(32px, 3.6vw, 52px); }
+.cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.cl-h { margin: 0; font: 400 clamp(30px, 2.4vw + 12px, 48px)/1.05 var(--serif); letter-spacing: -.02em; color: var(--black); }
+.cl-w { margin: 8px 0 0; max-width: 68ch; color: var(--mute); font: 400 clamp(16px, .4vw + 14px, 19px)/1.45 var(--sans); }
+.cl-w em { color: #a52a14; font-style: italic; }
+.cl-ctl { display: flex; align-items: center; gap: 8px; flex: none; }
+.cl-ctl.cl-fit .cl-arr { display: none; }
+.cl-alert { margin-right: 8px; font-size: 15px; }
+.cl-arr { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(20,20,19,.28); background: var(--white); color: var(--black); font: 400 24px/1 var(--sans); cursor: pointer; }
+.cl-arr:hover:not(:disabled) { background: var(--black); color: var(--white); }
+.cl-arr:disabled { opacity: .35; cursor: default; }
+.cl-arr:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+
+/* One row per collection: cards side by side, scrolled sideways (swipe on touch). The next card peeks on phones. */
+.cl-row { --per: 5; --gap: 24px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));
+  gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.cl-row::-webkit-scrollbar { display: none; }
+.cl-row > .cc { scroll-snap-align: start; }
+@media (min-width: 1600px) { .cl-row { --per: 6; } }
+@media (max-width: 1279px) { .cl-row { --per: 4; --gap: 20px; } }
+@media (max-width: 1023px) { .cl-row { --per: 3; } }
+@media (max-width: 699px) { .cl-row { --per: 1.6; --gap: 14px; margin-right: calc(-1 * var(--pad)); padding-right: var(--pad); scroll-padding-left: 0; } .cl-row > .cc:last-child { margin-right: var(--pad); } }
+
+.cl-empty, .cl-none { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: clamp(22px, 3vw, 36px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cl-none { margin-top: clamp(32px, 3.6vw, 52px); }
+.cl-eh { margin: 0; font: 400 clamp(22px, 1.2vw + 14px, 30px)/1.2 var(--serif); color: var(--black); }
+.cl-err { margin: 24px 0 0; font: 400 18px/1.5 var(--sans); }
+
+/* ---------- The card ---------- */
+.cc { position: relative; min-width: 0; color: var(--black); }
+.cc-img { position: relative; aspect-ratio: 7 / 6; overflow: hidden; border-radius: 14px; background: var(--ivory); }
+.cc-img > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cc-draw > img.etch { object-fit: contain; padding: 6%; width: 100%; height: 100%; box-sizing: border-box; mix-blend-mode: multiply; }
+.cc-lb { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 7px 12px; border-radius: 999px; background: var(--white); color: var(--black); font: 600 13px/1 var(--sans); letter-spacing: .005em; }
+.cc-sk { position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 999px; background: var(--white); color: var(--mute); font: 500 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.cc-img .mtag { position: absolute; left: 10px; bottom: 10px; z-index: 2; border-radius: 999px; }
+.cc-nav { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; padding: 0; border: 0; border-radius: 999px; background: var(--white); color: var(--black); font: 400 20px/1 var(--sans); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.cc-pv { left: 10px; } .cc-nx { right: 10px; }
+.cc:hover .cc-nav, .cc-nav:focus-visible { opacity: 1; }
+@media (hover: none) { .cc-nav { opacity: .92; } }
+.cc-dots { position: absolute; left: 50%; bottom: 10px; z-index: 2; display: flex; gap: 5px; transform: translateX(-50%); }
+.cc-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(247,244,238,.6); }
+.cc-dots i.on { background: var(--white); }
+.cc-b { padding-top: 14px; }
+.cc-s { margin: 0 0 4px; color: var(--mute); font: 500 12px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.cc-t { margin: 0; font: 400 clamp(21px, .5vw + 17px, 26px)/1.15 var(--serif); letter-spacing: -.015em; }
+.cc-l { display: flex; margin: 6px 0 0; color: var(--mute); font: 400 15px/1.4 var(--sans); white-space: nowrap; }
+.cc-l span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cc-l span + * { flex: none; }
+.cc-p { margin: 10px 0 0; font: 600 16px/1.35 var(--sans); }
+.cc-d { margin: 3px 0 0; font: 500 15px/1.4 var(--sans); color: var(--black); }
+.cc .cover { position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+.cc .cover:focus-visible { outline: 2px solid var(--black); outline-offset: 4px; }
+.cc:hover .cc-t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+/* One home in a collection: a wider editorial layout, without stretching the photograph */
+.cl-one .cc-wide { display: grid; grid-template-columns: minmax(240px, 440px) minmax(0, 1fr); align-items: center; gap: clamp(20px, 3vw, 40px); max-width: 1040px; }
+.cl-one .cc-wide .cc-b { padding-top: 0; }
+.cl-one .cc-wide .cc-t { font-size: clamp(26px, 1vw + 20px, 34px); }
+@media (max-width: 699px) { .cl-one .cc-wide { grid-template-columns: 1fr; max-width: 460px; } .cl-one .cc-wide .cc-b { padding-top: 14px; } }
+
+/* The same card under "More homes to consider" and on All homes (grid view) */
+.cc-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 899px) { .cc-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 559px) { .cc-more { grid-template-columns: 1fr; } }
+.hgrid > .cc { margin: 0; }
+
+/* ---------- Homepage closing: second opinion and the two tools (index.html) ---------- */
+.hm-close { padding-block: clamp(40px, 5vw, 72px); border-top: 1px solid var(--line); }
+.hm-close .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.hm-so h2 { margin: 0; font: 400 clamp(28px, 1.6vw + 18px, 40px)/1.1 var(--serif); letter-spacing: -.02em; }
+.hm-so p { margin: 10px 0 20px; color: var(--mute); font: 400 18px/1.5 var(--sans); }
+.hm-close .hm-tools-list { margin: 0; }
+@media (max-width: 799px) { .hm-close .wrap { grid-template-columns: 1fr; } }
+
+/* ---------- Project page: the side card's second actions ---------- */
+.xp-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* ---------- Team console: Listings → Collections (account.js cColl) ---------- */
+.cccol .lgrid { margin-bottom: 8px; }
+.cclist { margin: 8px 0 0; padding-left: 1.4em; }
+.cclist li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cclist li .ract { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ccmove { margin: 0; }
+.ccmove select { min-height: 36px; font-size: 14px; }

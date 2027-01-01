@@ -18,7 +18,7 @@ function page(config) {
   w.BL_CONFIG = config;
   return w;
 }
-const SITE = ['app', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients'];
+const SITE = ['app', 'collections', 'assess', 'pages', 'eoi', 'v5', 'discovery-core', 'discovery', 'clients'];
 
 async function publicTests() {
   const w = page({ previewOnly: true, analytics: false });
@@ -28,49 +28,47 @@ async function publicTests() {
   for (const x of SITE) w.eval(file(x + '.js'));
   const $ = (s, r = w.document) => r.querySelector(s), $$ = (s, r = w.document) => [...r.querySelectorAll(s)];
 
-  // Homes cards
+  // Homes cards (1 Jan 2027: the collection card in the grid; the list view keeps the row card)
   w.location.hash = '#/homes'; await tick(60);
-  const cards = $$('#hres .card');
+  const cards = $$('#hres .cc');
   assert.equal(cards.length, w.BL.listings.length);
   for (const c of cards) {
-    assert.ok($('h3', c) && /^By /.test($('.lc-dev', c).textContent) && $('.loc', c) && $('.lc-price', c), 'name, developer, location, price');
-    assert.match($('.lc-price', c).textContent, /indicative|on request/i);
-    assert.equal($$('.foot .lk', c).map(x => x.textContent).join('|'), 'Explore project', 'one call to action');
-    assert.equal($$('button, [data-lead], [data-eoi], [data-cmp]', c).length, 0, 'no other buttons on a card');
-    assert.doesNotMatch(c.textContent, /Featured|Compare|Only \d|left|selling fast|Score/i);
-    assert.match($('.label', c).textContent, /Sample/, 'sample data stays labelled');
+    assert.ok($('.cc-img', c) && $('h3', c) && $('.cc-l', c) && $('.cc-p', c), 'image, name, location and type, price');
+    assert.match($('.cc-p', c).textContent, /^(From|Expected) ₹|on request/i);
+    assert.equal($$('button:not(.cc-nav), [data-lead], [data-eoi], [data-cmp], .foot', c).length, 0, 'no buttons on a card; the whole card opens the home');
+    assert.ok($('a.cover', c).getAttribute('href').startsWith('#home/'));
+    assert.doesNotMatch(c.textContent, /Featured|Compare|Only \d|left|selling fast|Score|Why we selected it|Explore project/i);
+    assert.match($('.cc-s', c).textContent, /Sample/, 'sample data stays labelled');
   }
   const first = cards.find(c => c.textContent.includes(w.BL.listings[0].name));
-  assert.match($('.lc-why', first).textContent, /Why we selected it\s*Walk to the metro/);
-  assert.match($('.lc-st', first).textContent, /Under construction · Possession Dec 2028/);
-  assert.ok(!cards[1].querySelector('.lc-why'), 'no reason line where none is written');
-  ok('Homes cards show image, name, developer, location, indicative price, homes, status and possession, the reason and one Explore project');
+  assert.doesNotMatch(first.textContent, /Walk to the metro/, 'the reason shows on the project page, not the card (Suraj, 1 Jan 2027)');
+  assert.match($('.cc-d', first).textContent, /2, 3 and 4 BHK · Expected possession Dec 2028/);
+  ok('Homes cards show the image, name, location and type, starting price, configurations and possession, and open the home; no buttons or reasons');
 
-  // The list view uses the same card
+  // The list view keeps the row card, without the reason either
   $('[data-hv="list"]')?.click(); await tick();
-  if ($('#hres.hlist')) assert.ok($$('#hres .card.hrow-card').length === cards.length);
-  ok('the list view shows the same card in a row');
+  if ($('#hres.hlist')) { assert.ok($$('#hres .card.hrow-card').length === cards.length); assert.ok(!$('#hres .lc-why')); }
+  ok('the list view shows a row card, without the reason');
 
-  // Homepage Selection card: the reason, not the compromise
+  // The homepage: the collections replace the Selection
   w.location.hash = '#top'; await tick(60);
-  const sel = $('#selHomes .card');
-  assert.ok(sel, 'the featured home is in the Selection');
-  assert.match(sel.textContent, /Walk to the metro/);
-  assert.doesNotMatch(sel.textContent, /smaller clubhouse/, 'the compromise is on the project page, not the card');
-  ok('the homepage Selection uses the same card, with the reason and without the compromise');
+  assert.ok(!$('#selHomes'), 'no Brickloop Selection on the homepage');
+  assert.ok($('#c-first_look') && $('#c-first_look .cc'), 'First Look leads the homepage collections');
+  assert.doesNotMatch($('#discover').textContent, /Walk to the metro|smaller clubhouse/, 'neither note on the homepage');
+  ok('the homepage shows the collections, with neither Selection note');
 
   // Project page
   const id = w.BL.listings[0].id;
   w.location.hash = '#home/' + id; await tick(80);
   const v = $('#prop-view');
   assert.deepEqual($$('.xp-main > section[id]', v).map(s => s.id).filter(x => x !== 'p-said'), ['p-over', 'p-why', 'p-dev', 'p-homes', 'p-loc', 'p-docs']);
-  assert.match($('#p-why', v).textContent, /Walk to the metro[\s\S]*The compromise[\s\S]*smaller clubhouse/);
+  assert.match($('#p-why', v).textContent, /Why Brickloop selected it[\s\S]*Walk to the metro[\s\S]*Important compromises[\s\S]*smaller clubhouse/);
   assert.match($('#p-over', v).textContent, /indicative and not all-inclusive/);
   assert.match($('#p-over', v).textContent, /an advisor confirms it with the developer/);
   assert.match($('.xp-proof', v).textContent, /Sample listing/);
   assert.ok(!$('#p-assess', v) && !/Brickloop Score/.test(v.textContent), 'no Brickloop Score on the page');
   assert.ok(!$('a[download]', v), 'no downloads');
-  assert.ok($('#p-ask form', v), 'the visit form stays beside the page');
+  assert.ok($('#p-ask form[data-intent="brochure"]', v), 'the brochure and layouts form beside the page (1 Jan 2027)');
   ok('the project page has the six sections, indicative prices, no promise of a particular home, and no score or downloads');
 
   // Brochure by email
@@ -166,7 +164,7 @@ async function consoleTests() {
   await go('#/console/today');
   const groups = $$('.cs-nav .cs-g').map(g => g.textContent);
   assert.deepEqual(groups, ['Listings', 'Enquiries', 'Content', 'Settings']);
-  assert.deepEqual($$('.cs-nav .cs-i .cs-t').map(x => x.textContent), ['Overview', 'Projects', 'Developers', 'Corridors', 'Media', 'All enquiries', 'Customer requirements',
+  assert.deepEqual($$('.cs-nav .cs-i .cs-t').map(x => x.textContent), ['Overview', 'Projects', 'Collections', 'Developers', 'Corridors', 'Media', 'All enquiries', 'Customer requirements',
     'Second opinions', 'Brochure requests', 'Testimonials', 'Users and roles', 'CRM integration', 'Audit log']);
   assert.doesNotMatch($('.cs-nav').textContent, /Assessments|Life Profile visits/);
   ok('the sidebar has Overview and four modules with their parts; Assessments and Life Profile visits are hidden');

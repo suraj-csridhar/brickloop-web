@@ -86,7 +86,7 @@ function page(hash,role='admin',storage={}) {
   const restored=page('#/console/listings','admin',persisted);
   await wait(()=>restored.$('[data-new]'));
   const tabs=Array.from(restored.w.document.querySelectorAll('.cs-nav a'),a=>a.hash);
-  assert.equal(tabs.length,13); // 30 Dec 2026: five modules, 13 parts for a Super Admin
+  assert.equal(tabs.length,14); // 30 Dec 2026: five modules; 1 Jan 2027 adds Listings → Collections: 14 parts for a Super Admin
   for(const hash of tabs){
     restored.w.location.hash=hash;
     await wait(()=>restored.$('.cs-nav [aria-current]')?.hash===hash && restored.$('#cbody')?.textContent.trim() && !/Loading…/.test(restored.$('#cbody').textContent));

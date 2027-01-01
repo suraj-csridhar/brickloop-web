@@ -8,16 +8,19 @@ import { buildLead } from '../supabase/functions/crm-sync/map.js';
 const html = fs.readFileSync('index.html', 'utf8'), pages = fs.readFileSync('pages.js', 'utf8');
 const header = html.slice(html.indexOf('<header class="gnav">'), html.indexOf('</header>'));
 
-test('header order: logo, Homes menu, Land Advisory, Retail Leasing, About menu, Speak to us, account icon', () => {
+// 1 Jan 2027 (Residential Discovery revamp, section 3): Homes, YES Test, True Cost, Retail Leasing, About, Speak to us.
+// Land Advisory keeps its page and name, under About and in the footer.
+test('header order: logo, Homes, YES Test, True Cost, Retail Leasing, About menu (with Land Advisory), Speak to us, account icon', () => {
   const at = s => { const i = header.indexOf(s); assert.ok(i > -1, s); return i; };
-  const order = ['class="logo" href="#top"', 'id="ngb-homes"', 'href="#/land-acquisition"', 'href="#/retail-leasing"', 'id="ngb-about"', 'class="cta btn" href="#/contact"', 'id="acctLink"'];
+  const order = ['class="logo" href="#top"', 'href="#discover" data-to="discover">Homes<', 'href="#/yes-test">YES Test<', 'href="#/true-cost">True Cost<', 'href="#/retail-leasing"', 'id="ngb-about"', 'href="#/land-acquisition">Land Advisory<', 'class="cta btn" href="#/contact"', 'id="acctLink"'];
   order.reduce((prev, s) => { const i = at(s); assert.ok(i > prev, s + ' in order'); return i; }, -1);
-  assert.match(header, /aria-controls="ng-homes"[^>]*>Homes</); assert.match(header, /aria-controls="ng-about"[^>]*>About</);
-  assert.ok(!/Contact us/.test(header));
+  assert.match(header, /aria-controls="ng-about"[^>]*>About</);
+  assert.ok(!/Contact us|Land Acquisition|Compare|Decision Note/.test(header));
+  assert.match(header, /class="cta btn" href="#\/contact" data-speak data-lead="callback"/);
 });
-test('the homepage partners row sits inside the homepage, after the tools and before the call to action (30 Dec)', () => {
+test('the homepage partners row sits inside the homepage, after the second opinion and tools (1 Jan 2027)', () => {
   const main = html.slice(html.indexOf('<main id="home-view">'), html.indexOf('</main>'));
-  assert.ok(main.indexOf('id="partnersRow"') > main.indexOf('id="tools"') && main.indexOf('id="partnersRow"') < main.indexOf('id="advisor"'));
+  assert.ok(main.indexOf('id="partnersRow"') > main.indexOf('id="tools"') && main.indexOf('id="partnersRow"') > main.indexOf('id="close"'));
 });
 test('partner lists: 20 residential, 20 land, 3 retail, no repeats within a group, Capstone in residential and land', () => {
   const src = pages.slice(pages.indexOf('const PARTNER_LISTS = {') + 'const PARTNER_LISTS = '.length, pages.indexOf('};', pages.indexOf('const PARTNER_LISTS')) + 1);
