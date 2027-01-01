@@ -187,6 +187,50 @@ for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768],
   });
 }
 
+// 1 Jan 2027: the main menu. Homes takes you to the homes from the homepage and from every other page (it did nothing
+// away from the homepage); the other items open their pages; the hero's two actions work.
+const homesAt = p => p.evaluate(() => ({ hash: location.hash, home: !document.getElementById('home-view').hidden,
+  top: Math.round(document.getElementById('discover').getBoundingClientRect().top), focus: document.activeElement && document.activeElement.id }));
+const openMenu = async (p, width) => { if (width < 901) { await p.click('.gnav .menu'); await wait(250); } };
+for (const width of [390, 1440]) {
+  projects = SETS.real;
+  for (const from of ['', '#/yes-test', '#/true-cost', '#/retail-leasing', '#/about', '#/homes', '#home/b1', '#/about/credentials']) {
+    await guard(`menu Homes ${width} from ${from || 'the homepage'}`, async keep => { const p = keep(await pageAt(width));
+    await p.goto(site + from); await wait(1200);
+    if (!from) { await ready(p); await p.evaluate(() => scrollTo(0, 0)); }
+    await openMenu(p, width);
+    await p.click('#mainnav a[data-to="discover"]'); await wait(1400);
+    const r = await homesAt(p);
+    check(`${width} menu Homes from ${from || 'the homepage'} lands on the homes`, r.home && r.top >= -4 && r.top < 160, JSON.stringify(r));
+    if (width === 390 && from === '#/yes-test') await p.screenshot({ path: `${out}/${label}-menu-homes-390.png` });
+    });
+  }
+  // The other menu items open their pages
+  const items = [['#/yes-test', null], ['#/true-cost', null], ['#/retail-leasing', null],
+    ['#/about', 'about'], ['#/land-acquisition', 'about'], ['#/partners', 'about'], ['#/about/credentials', 'about']];
+  for (const [href, group] of items) {
+    await guard(`menu ${href} ${width}`, async keep => { const p = keep(await pageAt(width)); await p.goto(site); await ready(p);
+    await openMenu(p, width);
+    if (group) { await p.click(`#ngb-${group}`); await wait(200); }
+    await p.click(`#mainnav a[href="${href}"]`); await wait(900);
+    const r = await p.evaluate(() => ({ hash: location.hash, page: !document.getElementById('page-view').hidden,
+      h1: (document.querySelector('#page-view h1') || {}).textContent || '' }));
+    check(`${width} menu ${href} opens its page`, r.hash.startsWith(href) && r.page && r.h1.trim().length > 0, JSON.stringify(r));
+    });
+  }
+  await guard(`menu Speak to us ${width}`, async keep => { const p = keep(await pageAt(width)); await p.goto(site); await ready(p);
+  await openMenu(p, width);
+  await p.click(width < 901 ? '#mainnav a.mcta' : '.gnav .cta[data-speak]'); await wait(700);
+  const o = await p.evaluate(() => { const d = document.querySelector('dialog[open]'); return { open: !!d, text: d ? d.innerText.slice(0, 80) : '' }; });
+  check(`${width} menu Speak to us opens the call-back form`, o.open, JSON.stringify(o));
+  });
+  await guard(`hero second opinion ${width}`, async keep => { const p = keep(await pageAt(width)); await p.goto(site); await ready(p);
+  await p.click('.hx-alt a'); await wait(900);
+  const o = await p.evaluate(() => { const d = document.querySelector('dialog[open]'); return { open: !!d, hash: location.hash, text: (d || document.getElementById('page-view')).innerText.slice(0, 120) }; });
+  check(`${width} hero Get a second opinion opens its form`, /second opinion/i.test(o.text), JSON.stringify(o));
+  });
+}
+
 // BL-10: no match, at a phone
 {
   projects = SETS.real;
