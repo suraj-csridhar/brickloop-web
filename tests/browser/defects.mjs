@@ -227,7 +227,7 @@ for (const width of [390, 1440]) {
   await guard(`hero second opinion ${width}`, async keep => { const p = keep(await pageAt(width)); await p.goto(site); await ready(p);
   await p.click('.hx-alt a'); await wait(900);
   const o = await p.evaluate(() => { const d = document.querySelector('dialog[open]'); return { open: !!d, hash: location.hash, text: (d || document.getElementById('page-view')).innerText.slice(0, 120) }; });
-  check(`${width} hero Get a second opinion opens its form`, /second opinion/i.test(o.text), JSON.stringify(o));
+  check(`${width} hero Get a second opinion opens its form`, (o.open || o.hash === '#/brief/second_opinion') && /What are you unsure about|second opinion/i.test(o.text), JSON.stringify(o));
   });
 }
 
