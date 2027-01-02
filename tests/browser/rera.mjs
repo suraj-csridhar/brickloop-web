@@ -62,7 +62,7 @@ const measure = p => p.evaluate(() => {
   const ddA = a.querySelector('dd'), ddB = b.querySelector('dd');
   return { A: box(a), B: box(b), tA: text(ddA), tB: text(ddB), dtA: box(a.querySelector('dt')), dtB: box(b.querySelector('dt')),
     spillA: ddA.scrollWidth - ddA.clientWidth, spillB: ddB.scrollWidth - ddB.clientWidth,
-    rera: ddA.textContent, W: document.documentElement.clientWidth, sw: document.scrollingElement.scrollWidth };
+    rera: ddA.textContent.replace(/\u00a0/g, ' '), W: document.documentElement.clientWidth, sw: document.scrollingElement.scrollWidth };
 });
 
 for (const width of WIDTHS) {
