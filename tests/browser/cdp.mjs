@@ -115,8 +115,12 @@ async function launch({ args = [] } = {}) {
     },
     async close() {
       await c.send('Browser.close').catch(() => {});
-      ws.close(); proc.kill();
-      fs.rmSync(dir, { recursive: true, force: true });
+      ws.close();
+      // Wait for Chrome to exit before removing its profile: removing it while Chrome is still writing fails with ENOTEMPTY
+      const gone = proc.exitCode !== null ? Promise.resolve() : new Promise(ok => proc.once('exit', ok));
+      proc.kill();
+      await Promise.race([gone, new Promise(ok => setTimeout(ok, 5000))]);
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a leftover temp profile is harmless */ }
     },
   };
 }
