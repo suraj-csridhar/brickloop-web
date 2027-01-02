@@ -212,8 +212,8 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], 
   await p.screenshot({ path: `${out}/${label}-hero-${width}.png` });
   // Every scene at the widths Suraj reviews, by its control (instant here: reduce motion)
   if ([390, 1440].includes(width)) for (let i = 1; i < SLIDES.length; i++) {
-    // On phones the controls sit under the scene, below the first screen: scroll them into view first, as a visitor would
-    await p.evaluate(n => document.querySelector(`.cx-dot[data-i="${n}"]`).scrollIntoView({ block: 'end' }), i); await wait(150);
+    // On phones the controls sit under the scene, below the first screen and the call bar: scroll them to the middle first
+    await p.evaluate(n => document.querySelector(`.cx-dot[data-i="${n}"]`).scrollIntoView({ block: 'center' }), i); await wait(150);
     await p.click(`.cx-dot[data-i="${i}"]`); await wait(700);
     const s = await heroState(p);
     check(`${width} hero: its control shows ${SLIDES[i][1]}, announced to screen readers`, s.at === SLIDES[i][0] && s.current === i && s.shown === 1 && s.live === 'polite' && s.picOk, JSON.stringify(s));
