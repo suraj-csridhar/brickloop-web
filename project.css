@@ -136,3 +136,8 @@
 #prop-view .lnav .btn { white-space: nowrap; flex: none; }
 #prop-view .pd-price, #prop-view .pd-hl, #prop-view .pd-loc { max-width: none; }
 @media (max-width: 760px) { #prop-view .lnav .nm { max-width: none; flex: 1 1 auto; } }
+/* The map kept a 260px minimum height at a 4:3 shape, which made it at least 347px wide and pushed phones sideways */
+@media (max-width: 760px) {
+  #prop-view .locs { grid-template-columns: minmax(0, 1fr); }
+  #prop-view .locs .mapreal { aspect-ratio: auto; min-height: 0; height: clamp(220px, 62vw, 320px); }
+}
