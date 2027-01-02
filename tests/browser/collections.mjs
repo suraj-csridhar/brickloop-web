@@ -1,5 +1,5 @@
 // Residential discovery (1 Jan 2027) at phone, tablet and desktop widths: cards per row, sideways scroll and arrows, the
-// single-home layout, First Look's empty state, no page overflow, and the property page's two actions.
+// single-home layout, First Look hidden with no launch, no page overflow, and the property page's two actions.
 // Runs against a local copy of the site with the database stood in by fixtures; nothing reaches Supabase.
 // Usage: serve the repo (python3 -m http.server 8765), then
 // node tests/browser/collections.mjs http://localhost:8765/index.html . /tmp/coll-shots
@@ -102,12 +102,12 @@ for (const [width, lo, hi] of [[390, 1.4, 2.1], [768, 2.9, 4.1], [1024, 2.9, 4.1
   await p.close();
 }
 
-// First Look with no launch: stays on the page with its note and Notify me
+// First Look with no launch: hidden like any collection without homes (2 Jan 2027)
 {
   projects = SETS.noLaunch;
   const p = await pageAt(390); await p.goto(site); await ready(p);
-  const r = await p.evaluate(() => ({ keys: [...document.querySelectorAll('#discover section.cl')].map(s => s.dataset.key), text: document.querySelector('#c-first_look').innerText }));
-  check('First Look stays with Waiting for the next launch near you? and Notify me', r.keys[0] === 'first_look' && /Waiting for the next launch near you\?/.test(r.text) && /Notify me/.test(r.text), JSON.stringify(r));
+  const r = await p.evaluate(() => ({ keys: [...document.querySelectorAll('#discover section.cl')].map(s => s.dataset.key), text: document.querySelector('#c-first_look') ? document.querySelector('#c-first_look').innerText : null }));
+  check('First Look is hidden when it has no launch', r.keys.length > 0 && !r.keys.includes('first_look') && r.text === null, JSON.stringify(r));
   await p.close();
 }
 

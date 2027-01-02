@@ -198,13 +198,13 @@ await guard('swipe at 390', async keep => {
   const x = await p.evaluate(() => document.querySelector('#c-room_to_grow .cl-row').scrollLeft);
   check('390: the row scrolls sideways with snapping', /x mandatory/.test(s) && x > 0, JSON.stringify([s, x]));
 });
-// First Look with no homes keeps its launch alert; empty lifestyle collections are left out
+// Collections without homes are left out, First Look included (2 Jan 2027)
 seq = 0; projects = SETS.noLaunch();
 await guard('no launches', async keep => {
   const p = keep(await pageAt(390)); await p.goto(site); await ready(p); await wait(300);
   const m = await p.evaluate(measure);
-  check('no launches: First Look keeps "Waiting for the next launch near you?" and Notify me; only Room to Grow otherwise',
-    m.secs.map(s => s.key).join() === 'first_look,room_to_grow' && /Waiting for the next launch near you\?/.test(m.secs[0].empty) && /Notify me/.test(m.secs[0].empty), JSON.stringify(m.secs.map(s => [s.key, s.empty])));
+  check('no launches: First Look is hidden; only Room to Grow shows',
+    m.secs.map(s => s.key).join() === 'room_to_grow' && m.secs.every(s => !s.empty), JSON.stringify(m.secs.map(s => [s.key, s.empty])));
   await p.screenshot({ path: `${out}/rows-no-launch-390.png` });
 });
 

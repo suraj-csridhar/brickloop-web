@@ -287,8 +287,8 @@
     const hl = $('#homeLead');
     if (hl && window.BLLead) hl.innerHTML = window.BLLead.form('shortlist', { title: false, lede: false, alt: false, page: 'home' });
 
-    // 1 Jan 2027: the footer lists All homes, First Look and the collections that have homes.
-    const cols = (BL.homeCollections || []).filter(c => c.visible !== false && (c.key === 'first_look' || L.some(l => l.coll === c.key)));
+    // 1 Jan 2027: the footer lists All homes and the collections that have homes (First Look too only when it has one, 2 Jan).
+    const cols = (BL.homeCollections || []).filter(c => (c.key === 'first_look' || c.visible !== false) && L.some(l => l.coll === c.key));
     $('#fHomes').innerHTML = `<li><a href="#/homes">All homes</a></li>` + cols.map(c => `<li><a href="#c-${esc(c.key)}">${esc(c.name)}</a></li>`).join('');
     const fm = $('#fMarkets'); if (fm) fm.innerHTML = BL.markets.map(m => `<li><a href="#/zones" data-zone="${esc(m)}">${esc(m)}</a></li>`).join('');
   }

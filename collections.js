@@ -6,9 +6,9 @@
    2 Jan 2027, "Airbnb-Inspired Property Discovery Redesign": each collection is its title, one short line and a row of cards,
    one below the other. Cards keep one width and image shape at a given screen size: 6 on large screens, 5 on desktops, 4 on
    laptops, 3 on tablets and about 1.5 on phones, so the next home peeks in. One or two homes stay at that card size, never
-   stretched, repeated or padded with empty cards. Empty lifestyle collections are left out; First Look keeps its launch alert.
+   stretched, repeated or padded with empty cards. Collections without homes are left out, First Look included (2 Jan 2027).
    Filters (location, budget, property type, configuration, possession) narrow every collection at once.
-   Empty states: no matching homes, no launches, no published homes, and a failed load (with Retry) each say what they are,
+   Empty states: no matching homes, no published homes, and a failed load (with Retry) each say what they are,
    with one main action. Works with app.js (the card, BLUI), possession.js and collections.css. */
 (() => {
   const U = window.BLUI, BL = window.BL, P = window.BLPoss, root = document.getElementById('discover');
@@ -69,15 +69,11 @@
       ${c.write ? `<p class="cl-w">${esc(c.write)}</p>` : ''}
     </div>`;
   }
-  // First Look without homes: one line, and Notify me only when no other notify prompt is on the page. Every row keeps the same
-  // card width whatever the number of homes: one home is one card, never stretched, repeated or padded with empty cards.
-  function section(c, homes, quiet) {
+  // Every row keeps the same card width whatever the number of homes: one home is one card, never stretched, repeated or
+  // padded with empty cards. A collection is drawn only when it has homes (2 Jan 2027, below).
+  function section(c, homes) {
     const id = 'c-' + c.key;
-    const body = !homes.length
-      ? `<div class="cl-empty"><p class="cl-eh">${on() ? 'No launches match these filters.' : 'Waiting for the next launch near you?'}</p>
-          ${quiet ? '' : '<button type="button" class="btn ghost" data-lead="launch_alert">Notify me</button>'}</div>`
-      : `<div class="cl-row" id="${id}-row" tabindex="-1">${homes.map(l => ccard(l)).join('')}</div>`;
-    return `<section class="cl${c.key === 'first_look' ? ' cl-first' : ''}" id="${id}" aria-labelledby="${id}-h" data-key="${esc(c.key)}" data-n="${homes.length}">${head(c, homes.length)}${body}</section>`;
+    return `<section class="cl${c.key === 'first_look' ? ' cl-first' : ''}" id="${id}" aria-labelledby="${id}-h" data-key="${esc(c.key)}" data-n="${homes.length}">${head(c, homes.length)}<div class="cl-row" id="${id}-row" tabindex="-1">${homes.map(l => ccard(l)).join('')}</div></section>`;
   }
 
   function filterBar() {
@@ -99,8 +95,11 @@
     }
     const any = L.some(l => l.coll), list = L.filter(l => l.coll && fits(l)), shown = list.length;
     const noMatch = !shown && on() > 0;
+    // 2 Jan 2027 (Suraj): "If there is a category which hasnt an active home, then it should be hidden; it should be shown as soon
+    // as a new listing is added from the Admin Panel." Every collection, First Look included, shows only while it has a published
+    // home (that matches the filters); it comes back on the next page load after a listing is published into it.
     const secs = meta().filter(c => c.key === 'first_look' || c.visible !== false).map(c => [c, inOrder(list.filter(l => l.coll === c.key))])
-      .filter(([c, homes]) => c.key === 'first_look' || homes.length);
+      .filter(([, homes]) => homes.length);
     let extra = '';
     if (noMatch) {
       extra = `<div class="cl-none"><p class="cl-eh">We haven't found the right match yet.</p>
@@ -113,7 +112,7 @@
         <p class="cl-es">Tell us what you're looking for and an advisor looks across the market for you.</p>
         <div class="cl-acts"><button type="button" class="btn" data-lead="shortlist">Tell us your requirements</button></div></div>`;
     }
-    out.innerHTML = secs.map(([c, homes]) => section(c, homes, noMatch)).join('') + extra;
+    out.innerHTML = secs.map(([c, homes]) => section(c, homes)).join('') + extra;
     count.textContent = `${shown} ${shown === 1 ? 'home' : 'homes'}${shown && list.every(l => l.sample !== false) ? ' (samples)' : ''} · Bengaluru · `;
     // One Clear filters at a time: in the bar while homes show, in the no-match block when none do.
     $$('.df-clear', root).forEach(b => { b.hidden = !on() || noMatch; });
