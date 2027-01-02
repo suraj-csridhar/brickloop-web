@@ -234,17 +234,52 @@
     else img.hidden = true;
   }, true);
   // Image browsing inside a card: the arrows step through its approved photos and renders without opening the project.
+  // 2 Jan 2027 fix: each card picture has a srcset, and a browser keeps showing the srcset's picture when only src changes,
+  // so the arrows moved the dots but never the photo. The next picture is now a new <img> with its own src, srcset and alt.
+  // It slides in from the side of the arrow pressed (at once with reduced motion), after a short wait for it to load so the
+  // slide never shows an empty frame. A second press during a slide finishes the first one straight away.
+  const ccBusy = new WeakMap();
+  const ccSwap = (box, l, c, dir) => {
+    const busy = ccBusy.get(box); if (busy) busy();
+    const old = $('img', box) || $('.cc-ph', box);
+    const img = document.createElement('img');
+    if (c.thumb !== c.src) { img.srcset = `${c.thumb} 640w, ${c.src} 1600w`; img.sizes = CC_SIZES; }
+    img.src = c.thumb; img.alt = c.cap || l.name; img.decoding = 'async';
+    const tag = () => {
+      const t = $('.mtag', box);
+      if (t) t.outerHTML = renderTag(c);
+      else if (c.render) img.insertAdjacentHTML('afterend', renderTag(c));
+    };
+    if (!old || old.tagName !== 'IMG' || reduce) {
+      if (old) old.replaceWith(img); else box.prepend(img);
+      box.classList.remove('cc-none'); tag(); return;
+    }
+    Object.assign(img.style, { position: 'absolute', top: '0', left: '0', transform: `translateX(${dir * 100}%)` });
+    old.after(img);
+    let anims = [], over = false;
+    const end = () => {
+      if (over) return; over = true; ccBusy.delete(box);
+      anims.forEach(a => a.cancel());
+      old.remove(); img.removeAttribute('style');
+    };
+    ccBusy.set(box, end);
+    const slide = () => {
+      if (over) return;
+      tag();
+      const o = { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' };
+      anims = [img.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }], o),
+        old.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 100}%)` }], o)];
+      anims[0].onfinish = end;
+    };
+    Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 600))]).then(slide);
+  };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-ccimg]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     const box = b.closest('.cc-img'), l = byId(b.closest('.cc').dataset.id); if (!l || !l.photos || !l.photos.length) return;
-    const n = l.photos.length, at = ((+box.dataset.at || 0) + +b.dataset.ccimg + n) % n, c = l.photos[at];
+    const n = l.photos.length, dir = +b.dataset.ccimg, at = ((+box.dataset.at || 0) + dir + n) % n;
     box.dataset.at = at;
-    const img = $('img', box); if (!img) return;
-    img.src = c.thumb;
-    const tag = $('.mtag', box);
-    if (tag) tag.outerHTML = renderTag(c);
-    else if (c.render) img.insertAdjacentHTML('afterend', renderTag(c));
+    ccSwap(box, l, l.photos[at], dir);
     $$('.cc-dots i', box).forEach((d, k) => d.classList.toggle('on', k === at % 5));
   });
 

@@ -50,11 +50,11 @@ const errors = [], results = [];
 const check = (name, cond, extra = '') => results.push([cond ? 'ok' : 'FAIL', name + (extra ? ' ' + extra : '')]);
 
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
-async function pageAt(width, height) {
+async function pageAt(width, height, { motion = false } = {}) {
   const p = await browser.newPage();
   const phone = width < 700;
   await p.setViewport({ width, height: height || (phone ? 844 : 900), deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone });
-  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce' }]);
   p.on('pageerror', e => errors.push(`${width}: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(`${width}: ${m.text()}`); });
   await p.setRequestInterception(true);
@@ -67,7 +67,7 @@ async function pageAt(width, height) {
       if (r.method() !== 'GET') return r.respond({ status: 403, headers, contentType: 'application/json', body: '{"message":"test: nothing is sent"}' });
       if (u.pathname === '/rest/v1/projects') return r.respond({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(projects) });
       if (u.pathname.startsWith('/storage/v1/object/public/')) {
-        const n = +(/t(\d+)/.exec(u.pathname) || [0, 0])[1];
+        const m = /t(\d+)(?:-(\d+))?/.exec(u.pathname) || [0, 0, 0], n = +m[1] + +(m[2] || 0);
         return r.respond({ status: 200, headers, contentType: 'image/webp', body: PICS[n % PICS.length] });
       }
       if (u.pathname.startsWith('/rest/v1/')) return r.respond({ status: 200, headers, contentType: 'application/json', body: '[]' });
@@ -207,6 +207,60 @@ await guard('no launches', async keep => {
     m.secs.map(s => s.key).join() === 'first_look,room_to_grow' && /Waiting for the next launch near you\?/.test(m.secs[0].empty) && /Notify me/.test(m.secs[0].empty), JSON.stringify(m.secs.map(s => [s.key, s.empty])));
   await p.screenshot({ path: `${out}/rows-no-launch-390.png` });
 });
+
+// Photo arrows on a card (2 Jan 2027 fix): the card pictures carry a srcset, and the arrows used to change only src, so the
+// dots moved but the photo never did. Next and previous must now change the picture the browser shows, slide it in, and wrap
+// round at either end. One home with three different photos; checked with motion at 1280 and with reduced motion at 390.
+const photos = (id, k) => [...Array(k)].map((_, j) => ({ ...photo(id)[0], path: `p/${id}-${j}.webp`, thumb_path: `p/${id}-${j}-t.webp`, position: j }));
+const shown = () => {
+  const b = document.querySelector('#c-first_address .cc-img'), im = [...b.querySelectorAll('img')];
+  return { imgs: im.length, pics: im.map(i => (/t\d+-(\d+)/.exec(i.currentSrc) || [])[1] ?? '?'), loaded: im.every(i => i.complete && i.naturalWidth > 0),
+    at: b.dataset.at, dot: [...b.querySelectorAll('.cc-dots i')].findIndex(d => d.classList.contains('on')), moving: im.some(i => i.getAnimations().some(a => a.playState === 'running')) };
+};
+const watchSlide = () => new Promise(done => {
+  let two = false, moved = false; const t0 = performance.now();
+  (function look() {
+    const im = document.querySelectorAll('#c-first_address .cc-img img');
+    if (im.length === 2) two = true;
+    if ([...im].some(i => i.getAnimations().some(a => a.playState === 'running'))) moved = true;
+    if (performance.now() - t0 < 1200) requestAnimationFrame(look); else done({ two, moved });
+  })();
+});
+for (const [width, motion] of [[1280, true], [390, false]]) {
+  seq = 0; const h = home('first_address'); h.listing_media = photos(h.id, 3); projects = [launched(), h];
+  await guard(`card photo arrows at ${width}`, async keep => {
+    const p = keep(await pageAt(width, 0, { motion })); await p.goto(site); await ready(p);
+    await p.evaluate(() => document.querySelector('#c-first_address').scrollIntoView()); await wait(600);
+    const t = `${width}${motion ? '' : ' (reduced motion)'}: card photo arrows:`, sel = '#c-first_address .cc-nx', prev = '#c-first_address .cc-pv';
+    const a = await p.evaluate(shown);
+    const slide = motion ? p.evaluate(watchSlide) : null;
+    await p.click(sel);
+    if (!motion) { const now = await p.evaluate(shown); check(`${t} reduced motion swaps the photo at once`, now.imgs === 1 && now.at === '1', JSON.stringify(now)); }
+    const sl = slide ? await slide : null; await wait(motion ? 200 : 500);
+    const b = await p.evaluate(shown);
+    check(`${t} starts on the first photo`, a.imgs === 1 && a.pics[0] === '0' && a.dot === 0 && a.loaded, JSON.stringify(a));
+    check(`${t} next shows the second photo, one picture left after, dots follow`, b.imgs === 1 && b.pics[0] === '1' && b.dot === 1 && b.at === '1' && b.loaded && !b.moving, JSON.stringify(b));
+    if (motion) check(`${t} the new photo slides in over the old one`, sl.two && sl.moved, JSON.stringify(sl));
+    if (width === 1280) await p.screenshot({ path: `${out}/card-photo-next-${width}.png` });
+    await p.click(prev); await wait(motion ? 1000 : 500);
+    const c = await p.evaluate(shown);
+    check(`${t} previous goes back to the first photo`, c.imgs === 1 && c.pics[0] === '0' && c.dot === 0, JSON.stringify(c));
+    await p.click(prev); await wait(motion ? 1000 : 500);
+    const d = await p.evaluate(shown);
+    check(`${t} previous from the first photo wraps to the last`, d.imgs === 1 && d.pics[0] === '2' && d.dot === 2, JSON.stringify(d));
+    await p.click(sel); await wait(motion ? 1000 : 500);
+    const e2 = await p.evaluate(shown);
+    check(`${t} next from the last photo wraps to the first`, e2.imgs === 1 && e2.pics[0] === '0' && e2.dot === 0, JSON.stringify(e2));
+    // Two quick presses: the second finishes the first slide and lands two photos on
+    if (motion) {
+      await p.click(sel); await p.click(sel); await wait(1200);
+      const f = await p.evaluate(shown);
+      check(`${t} two quick presses land on the third photo with one picture left`, f.imgs === 1 && f.pics[0] === '2' && f.dot === 2, JSON.stringify(f));
+    }
+    const url = await p.evaluate(() => location.hash);
+    check(`${t} the arrows never open the project`, !/#home\//.test(url), url);
+  });
+}
 
 await browser.close();
 for (const e of errors) results.push(['FAIL', 'page error ' + e]);
