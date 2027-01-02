@@ -1,6 +1,6 @@
 // 2 Jan 2027: the project page's "K-RERA registration" and "Last checked by Brickloop" columns at 320 to 1920px.
 // A long K-RERA number (with a phase note) must stay inside its own column: it never runs under the date, both columns
-// start at the same top when they share a line, and below 560px the two stack. A short number sits beside the date.
+// start at the same top, at 560px and up the two sit side by side (long or short), and below 560px the two stack.
 // Runs against a local copy of the site with the database stood in by test fixtures; nothing reaches Supabase.
 // Usage: serve the repo (python3 -m http.server 8765), then
 //   node tests/browser/rera.mjs http://localhost:8765/index.html /tmp/shots [label]
@@ -84,8 +84,7 @@ for (const width of WIDTHS) {
       if (sameLine) check(`${tag}: side by side, the labels and values start at the same top`, Math.abs(m.dtA.t - m.dtB.t) < 1 && Math.abs(m.tA.t - m.tB.t) < 2, JSON.stringify([m.dtA.t, m.dtB.t, m.tA.t, m.tB.t]));
       else check(`${tag}: stacked, the date sits below the number`, m.B.t >= m.A.b - 1, JSON.stringify([m.A, m.B]));
       if (width < 560) check(`${tag}: below 560px the two facts stack`, !sameLine);
-      if (width >= 768 && id === 'shortrera') check(`${tag}: at 768px and up a short number sits beside the date`, sameLine);
-      if (width >= 1024 && id === 'longrera') check(`${tag}: at 1024px and up the long number sits beside the date`, sameLine);
+      if (width >= 560) check(`${tag}: at 560px and up the number sits beside the date`, sameLine);
       if ([320, 390, 768, 1440, 1920].includes(width)) {
         await p.evaluate(() => document.querySelector('#p-docs').scrollIntoView());
         await wait(150);
