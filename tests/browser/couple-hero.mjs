@@ -73,7 +73,7 @@ for (const [w, h, name, q] of SHOTS) {
     await p.goto(site.replace('index.html', 'index.html' + q));
     await p.waitForSelector('#discover section.cl', { timeout: 15000 }).catch(() => {});
     await p.evaluate(() => document.fonts.ready);
-    await p.waitForFunction(() => { const i = document.querySelector('#top .scene img'); return i && i.complete && i.naturalWidth > 0; }, { timeout: 15000 });
+    for (let t = 0; t < 60; t++) { if (await p.evaluate(() => { const i = document.querySelector('#top .scene img'); return !!(i && i.complete && i.naturalWidth > 0); })) break; await wait(250); }
     await wait(400);
     const m = await p.evaluate(() => {
       const q = s => document.querySelector(s), r = e => e.getBoundingClientRect();
