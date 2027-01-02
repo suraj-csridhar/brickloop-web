@@ -19,7 +19,8 @@
   position: relative;
   height: calc(var(--aw) / 2);
 }
-.cx-art { position: absolute; top: 0; right: 0; width: var(--aw); height: 100%; }
+/* The drawings are on pure white; multiplied onto the page's paper colour, their white space becomes the same paper, with no edge */
+.cx-art { position: absolute; top: 0; right: 0; width: var(--aw); height: 100%; mix-blend-mode: multiply; }
 .cx-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease-in-out; }
 .cx-pic.is-on { opacity: 1; z-index: 1; }
 .cx-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }

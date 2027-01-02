@@ -183,7 +183,7 @@ const heroState = p => p.evaluate(() => {
     gap: Math.round(d.getBoundingClientRect().top - hb.bottom), pic: img.currentSrc.split('/').pop(), picOk: img.complete && img.naturalWidth > 0,
     links: Object.fromEntries([...hero.querySelectorAll('.cx-to')].map(x => [x.dataset.coll, x.getAttribute('href')])),
     current: [...hero.querySelectorAll('.cx-dot')].findIndex(b => b.getAttribute('aria-current') === 'true'),
-    live: hero.querySelector('.cx-slides').getAttribute('aria-live'), paused: hero.classList.contains('is-paused') };
+    live: hero.querySelector('.cx-slides').getAttribute('aria-live'), blend: getComputedStyle(art).mixBlendMode, paused: hero.classList.contains('is-paused') };
 });
 for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]) {
   projects = SETS.real;
@@ -196,6 +196,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], 
   check(`${width} hero: the First Look scene has loaded, in the ${width < 1000 ? 'cropped' : 'wide'} version`, r.picOk && (width < 1000 ? /^first_look-m\d+\.webp/ : /^first_look-\d+\.webp/).test(r.pic), JSON.stringify(r));
   check(`${width} hero: the words stay clear of the people in the scene`, r.clear, JSON.stringify(r));
   check(`${width} hero: the homes follow straight after the hero`, Math.abs(r.gap) <= 2, JSON.stringify(r));
+  check(`${width} hero: the drawing's white paper takes the page's paper colour (no white box)`, r.blend === 'multiply', r.blend);
   // The fixture has homes in First Look, The First Address and Room to Grow only: the other three names are not links
   check(`${width} hero: a collection's name links to its row only when the row has homes`, JSON.stringify(r.links) === JSON.stringify({ first_look: '#c-first_look', first_address: '#c-first_address', closer_to_life: null, room_to_grow: '#c-room_to_grow', world_of_your_own: null, long_view: null }), JSON.stringify(r.links));
   await p.screenshot({ path: `${out}/${label}-hero-${width}.png` });
