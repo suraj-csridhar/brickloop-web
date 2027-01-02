@@ -451,7 +451,7 @@
 
         <section class="xp-sec" id="p-docs" aria-labelledby="p-docs-h">
           <h2 class="h-m" id="p-docs-h">Documents and enquiry</h2>
-          <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${val(l.rera)}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
+          <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${l.rera ? esc(l.rera).replace(/\//g, '/<wbr>').replace(/\([^)]*\)/g, m => m.replace(/ /g, '&nbsp;')) : NK}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
           ${l.rera ? '<p class="xp-note">Check the registration on the Karnataka RERA website before you pay anything.</p>' : ''}
           <div class="xdocs">
             ${open ? [['brochure', 'Brochure', bro], ['layout', 'Floor plans and layouts', lay]].map(([k, t, st]) => `<div><h3 class="h-s">${t}</h3><p>${DOC[st][k === 'brochure' ? 'p' : 'pl']}</p>

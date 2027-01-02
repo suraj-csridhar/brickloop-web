@@ -33,10 +33,14 @@
 .xwhy p, .xdocs p { margin: 0; }
 .xlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .xlist li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
-.xdev { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin: 12px 0 0; border-top: 1px solid var(--line); }
-.xdev div { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+/* 2 Jan 2027: two real columns. The K-RERA number's column is as wide as the number when there is room, and otherwise
+   the number breaks after its slashes, so it never runs under the date; the date column always fits its label. Both cells
+   start at the same top and share one bottom line. Below 560px the two facts stack. */
+.xdev { display: grid; grid-template-columns: minmax(0, max-content) minmax(max-content, 1fr); margin: 12px 0 0; border-top: 1px solid var(--line); }
+.xdev div { min-width: 0; padding: 12px clamp(24px, 4vw, 48px) 12px 0; border-bottom: 1px solid var(--line); }
 .xdev dt { font-size: 13px; color: var(--mute); }
-.xdev dd { margin: 4px 0 0; font-size: 16px; font-weight: 500; }
+.xdev dd { margin: 4px 0 0; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+@media (max-width: 559px) { .xdev { grid-template-columns: minmax(0, 1fr); } .xdev div { padding-right: 0; } }
 .xmore { margin-top: 0; }
 .xmore summary, .xspecs summary { cursor: pointer; padding: 10px 0; font-size: 15px; color: var(--black); text-decoration: underline; text-underline-offset: 3px; list-style: none; }
 .xmore summary::-webkit-details-marker, .xspecs summary::-webkit-details-marker { display: none; }
