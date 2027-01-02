@@ -73,11 +73,18 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   p.coll = was; await route('#top'); C.draw();
   ok('a home with no collection is on All homes only');
 
-  // 6. Filters narrow every collection at once; First Look stays with its empty state and Notify me
+  // 5b. A collection without homes is hidden, First Look included, and comes back once a home is in it (2 Jan 2027)
+  const launches = w.BLUI.L.filter(x => x.coll === 'first_look'), back = launches.map(x => x.coll);
+  launches.forEach(x => { x.coll = 'long_view'; }); C.draw();
+  assert.ok(!$('#c-first_look') && !$('#discover .cl-empty'), 'no First Look section and no empty state');
+  assert.equal(keys()[0], 'first_address');
+  launches.forEach((x, i) => { x.coll = back[i]; }); C.draw();
+  assert.equal(keys()[0], 'first_look', 'back first as soon as it has a home');
+  ok('a collection with no home is hidden, First Look included, and shows again when a home is added');
+
+  // 6. Filters narrow every collection at once; a collection with no match is hidden, First Look included
   await pick('type', 'villa');
-  assert.deepEqual(keys(), ['first_look', 'room_to_grow', 'world_of_your_own'], 'villaments count as villas');
-  assert.match($('#c-first_look .cl-empty').textContent, /No launches match these filters\./);
-  assert.ok($('#c-first_look .cl-empty [data-lead="launch_alert"]'));
+  assert.deepEqual(keys(), ['room_to_grow', 'world_of_your_own'], 'villaments count as villas');
   assert.match($('#dfCount').textContent, /^3 homes/);
   assert.equal($('.df-clear').hidden, false);
   await pick('budget', '400-99999');
@@ -97,7 +104,7 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
   // 7. Nothing matches (BL-10): one message, one main action, one Clear filters, one discreet notify link
   await pick('type', 'farm');
-  assert.deepEqual(keys(), ['first_look']);
+  assert.deepEqual(keys(), []);
   assert.match($('.cl-none').textContent, /We haven't found the right match yet\./);
   assert.match($('.cl-none').textContent, /Tell us what you're looking for\. We'll look beyond our current selection\./);
   assert.equal($$('#discover .btn').length, 1, 'one primary action');

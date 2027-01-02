@@ -808,7 +808,7 @@
         return `<section class="cpanel cccol" aria-labelledby="cc-${c.key}-h"><h2 class="h-m" id="cc-${c.key}-h">${esc(c.name)} <span class="mute">· ${list.filter(r => r.listing_state === 'published').length} published</span></h2>
           <form data-cform="${esc(c.key)}" novalidate><div class="lgrid">
             <label class="inp"><span>Name</span><input name="name" maxlength="60" required value="${esc(c.name)}"${dis}></label>
-            ${fl ? '<p class="fine dk">First Look is always first and always shown. With no launch listed, it says "Waiting for the next launch near you?" with Notify me.</p>'
+            ${fl ? '<p class="fine dk">First Look is always first. Like every collection, it shows on the homepage only while it has a published home.</p>'
               : `<label class="inp"><span>Position on the homepage, 1 comes right after First Look</span><input name="display_order" type="number" min="1" max="99" step="1" value="${esc(c.display_order)}"${dis}></label>
                  <label class="consent"><input type="checkbox" name="visible"${c.visible ? ' checked' : ''}${dis}><span>Show on the homepage when it has homes</span></label>`}
           </div>
