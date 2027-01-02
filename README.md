@@ -1,6 +1,6 @@
 # Brickloop website prototype (v3)
 
-A static prototype of the Brickloop Advisors website. It is for review only and is not the live site at brickloop.co.in.
+The Brickloop Advisors website, served by Cloudflare Pages (project brickloop-web, production branch main) at www.brickloop.co.in. There is no build step: Cloudflare serves the repository folder as it is.
 
 ## Open it
 Serve the folder over HTTP, for example with `python3 -m http.server 8000`. There is no build step and fonts are bundled in `fonts/`. Serving the files locally still uses the Supabase project configured in `config.js`.

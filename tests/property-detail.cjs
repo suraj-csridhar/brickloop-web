@@ -121,7 +121,7 @@ const meta = k => (w.document.head.querySelector(`meta[name="${k}"],meta[propert
   assert.equal(ld['@type'], 'Residence');
   assert.deepEqual(ld.geo, { '@type': 'GeoCoordinates', latitude: 13.035542, longitude: 77.597022 });
   assert.equal(ld.address.addressLocality, 'Hebbal');
-  assert.ok($('meta[name="robots"][content*="noindex"]', w.document.head), 'the site stays out of search while under review');
+  assert.ok(!$('meta[name="robots"][content*="noindex"]', w.document.head), 'the live site can be found by search engines');
   ok('each home has its own address, title, description, preview image and structured data');
 
   /* ---------- A real listing with almost nothing filled in ---------- */
