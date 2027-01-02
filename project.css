@@ -99,7 +99,7 @@
 #prop-view .xlist li { overflow-wrap: anywhere; }
 #prop-view .pd-loc2 { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 16px; }
 #prop-view .pd-loc2 span { min-width: 0; overflow-wrap: break-word; }
-#prop-view .locs { margin-top: 0; }
+#prop-view .locs { margin-top: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 #prop-view .locs .mapreal, #prop-view .locs .mapbox { border-radius: 18px; overflow: hidden; }
 
 /* Documents and enquiry: the K-RERA columns keep their 2 Jan layout (listing.css); the three next steps sit in columns */
