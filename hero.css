@@ -1,81 +1,89 @@
-/* The homepage hero (1 Jan 2027): the opening words on the paper, over a wide ink drawing of the Bengaluru skyline with
-   Vidhana Soudha. Still: no animation (the animated scroll story is kept on the branch archive/animated-hero-2027-01-01).
-   On tablets and desktops the drawing runs the full width along the bottom of the hero and the words sit in its open sky.
-   On phones the words come first and the drawing follows, cropped around Vidhana Soudha. */
-.ink-hero {
+/* The homepage hero (2 Jan 2027): six ink and watercolour scenes, one for each homepage collection, each with its headline.
+   They change slowly with a calm crossfade (slides.js). Replaces the still skyline of 1 Jan 2027 (PR #64, in git history).
+   Laptops and desktops (1000px and wider): the scene fills the right of the hero and the words sit in the white paper on its
+   left. The scene is sized so that it never reaches under the words: each drawing's own white space is the left 29% of it.
+   Phones and tablets: the scene first, cropped to the people in it, then the words below. */
+.cx {
   --brick: #8f2b1d;
-  --art-h: calc(100vw * 625 / 2100);          /* the drawing's height at full width */
   position: relative;
   overflow: hidden;
   overflow: clip;
   background: var(--white);
+  container-type: inline-size;
 }
-.ink-hero-in {
+.cx-box {
+  /* the words' column: its left edge lines up with the rest of the page, and the scene starts where it ends */
+  --tl: max(var(--pad), calc((100cqw - var(--wrap)) / 2 + var(--pad)));
+  --tw: clamp(340px, 34cqw, 560px);
+  --aw: min(calc((100cqw - var(--tl) - var(--tw) - 20px) / .71), calc((100svh - 64px - 16px) * 2), 100cqw);
   position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  /* the words end above the low buildings on the left of the drawing (they start 65% down it) */
-  padding-top: clamp(40px, 5vw, 76px);
-  padding-bottom: calc(var(--art-h) * .4);
-  min-height: calc(var(--art-h) + clamp(24px, 3vw, 48px));
+  height: calc(var(--aw) / 2);
 }
-.ink-hero .opening { max-width: 68%; container-type: inline-size; }   /* the words stay left of the sun and Vidhana Soudha */
-.ink-hero .opening .kicker {
-  margin: 0 0 clamp(14px, 1.4vw, 22px);
-  font: 600 clamp(11px, .85vw, 13px)/1.4 var(--sans);
-  letter-spacing: .34em;
-  text-transform: uppercase;
-  color: var(--black);
-}
-.ink-hero .opening .kicker .sl { margin: 0 .9em 0 .6em; }
-.ink-hero .opening h1 {
+.cx-art { position: absolute; top: 0; right: 0; width: var(--aw); height: 100%; }
+.cx-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease-in-out; }
+.cx-pic.is-on { opacity: 1; z-index: 1; }
+.cx-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+
+.cx-in { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; pointer-events: none; }
+.cx-words { width: var(--tw); pointer-events: auto; display: flex; flex-direction: column; }
+
+/* The slides' words share one place, so the hero is as tall as the longest headline and nothing jumps when they change */
+.cx-slides { display: grid; }
+.cx-slide { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .9s ease-in-out, visibility 0s linear .9s; }
+.cx-slide.is-on { opacity: 1; visibility: visible; transition: opacity .9s ease-in-out .35s, visibility 0s; }
+.cx-k { margin: 0 0 clamp(12px, 1.2vw, 20px); font: 600 clamp(11px, .85vw, 13px)/1.4 var(--sans); letter-spacing: .3em; text-transform: uppercase; }
+.cx-k a { color: var(--black); text-decoration: none; }
+.cx-k a[href] { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 6px; transition: text-decoration-color .2s, color .2s; }
+.cx-k a[href]:hover, .cx-k a[href]:focus-visible { color: var(--brick); text-decoration-color: currentColor; }
+.cx-k a:not([href]) .cx-ar { display: none; }   /* a collection with no homes on the page has no link (slides.js) */
+.cx-h {
   margin: 0;
-  font: 400 clamp(40px, 6.2vw, 104px)/1.02 var(--serif);
-  font-size: min(clamp(40px, 6.2vw, 104px), 10.5cqi);   /* "Considered differently." (about 9.3em wide) always fits on one line */
-  letter-spacing: -.028em;
+  font: 400 clamp(32px, 3.3cqw, 60px)/1.08 var(--serif);
+  letter-spacing: -.024em;
   color: var(--black);
+  text-wrap: balance;
 }
-.ink-hero .opening h1 .ln { display: block; }
-.ink-hero .opening h1 em { font-style: italic; color: var(--brick); letter-spacing: -.02em; }
-.ink-hero .opening .intro {
-  max-width: 64ch;
-  margin: clamp(16px, 1.6vw, 26px) 0 0;
-  font: 400 clamp(17px, 1.35vw, 21px)/1.5 var(--sans);
-  color: #2e2b28;
-}
-.ink-hero .actions {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: clamp(24px, 3vw, 48px);
-  row-gap: 8px;
-  margin-top: clamp(22px, 2.2vw, 34px);
-}
-.ink-hero .actions .hx-go {
-  min-height: 52px;
-  padding: 0 clamp(20px, 1.8vw, 28px);
-  border-radius: 4px;
-  background: var(--brick);
-  color: #fff;
-  font: 500 clamp(15px, 1.15vw, 18px)/1 var(--sans);
-}
-.ink-hero .actions .hx-go:hover { background: #76220f; }
-.ink-hero .actions .hx-alt { font: 400 clamp(15px, 1.15vw, 18px)/1.4 var(--sans); }
-.ink-hero .actions .hx-alt a { color: var(--black); text-decoration-color: currentColor; text-underline-offset: 7px; }
-.ink-hero .actions .hx-alt a:hover { color: var(--brick); }
+.cx .intro { margin: clamp(14px, 1.4vw, 22px) 0 0; font: 400 clamp(16px, 1.2vw, 19px)/1.5 var(--sans); color: #2e2b28; }
+.cx .actions { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: clamp(20px, 2.4vw, 40px); row-gap: 8px; margin-top: clamp(18px, 2vw, 30px); }
+.cx .actions .hx-go { min-height: 50px; padding: 0 clamp(18px, 1.6vw, 26px); border-radius: 4px; background: var(--brick); color: #fff; font: 500 clamp(15px, 1.1vw, 17px)/1 var(--sans); }
+.cx .actions .hx-go:hover { background: #76220f; }
+.cx .actions .hx-alt { font: 400 clamp(15px, 1.1vw, 17px)/1.4 var(--sans); }
+.cx .actions .hx-alt a { color: var(--black); text-decoration-color: currentColor; text-underline-offset: 7px; }
+.cx .actions .hx-alt a:hover { color: var(--brick); }
 
-/* The drawing: full width along the bottom, behind the words */
-.ink-hero .city { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; width: 100%; isolation: auto; }
-.ink-hero .city::before { display: none; }   /* the red sun is part of the drawing now */
-.ink-hero .city img { display: block; width: 100%; height: auto; aspect-ratio: 2100/625; mix-blend-mode: normal; }
+/* Controls: pause and one short line for each scene. On wide screens they sit under the buttons. */
+.cx-ctl { order: 9; display: flex; align-items: center; gap: 2px; margin: clamp(18px, 2vw, 30px) 0 0 -8px; }
+.cx-ctl button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--black); }
+.cx-ctl button:focus-visible { outline: 2px solid var(--brick); outline-offset: 0; }
+.cx-play svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.cx-play .cx-ir { display: none; fill: currentColor; stroke: none; }
+.cx.is-paused .cx-play .cx-ip { display: none; }
+.cx.is-paused .cx-play .cx-ir { display: block; }
+.cx-dot span { display: block; width: 18px; height: 2px; background: rgba(11, 11, 11, .22); transition: width .4s, background .4s; }
+.cx-dot:hover span { background: rgba(11, 11, 11, .5); }
+.cx-dot[aria-current="true"] span { width: 26px; background: var(--black); }
 
-/* Phones: words first, then the drawing below, cropped to keep Vidhana Soudha */
-@media (max-width: 699px) {
-  .ink-hero-in { padding-top: 32px; padding-bottom: 0; min-height: 0; }
-  .ink-hero .opening { max-width: none; }
-  .ink-hero .opening .kicker { letter-spacing: .26em; font-size: 11px; }
-  .ink-hero .opening .intro { font-size: 17px; }
-  .ink-hero .actions { column-gap: 24px; }
-  .ink-hero .city { position: relative; margin-top: 20px; }
-  .ink-hero .city img { height: clamp(200px, 58vw, 380px); aspect-ratio: auto; object-fit: cover; object-position: 84% 100%; }
+/* Laptops: the words' column is narrower, so the short introduction gives its room to the headline */
+@media (min-width: 1000px) and (max-width: 1179px) { .cx .intro { display: none; } }
+
+/* Phones and tablets: the scene, cropped to the people, then the controls and the words below it */
+@media (max-width: 999px) {
+  .cx-box { height: auto; }
+  .cx-art { position: relative; width: 100%; height: min(calc(100cqw * 887 / 1294), 56svh); }
+  .cx-pic img { object-position: 100% 60%; }
+  .cx-in { height: auto; display: block; padding-top: 6px; padding-bottom: 8px; }
+  .cx-words { width: auto; max-width: 640px; }
+  .cx-ctl { order: 0; margin: 0 0 10px -8px; }
+  .cx-h { font-size: clamp(28px, 6.4cqw, 44px); }
+  .cx .intro { order: 10; margin-top: 16px; font-size: 16px; }
+  .cx .actions { column-gap: 24px; margin-top: 18px; }
 }
+
+/* Fewer changes on the screen when the visitor asks for less motion: one still scene; the controls switch at once */
+@media (prefers-reduced-motion: reduce) {
+  .cx-pic, .cx-slide, .cx-slide.is-on, .cx-dot span { transition: none; }
+  .cx-play { display: none; }
+}
+
+/* A collection's name in the hero scrolls to its row of homes; the row's title stays clear of the sticky menu */
+#discover .cl { scroll-margin-top: calc(var(--hh, 64px) + 16px); }
