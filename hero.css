@@ -1,7 +1,7 @@
 /* MOCKUP (2 Jan 2027, branch mockup/couple-hero-2027-01-02, not on main): the homepage hero as an ink drawing of a couple
    in an unfinished apartment, looking through a wide window at Bengaluru, the moment before a big decision.
    On wide screens the drawing fills the hero and the words sit on the bare wall, left of the column.
-   Below 1180px the words come first and the drawing follows, cropped around the couple and the window.
+   Below 1180px the drawing comes first, closer in on the couple and the window, and the words follow.
    DM Sans is on for this mockup (Suraj's brief); add ?font=figtree to the address to compare with Figtree, the site's font today.
    The old skyline hero is on main (PR #64). The drawing is made by tools/hero-art/couple.mjs. */
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/dm-sans-latin-400.woff2) format('woff2'); }
@@ -49,6 +49,7 @@ html.font-dm { --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Helvetica 
 /* Wide screens: the drawing fills the hero; the words end before the column, wherever the crop puts it.
    The drawing is 2600 x 1000 and the column's left edge is 1096 units from its right edge. */
 @media (min-width: 1180px) {
+  .couple .scene img { transform-origin: 78% 62%; }
   .ink-hero.couple {
     --h: clamp(600px, 47.6vw, 800px);
     --s: max(100vw / 2600, var(--h) / 1000);
@@ -61,13 +62,14 @@ html.font-dm { --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Helvetica 
   .couple .opening { width: calc(100vw - 1096 * var(--s) - var(--left) - 40px); }
 }
 
-/* Phones and tablets: words first, then the drawing */
+/* Phones and tablets: the drawing first, then the words, then the homes */
 @media (max-width: 1179px) {
-  .couple .ink-hero-in { padding-top: clamp(28px, 5vw, 56px); }
+  .couple .ink-hero-in { padding-top: clamp(24px, 4vw, 44px); padding-bottom: clamp(28px, 4vw, 48px); }
   .couple .opening { max-width: 640px; }
   .couple .opening h1 { font-size: min(64px, 12.6cqi); }
-  .couple .scene { margin-top: clamp(24px, 4vw, 40px); }
-  .couple .scene img { height: clamp(300px, 80vw, 560px); object-position: 86% 100%; }
+  .couple .scene { overflow: hidden; }
+  /* closer in on the couple and the window than the wide crop */
+  .couple .scene img { height: clamp(300px, 82vw, 560px); object-position: 86% 100%; scale: 1.4; transform-origin: 80% 74%; }
 }
 @media (max-width: 420px) {
   .couple .actions a { flex: 1 1 auto; justify-content: center; }
@@ -75,6 +77,6 @@ html.font-dm { --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Helvetica 
 
 /* Subtle movement: a very slow push in on the drawing. Off for anyone who asks for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .couple .scene img { transform-origin: 78% 62%; animation: couple-drift 30s ease-in-out infinite alternate; }
+  .couple .scene img { animation: couple-drift 30s ease-in-out infinite alternate; }
   @keyframes couple-drift { from { transform: scale(1); } to { transform: scale(1.035); } }
 }
