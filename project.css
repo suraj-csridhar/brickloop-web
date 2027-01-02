@@ -49,7 +49,7 @@
 #prop-view .pd-gal button:hover img { filter: brightness(.92); }
 #prop-view .pd-gal button:focus-visible { outline: 3px solid #7D5F26; outline-offset: -3px; }
 #prop-view .pd-gal .plate { position: relative; overflow: hidden; height: 100%; }
-#prop-view .pd-gal .xg-all { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; width: auto; height: auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--black); border-radius: 10px; background: var(--white); color: var(--black); font: 600 14px/1 var(--sans); cursor: pointer; }
+#prop-view .pd-gal .xg-all { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; width: auto; height: auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--black); background: var(--white); color: var(--black); font: 600 14px/1 var(--sans); cursor: pointer; }
 #prop-view .pd-gal .xg-all .pd-i { width: 16px; height: 16px; }
 
 /* ---------- Sections ---------- */
@@ -62,16 +62,17 @@
 #prop-view .pd-sub > h3 { margin-bottom: 12px; }
 
 /* Why Brickloop selected it: one row per answer, an icon tile beside the words */
-#prop-view .pd-why { display: grid; gap: clamp(20px, 2.4vw, 28px); }
-#prop-view .pd-item, #prop-view .pd-sheet { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; }
+#prop-view .pd-why { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 2.4vw, 28px); }
+#prop-view .pd-item, #prop-view .pd-sheet { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+#prop-view .pd-item > div, #prop-view .pd-sheet > div { min-width: 0; }
 #prop-view .pd-tile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: var(--ivory); }
 #prop-view .pd-item p, #prop-view .pd-sheet p { margin: 6px 0 0; max-width: 68ch; font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
 #prop-view .pd-item p + p { margin-top: 10px; }
-#prop-view .pd-sheet { margin-top: clamp(20px, 2.4vw, 28px); padding-top: clamp(20px, 2.4vw, 28px); border-top: 1px solid var(--line); }
+#prop-view .pd-sheet { margin-top: clamp(24px, 3vw, 32px); }
 #prop-view .pd-sheet .btn { margin-top: 14px; }
 
 /* Facts: label over value, in as many columns as fit, never squeezed below 180px */
-#prop-view .pd-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); column-gap: clamp(16px, 2.4vw, 32px); margin: 0; }
+#prop-view .pd-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); column-gap: clamp(16px, 2.4vw, 32px); margin: 0; }
 #prop-view .pd-facts div { min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
 #prop-view .pd-facts dt { font-size: 13px; line-height: 1.35; color: var(--mute); }
 #prop-view .pd-facts dd { margin: 4px 0 0; font-size: 16px; line-height: 1.45; font-weight: 500; overflow-wrap: break-word; }
@@ -83,33 +84,38 @@
 #prop-view .pd-am .pd-i { width: 20px; height: 20px; margin-top: 1px; }
 
 /* Closed sections: "Show all", specifications, more reasons */
-#prop-view .xmore summary, #prop-view .pd-more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; margin-top: 12px; border: 1px solid var(--black); border-radius: 10px; font: 600 15px/1 var(--sans); color: var(--black); text-decoration: none; cursor: pointer; list-style: none; }
+#prop-view .xmore summary, #prop-view .pd-more summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; margin-top: 12px; border: 1px solid var(--black); border-radius: 0; font: 600 15px/1 var(--sans); color: var(--black); text-decoration: none; cursor: pointer; list-style: none; }
 #prop-view .xmore summary::-webkit-details-marker, #prop-view .pd-more summary::-webkit-details-marker { display: none; }
 #prop-view .xmore[open] > summary, #prop-view .pd-more[open] > summary { margin-bottom: 12px; }
 #prop-view .pd-more summary .mute { font-weight: 400; }
 #prop-view .pd-specs { margin-top: clamp(20px, 2.4vw, 28px); }
 #prop-view .xmore summary:focus-visible, #prop-view .pd-more summary:focus-visible { outline: 3px solid #7D5F26; outline-offset: 2px; }
 
-/* The neighbourhood */
+/* The neighbourhood. The research opens from rows with a plus, inside the column (the arrow used to hang past the edge on phones). */
+#prop-view .xres > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; }
+#prop-view .xres > summary::-webkit-details-marker { display: none; }
+#prop-view .xres > summary::after { content: '+'; font: 400 20px/1 var(--sans); }
+#prop-view .xres[open] > summary::after { content: '\2212'; }
+#prop-view .xlist li { overflow-wrap: anywhere; }
 #prop-view .pd-loc2 { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 16px; }
 #prop-view .pd-loc2 span { min-width: 0; overflow-wrap: break-word; }
 #prop-view .locs { margin-top: 0; }
 #prop-view .locs .mapreal, #prop-view .locs .mapbox { border-radius: 18px; overflow: hidden; }
 
 /* Documents and enquiry: the K-RERA columns keep their 2 Jan layout (listing.css); the three next steps sit in columns */
-#prop-view .pd-know { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: clamp(20px, 2.4vw, 32px); margin-top: clamp(24px, 3vw, 32px); }
+#prop-view .pd-know { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: clamp(20px, 2.4vw, 32px); margin-top: clamp(24px, 3vw, 32px); }
 #prop-view .pd-know > div { min-width: 0; }
 #prop-view .pd-know h3 { margin-top: 12px; }
 #prop-view .pd-know p { margin: 6px 0 0; color: var(--mute); font-size: 15px; line-height: 1.55; }
 #prop-view .pd-know .btn { margin-top: 14px; }
-#prop-view .pd-sec .xtools { margin: clamp(20px, 2.4vw, 28px) 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; }
+#prop-view .pd-sec .xtools { max-width: none; margin: clamp(20px, 2.4vw, 28px) 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; }
 
 /* ---------- Narrower screens ---------- */
 @media (max-width: 1180px) {
   #prop-view .pd-top { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 @media (max-width: 1023px) {
-  #prop-view .pd-top { grid-template-columns: minmax(0, 1fr); }
+  #prop-view .pd-top, #prop-view .pd-body { grid-template-columns: minmax(0, 1fr); }
   #prop-view .pd-gal { aspect-ratio: 16 / 10; }
   #prop-view .pd-hl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); column-gap: 24px; }
 }
@@ -124,3 +130,9 @@
   #prop-view .pd-tile { width: 44px; height: 44px; border-radius: 10px; }
   #prop-view .pd-tile .pd-i { width: 20px; height: 20px; }
 }
+
+/* The bar under the menu: a long project name gives way to the section links, and the button stays on one line */
+#prop-view .lnav .nm { min-width: 0; flex: 0 1 auto; max-width: 32%; }
+#prop-view .lnav .btn { white-space: nowrap; flex: none; }
+#prop-view .pd-price, #prop-view .pd-hl, #prop-view .pd-loc { max-width: none; }
+@media (max-width: 760px) { #prop-view .lnav .nm { max-width: none; flex: 1 1 auto; } }
