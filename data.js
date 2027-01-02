@@ -24,15 +24,15 @@ window.BL = {
   ],
   // 1 Jan 2027: the seven homepage collections, as seeded in the database (20270101130000_homepage_collections.sql).
   // boot.js replaces this with the database's copy, which a Super Admin edits; this copy is used if that request fails.
-  // 2 Jan 2027: write-ups as in Suraj's "Airbnb-Inspired Property Discovery Redesign" (Beyond the City keeps its own; he gave none).
+  // 2 Jan 2027: customer-facing descriptions in Suraj's words (six collections). Beyond the City keeps its own line; he gave none.
   homeCollections: [
-    { key: 'first_look', name: 'First Look', write: 'Discover Bengaluru\u2019s newest opportunities.', accent: 'Newly Arrived. Carefully Considered.', order: 0, visible: true },
-    { key: 'first_address', name: 'The First Address', write: 'Your first set of keys changes everything.', accent: '', order: 1, visible: true },
-    { key: 'closer_to_life', name: 'Closer to Life', write: 'Less time commuting. More time living.', accent: '', order: 2, visible: true },
-    { key: 'room_to_grow', name: 'Room to Grow', write: 'For the family you have and the life you\u2019re building.', accent: '', order: 3, visible: true },
-    { key: 'world_of_your_own', name: 'A World of Your Own', write: 'More privacy, more space, more freedom.', accent: '', order: 4, visible: true },
+    { key: 'first_look', name: 'First Look', write: 'Explore upcoming projects, expressions of interest (EOIs) and newly launched homes.', accent: 'Newly Arrived. Carefully Considered.', order: 0, visible: true },
+    { key: 'first_address', name: 'The First Address', write: 'Buying your first home? Explore homes between ₹60 lakh and ₹2 crore.', accent: '', order: 1, visible: true },
+    { key: 'closer_to_life', name: 'Closer to Life', write: 'Homes closer to workplaces, schools, hospitals and everyday conveniences.', accent: '', order: 2, visible: true },
+    { key: 'room_to_grow', name: 'Room to Grow', write: 'Larger homes for growing families, with extra bedrooms, open spaces and family-friendly amenities.', accent: '', order: 3, visible: true },
+    { key: 'world_of_your_own', name: 'A World of Your Own', write: 'Independent villas, row houses, villaments, residential plots and farmhouses offering greater privacy.', accent: '', order: 4, visible: true },
     { key: 'beyond_the_city', name: 'Beyond the City', write: 'Somewhere to slow down. Something to make your own.', accent: '', order: 5, visible: true },
-    { key: 'long_view', name: 'The Long View', write: 'Homes and land chosen with tomorrow in mind.', accent: '', order: 6, visible: true },
+    { key: 'long_view', name: 'The Long View', write: 'Apartments, villas and plots selected for their long-term investment and appreciation potential.', accent: '', order: 6, visible: true },
   ],
   collections: [
     { n: 'Collection 01', t: 'Homes under the canopy', d: 'Addresses where mature tree cover is part of the daily walk.' },
