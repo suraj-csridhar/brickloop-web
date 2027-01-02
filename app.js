@@ -601,7 +601,7 @@
 
   /* ---------- Share and search details for a property page (BL-020) ---------- */
   // Each home has its own address (#home/<id>). Its description, preview tags and structured data follow the page,
-  // and are taken off again on every other page. The site keeps its noindex tag while it is under review.
+  // and are taken off again on every other page.
   const DEFAULT_DESC = 'Brickloop Advisors helps you find, assess and buy a home in Bengaluru.';
   const metaTag = (attr, key) => {
     let m = document.head.querySelector(`meta[${attr}="${key}"]`);
