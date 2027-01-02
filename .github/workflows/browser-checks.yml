@@ -33,33 +33,35 @@ jobs:
           PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/couple-hero.mjs http://localhost:8765/index.html mockup
           echo "MOCKUP-BEGIN $(tar czf - -C mockup . | base64 -w0) MOCKUP-END"
       - name: Before (the code on main)
+        if: github.event_name != 'workflow_dispatch'
         continue-on-error: true
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8766/index.html shots before
       - name: After (this branch)
+        if: github.event_name != 'workflow_dispatch'
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8765/index.html shots after
       - name: Homepage collection rows, 1, 3, 6 and 15 homes at 320 to 1920px (this branch)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/rows.mjs http://localhost:8765/index.html after shots
       - name: K-RERA and last-checked columns on the project page, before (the code on main)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         continue-on-error: true
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/rera.mjs http://localhost:8766/index.html shots before
       - name: K-RERA and last-checked columns on the project page, long and short numbers at 320 to 1920px (this branch)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/rera.mjs http://localhost:8765/index.html shots after
       - name: Project page, before (the code on main, screenshots only)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         continue-on-error: true
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/project-page.mjs http://localhost:8766/index.html shots before
       - name: Project page at 320 to 1920px, the published homes plus a long-text home and a home without photos (this branch)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/project-page.mjs http://localhost:8765/index.html shots after
       - name: Print the screenshots into the log too (for readers who can't reach the download)
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         run: |
           echo "SHOTS-BEGIN $(tar czf - -C shots . | base64 -w0) SHOTS-END"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name != 'workflow_dispatch'
         with:
           name: browser-checks
           path: shots
