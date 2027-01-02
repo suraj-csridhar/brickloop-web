@@ -447,12 +447,26 @@
     saved = new Set((data || []).map(r => r.project_id));
     return saved;
   }
+  // Every Save for the home: the project page's button and the heart on its cards (2 Jan 2027).
+  const paint = (b, on) => {
+    b.setAttribute('aria-pressed', on);
+    if (b.classList.contains('cc-save')) b.setAttribute('aria-label', (on ? 'Saved: ' : 'Save ') + (b.dataset.name || ''));
+    else b.textContent = on ? 'Saved' : 'Save';
+  };
   async function drawSave(id) {
-    const b = $(`[data-save="${id}"]`); if (!b) return;
+    const bs = $$(`[data-save="${id}"]`); if (!bs.length) return;
     if (saved === null) await loadSaved();
     const on = saved.has(id);
-    b.setAttribute('aria-pressed', on); b.textContent = on ? 'Saved' : 'Save';
+    bs.forEach(b => paint(b, on));
   }
+  // The hearts on the homepage and All homes cards, filled for the homes this buyer has saved.
+  async function paintHearts() {
+    const hs = $$('.cc-save'); if (!hs.length) return;
+    if (saved === null) await loadSaved();
+    hs.forEach(h => paint(h, saved.has(h.dataset.save)));
+  }
+  Object.defineProperty(window, 'BLSaved', { get: () => saved, configurable: true });
+  document.addEventListener('bl-cards', () => { if (ready) paintHearts(); });
   async function toggleSave(b) {
     const id = b.dataset.save;
     if (!session) { location.hash = '#/account'; sessionStorage.setItem('bl-save', id); return; }
@@ -2640,7 +2654,8 @@
       document.dispatchEvent(new CustomEvent('bl-session')); // lead.js: fill enquiry forms from the account (BL-QA-002)
       // A request form keeps its own state through sign-in, so it is not redrawn.
       if (onOurPage() && !location.hash.startsWith('#/brief') && !(s && $('.authgate [data-g-email]'))) window.BLRoute();
-      const sv = $('[data-save]'); if (sv) drawSave(sv.dataset.save);
+      const sv = $('#prop-view [data-save]'); if (sv) drawSave(sv.dataset.save);
+      paintHearts();
     }, 0);
   });
   (async () => {
@@ -2652,7 +2667,7 @@
     }
     if (linkErr) history.replaceState(null, '', location.pathname+'#/account');
     const { data } = await sb.auth.getSession();
-    session = data.session; await loadRoles(); navLink(); ready = true;
+    session = data.session; await loadRoles(); navLink(); ready = true; paintHearts();
     document.dispatchEvent(new CustomEvent('bl-session'));
     // The page before this file loaded was drawn from the link's address, so draw the right one now.
     if (linkIn || linkErr || onOurPage()) window.BLRoute();

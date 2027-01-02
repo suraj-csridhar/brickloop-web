@@ -3,9 +3,10 @@
    The homepage's homes, grouped into collections on one continuous page: First Look always first, then the six lifestyle
    collections in the order a Super Admin sets (Team console → Listings → Collections). Scroll down for the next collection,
    sideways (or the arrows, shown only when a row overflows) for more homes in one. No tabs, no automatic rotation.
-   Every card has the same width and image shape at a given screen size: about 5 to 6 a row on large screens, 4 to 5 on
-   desktops, 3 to 4 on tablets and 1.6 on phones. A collection with one or two homes keeps that card size and puts its
-   heading and write-up beside the cards instead of stretching a home across the page. Empty lifestyle collections are left out.
+   2 Jan 2027, "Airbnb-Inspired Property Discovery Redesign": each collection is its title, one short line and a row of cards,
+   one below the other. Cards keep one width and image shape at a given screen size: 6 on large screens, 5 on desktops, 4 on
+   laptops, 3 on tablets and about 1.5 on phones, so the next home peeks in. One or two homes stay at that card size, never
+   stretched, repeated or padded with empty cards. Empty lifestyle collections are left out; First Look keeps its launch alert.
    Filters (location, budget, property type, configuration, possession) narrow every collection at once.
    Empty states: no matching homes, no launches, no published homes, and a failed load (with Retry) each say what they are,
    with one main action. Works with app.js (the card, BLUI), possession.js and collections.css. */
@@ -57,22 +58,26 @@
   const meta = () => (BL.homeCollections || []).filter(c => c && c.key).slice().sort((a, b) => (a.key === 'first_look' ? -1 : b.key === 'first_look' ? 1 : a.order - b.order));
   const inOrder = xs => xs.map((l, i) => [l, i]).sort((a, b) => ((a[0].corder ?? 1e6) - (b[0].corder ?? 1e6)) || a[1] - b[1]).map(x => x[0]);
 
+  // 2 Jan 2027 (Suraj's "Airbnb-Inspired Property Discovery Redesign"): every collection reads top to bottom, title, one short
+  // line, then its row of cards, all on one left edge. The round previous and next buttons sit at the right of the title and
+  // show only when the row has more homes than fit. The accent line stays in the database but is not shown on the homepage.
   function head(c, n) {
     const id = 'c-' + c.key;
     return `<div class="cl-head">
-      <div class="cl-hw"><h2 class="cl-h" id="${id}-h">${esc(c.name)}</h2>
-        ${c.write || c.accent ? `<p class="cl-w">${esc(c.write || '')}${c.accent ? ` <em>${esc(c.accent)}</em>` : ''}</p>` : ''}</div>
-      ${n > 1 ? `<div class="cl-ctl cl-fit"><button type="button" class="cl-arr" data-dir="-1" aria-controls="${id}-row" aria-label="Previous homes in ${esc(c.name)}" disabled><span aria-hidden="true">‹</span></button><button type="button" class="cl-arr" data-dir="1" aria-controls="${id}-row" aria-label="More homes in ${esc(c.name)}"><span aria-hidden="true">›</span></button></div>` : ''}
+      <div class="cl-top"><h2 class="cl-h" id="${id}-h">${esc(c.name)}</h2>
+        ${n > 1 ? `<div class="cl-ctl cl-fit"><button type="button" class="cl-arr" data-dir="-1" aria-controls="${id}-row" aria-label="Previous homes in ${esc(c.name)}" disabled><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" class="cl-arr" data-dir="1" aria-controls="${id}-row" aria-label="More homes in ${esc(c.name)}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button></div>` : ''}</div>
+      ${c.write ? `<p class="cl-w">${esc(c.write)}</p>` : ''}
     </div>`;
   }
-  // First Look without homes: one line, and Notify me only when no other notify prompt is on the page.
+  // First Look without homes: one line, and Notify me only when no other notify prompt is on the page. Every row keeps the same
+  // card width whatever the number of homes: one home is one card, never stretched, repeated or padded with empty cards.
   function section(c, homes, quiet) {
-    const id = 'c-' + c.key, sparse = homes.length > 0 && homes.length < 3;
+    const id = 'c-' + c.key;
     const body = !homes.length
       ? `<div class="cl-empty"><p class="cl-eh">${on() ? 'No launches match these filters.' : 'Waiting for the next launch near you?'}</p>
           ${quiet ? '' : '<button type="button" class="btn ghost" data-lead="launch_alert">Notify me</button>'}</div>`
-      : `<div class="cl-row${sparse ? ' cl-few' : ''}" id="${id}-row" tabindex="-1">${homes.map(l => ccard(l)).join('')}</div>`;
-    return `<section class="cl${c.key === 'first_look' ? ' cl-first' : ''}${sparse ? ' cl-sparse' : ''}" id="${id}" aria-labelledby="${id}-h" data-key="${esc(c.key)}" data-n="${homes.length}">${head(c, homes.length)}${body}</section>`;
+      : `<div class="cl-row" id="${id}-row" tabindex="-1">${homes.map(l => ccard(l)).join('')}</div>`;
+    return `<section class="cl${c.key === 'first_look' ? ' cl-first' : ''}" id="${id}" aria-labelledby="${id}-h" data-key="${esc(c.key)}" data-n="${homes.length}">${head(c, homes.length)}${body}</section>`;
   }
 
   function filterBar() {
@@ -113,6 +118,7 @@
     // One Clear filters at a time: in the bar while homes show, in the no-match block when none do.
     $$('.df-clear', root).forEach(b => { b.hidden = !on() || noMatch; });
     $$('.cl-row', root).forEach(arrows);
+    document.dispatchEvent(new CustomEvent('bl-cards')); // account.js fills in the hearts of saved homes
   }
 
   // The arrows show only when a row has more homes than fit, and each greys out at its end.
