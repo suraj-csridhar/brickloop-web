@@ -2044,8 +2044,11 @@
      One order covers every image; the first approved photo or render is the cover. A Content Manager's uploads and
      edits wait for a Super Admin to approve them; only approved files show on a published listing. */
   const IMG = 'listing-images', PDF = 'listing-brochures', MAX_IMAGES = 60;
-  const MEDIA_KINDS = [['photo', 'Actual photo'], ['render', 'Developer render'], ['brickloop_render', 'Brickloop render'], ['floor_plan', 'Floor plan']];
-  const MEDIA_KIND = Object.fromEntries([...MEDIA_KINDS, ['brochure', 'Brochure']]);
+  // 2 Jan 2027 (Suraj): "Lets remove the render message on listing, and the option on Admin Panel." The Brickloop render
+  // choice is gone and the site no longer labels renders, so one Render choice covers any CGI or artist's impression.
+  // Older files marked Brickloop render (the value stays in the database) read as Render here and show like any image.
+  const MEDIA_KINDS = [['photo', 'Actual photo'], ['render', 'Render'], ['floor_plan', 'Floor plan']];
+  const MEDIA_KIND = Object.fromEntries([...MEDIA_KINDS, ['brickloop_render', 'Render'], ['brochure', 'Brochure']]);
   const REVIEW = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Not approved' };
   const decode = file => (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: 'from-image' }) : Promise.reject())
     .catch(() => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => ok(i); i.onerror = () => no(new Error('unreadable')); i.src = u; }));
@@ -2148,11 +2151,11 @@
       ${boss && pending.length ? `<div class="mqueue"><b>${pending.length} ${pending.length === 1 ? 'file is' : 'files are'} waiting for your approval.</b><button class="btn" type="button" data-okall>Approve all ${pending.length}</button></div>` : ''}
       <div class="mup mrow2">${sel('mkind', 'What are you adding?', MEDIA_KINDS, 'photo')}
         <div><label class="btn mfile"><input type="file" id="mphotos" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*" multiple><span>Add images</span></label></div></div>
-      <p class="mute">Actual photo: taken at the property. Developer render: anything the developer made, including CGI and artist's impressions. Brickloop render: a render Brickloop made. Both are always labelled on the site, as Developer render or Brickloop render. Floor plan: the developer's plan drawing. JPEG, PNG, WebP or HEIC from a phone.</p>
+      <p class="mute">Actual photo: taken at the property. Render: any CGI or artist's impression. Floor plan: the developer's plan drawing. JPEG, PNG, WebP or HEIC from a phone.</p>
       ${imgs.length ? `<ol class="mlist">${imgs.map((p, i) => `<li data-id="${p.id}">
         <div class="mth"><img src="${esc(url(IMG, p.thumb_path || p.path))}" alt="" loading="lazy">${p.id === coverId ? '<span class="mcov">Cover</span>' : ''}<span class="mkind">${esc(MEDIA_KIND[p.kind] || p.kind)}</span></div>
         <div class="mbody"><div>${badge(p)}</div>
-        <div class="mrow2">${sel('mk-' + p.id, 'Type', MEDIA_KINDS, p.kind)}<label class="inp"><span>Caption, also read out to people who cannot see the image</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label></div>
+        <div class="mrow2">${sel('mk-' + p.id, 'Type', MEDIA_KINDS, p.kind === 'brickloop_render' ? 'render' : p.kind)}<label class="inp"><span>Caption, also read out to people who cannot see the image</span><input data-cap value="${esc(p.caption || '')}" maxlength="160" placeholder="For example: Living room facing the park"></label></div>
         ${'source_note' in p ? `<label class="inp"><span>Source <i class="opt">Optional</i></span><input data-src value="${esc(p.source_note || '')}" maxlength="200" placeholder="For example: developer's brochure, Dec 2026"></label>` : ''}
         <div class="macts">${i ? `<button class="lk" type="button" data-mv="-1">Move earlier</button>` : ''}${i < imgs.length - 1 ? `<button class="lk" type="button" data-mv="1">Move later</button>` : ''}${i && isCoverKind(p.kind) ? `<button class="lk" type="button" data-cover>Make cover</button>` : ''}${reviewBtns(p)}<button class="lk danger" type="button" data-rm>Remove</button></div></div></li>`).join('')}</ol>`
         : '<p class="mempty">No images yet. A new listing cannot be published without an approved cover image; a published one shows "Images to follow" and is flagged under Projects until one is approved.</p>'}
@@ -2182,7 +2185,7 @@
     };
     const okall = $('[data-okall]', d);
     if (okall) okall.addEventListener('click', async () => {
-      if (!confirm(`Approve ${pending.length} ${pending.length === 1 ? 'file' : 'files'} for ${r.name}? Check that every render is marked as a render.`)) return;
+      if (!confirm(`Approve ${pending.length} ${pending.length === 1 ? 'file' : 'files'} for ${r.name}? Check that each file has the right type.`)) return;
       okall.disabled = true;
       if (await review(pending.map(x => x.id), true)) again(`${pending.length} approved.`); else okall.disabled = false;
     });

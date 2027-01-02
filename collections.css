@@ -64,7 +64,7 @@
 
 /* ---------- The card ----------
    2 Jan 2027: photograph (1.1:1, 18px corners, cover), launch label and heart on the image, then name, short location, starting
-   price, and configuration · possession in Inter. No border, shadow or background around the card. */
+   price, and configuration · possession in the body font (Figtree). No border, shadow or background around the card. */
 .cc { position: relative; min-width: 0; color: var(--black); }
 .cc-img { position: relative; aspect-ratio: 1.1 / 1; overflow: hidden; border-radius: 18px; background: var(--ivory); }
 .cc-img > img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -74,7 +74,6 @@
 .cc-ph { color: var(--mute); font: 500 13px/1.3 var(--sans); letter-spacing: .04em; text-transform: uppercase; text-align: center; padding: 0 12px; }
 .cc-lb { position: absolute; top: 12px; left: 12px; z-index: 2; max-width: calc(100% - 68px); padding: 7px 11px; border-radius: 999px; background: var(--white); color: var(--black); font: 600 12px/1 var(--sans); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-sk { position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 999px; background: var(--white); color: var(--mute); font: 500 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
-.cc-img .mtag { position: absolute; left: 10px; bottom: 10px; z-index: 2; border-radius: 999px; }
 /* Save: the heart sits over the image's top right corner and opens nothing else. */
 .cc-save { position: absolute; top: 6px; right: 6px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .cc-save svg { width: 24px; height: 24px; fill: rgba(20,20,19,.45); stroke: #fff; stroke-width: 2.2; }

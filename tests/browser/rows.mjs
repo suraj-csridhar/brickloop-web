@@ -150,7 +150,7 @@ for (const k of [1, 3, 6, 15]) {
         check(`${u} no card border, shadow or background`, /^0px none$/.test(s.border) && /rgba\(0, 0, 0, 0\)|transparent/.test(s.bg), JSON.stringify([s.border, s.bg]));
         check(`${u} heading 24-28px medium, line 14-16px muted`, s.hSize >= 24 && s.hSize <= 28 && s.hWeight >= 500 && s.hWeight < 600 && s.wSize >= 14 && s.wSize <= 16 && s.wMuted, JSON.stringify([s.hSize, s.hWeight, s.wSize]));
         check(`${u} card type: name 16-18 semibold sans, location 14, price 15-16 semibold, details 14`,
-          s.nameSize >= 16 && s.nameSize <= 18 && s.nameWeight >= 600 && /Inter/.test(s.nameFont) && s.locSize === 14 && s.priceSize >= 15 && s.priceSize <= 16 && s.priceWeight >= 600 && s.dSize === 14,
+          s.nameSize >= 16 && s.nameSize <= 18 && s.nameWeight >= 600 && /Figtree/.test(s.nameFont) && s.locSize === 14 && s.priceSize >= 15 && s.priceSize <= 16 && s.priceWeight >= 600 && s.dSize === 14,
           JSON.stringify([s.nameSize, s.nameWeight, s.nameFont.split(',')[0], s.locSize, s.priceSize, s.priceWeight, s.dSize]));
         check(`${u} spacing: title to line 4px, line to cards 18-22px, image to name 10px`, Math.abs(s.hToW - 4) <= 2 && s.wToCards >= 17 && s.wToCards <= 23 && Math.abs(s.imgToName - 10) <= 2,
           JSON.stringify([s.hToW, s.wToCards, s.imgToName]));

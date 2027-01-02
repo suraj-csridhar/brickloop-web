@@ -43,6 +43,13 @@ jobs:
       - name: K-RERA and last-checked columns on the project page, long and short numbers at 320 to 1920px (this branch)
         if: always()
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/rera.mjs http://localhost:8765/index.html shots after
+      - name: Project page, before (the code on main, screenshots only)
+        if: always()
+        continue-on-error: true
+        run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/project-page.mjs http://localhost:8766/index.html shots before
+      - name: Project page at 320 to 1920px, the published homes plus a long-text home and a home without photos (this branch)
+        if: always()
+        run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/project-page.mjs http://localhost:8765/index.html shots after
       - name: Print the screenshots into the log too (for readers who can't reach the download)
         if: always()
         run: |

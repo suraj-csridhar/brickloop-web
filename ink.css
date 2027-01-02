@@ -11,7 +11,7 @@
   --hi: var(--black);
   --accent-ink: var(--black);
   --serif: Newsreader, Georgia, serif;
-  --sans: Inter, Arial, sans-serif;
+  --sans: Figtree, Arial, sans-serif;
   --wrap: 1200px;
   --ease-x: ease-out;
 }
