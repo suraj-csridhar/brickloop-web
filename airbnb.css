@@ -1,7 +1,6 @@
-/* Brickloop in the Airbnb style guide (design only, 1 Jan 2027). Loads last, over the Ink on Paper sheets.
+/* Brickloop in the Airbnb style guide (design only, 1 Jan 2027; type scale and listing tiles set to the guide's own numbers, 2 Jan 2027). Loads last, over the Ink on Paper sheets.
    White canvas, near-black ink, one sans family at modest sizes, soft corners, one shadow, one accent.
-   Nothing here adds, hides or moves a feature: remove the <link> in index.html (and the three colours in day.js and
-   advise.js) and the earlier look returns.
+   Nothing here adds, hides or moves a feature: remove the <link> in index.html (and the colours in advise.js) and the earlier look returns.
 
    The accent is Brickloop gold with dark text. For Airbnb's own accent instead, use
    --primary:#ff385c; --primary-active:#e00b41; --on-primary:#fff; --primary-text:#d70466;
@@ -16,54 +15,56 @@
   --white: #fff; --ivory: #f7f7f7; --black: #222; --mute: #6a6a6a; --line: #ddd; --line-d: #ddd;
   --spot: var(--primary-text); --gold: var(--primary); --hi: #222; --accent-ink: #222;
   --serif: Inter, Arial, sans-serif; --mono: Inter, Arial, sans-serif;
-  --wrap: 1280px;
+  --wrap: 1376px; /* 1280px of content plus the side padding */
   --t-hero: 28px; --t-xl: 28px; --t-l: 22px; --t-m: 20px; --t-s: 16px;
 }
 body { font-size: 16px; line-height: 1.5; letter-spacing: 0; }
 :focus-visible { outline-color: var(--black); outline-offset: 2px; }
 
-/* ---------- Type ---------- */
+/* ---------- Type ----------
+   Sizes are the guide's tokens: display 28/700, 22/500, 21/700, 20/600; title 16/600; body 16 and 14; caption 14/500; badge 11/600 */
 body :not(#_):not(svg *), body :not(#_)::before, body :not(#_)::after { letter-spacing: normal !important; }
 body :not(input):not(textarea):not(svg *) { text-transform: none !important; }
 :is(h1,h2,h3,p,blockquote,.h-hero,.h-l,.h-xl) em:not(#_), :is(.abody blockquote, .bl-founder-bio .lede, footer .footer-tagline, .nk):not(#_) { font-style: normal; font-weight: inherit; color: inherit; }
 
 /* page titles */
-:is(.h-hero, .phero .h-hero, .ythead .h-hero, .art .h-hero, .xp-t, .vh-t, .vf-t, .ls-h, .xh-t):not(#_) { font: 700 28px/1.3 var(--sans); max-width: none; }
-/* the two scroll-story openings keep a larger title, so it holds its own beside the drawing */
-:is(.opening h1, .adv-top h1):not(#_) { font: 700 clamp(34px, 3.9vw, 54px)/1.12 var(--sans); letter-spacing: -.02em !important; }
+:is(.h-hero, .phero .h-hero, .ythead .h-hero, .art .h-hero, .vh-t, .vf-t, .ls-h, .xh-t, .opening h1, .adv-top h1):not(#_) { font: 700 28px/1.43 var(--sans); max-width: none; }
+.xp-t:not(#_) { font: 500 22px/1.18 var(--sans); letter-spacing: -.44px !important; }
 /* section titles */
-:is(.h-xl, .h-l, .ytt, .cl-h, .hm-h, .hm-so h2, .bl-method h2.h-xl, .lp-q, .lp-head, .ls-sh, .ls-ch, .lp-sh, .so-h, .dn-rec, .xc-fh, .xb .sel-h, .xp-sec h2, .ctable-wrap + h2, .cpage > .h-l):not(#_) { font: 600 22px/1.25 var(--sans); }
+.cl-h:not(#_) { font: 500 22px/1.18 var(--sans); letter-spacing: -.44px !important; }
+.xp-sec > h2:not(#_):not(#__) { font: 700 21px/1.43 var(--sans); }
+:is(.h-xl, .h-l, .ytt, .hm-h, .hm-so h2, .bl-method h2.h-xl, .lp-q, .lp-head, .ls-sh, .ls-ch, .lp-sh, .so-h, .dn-rec, .xc-fh, .xb .sel-h, .ctable-wrap + h2, .cpage > .h-l):not(#_) { font: 500 22px/1.18 var(--sans); letter-spacing: -.44px !important; }
 /* sub-section titles */
-:is(.h-m, .verdict h3, .ytg h3, .bl-sub, .sel-state .sel-eh, .cl-eh, .xp-card h2, .xp .cfg h3, .xp .commute h3, .svc-act h3, .pt-group h2, .lp-group, .lp-pending summary, .lp-refbtn, .bl-founder-bio h3, .adv-note h3, .lshead h2, .pstrip p, .hshort, .xtool h3, .jfeat .jt h2, .abody h2):not(#_) { font: 600 20px/1.25 var(--sans); }
+:is(.h-m, .verdict h3, .ytg h3, .bl-sub, .sel-state .sel-eh, .cl-eh, .xp-card h2, .xp .cfg h3, .xp .commute h3, .svc-act h3, .pt-group h2, .lp-group, .lp-pending summary, .lp-refbtn, .bl-founder-bio h3, .adv-note h3, .lshead h2, .pstrip p, .hshort, .xtool h3, .jfeat .jt h2, .abody h2):not(#_) { font: 600 20px/1.2 var(--sans); letter-spacing: -.18px !important; }
 /* card and row titles */
-:is(.h-s, .cc-t, .card h3, .tile h3, .hrow h3, .step h3, .tool h3, .jc h3, .rail .tile h3, .jgrid .jc h3, .xm-q h3, .cc h3, .qcard h3, .svc-list h3, .hm-tools-list b, .hm-biz-list b, .lp-tn, .lp-ask, .lp-empty p, .lp-adv p, .ls-mom li, .bl-checks summary, .bl-case summary, .bl-paths a, .bl-note dt, .bl-case dt, .dn-homes dt, .so-home b, .cch .h-s, .specs .big, .vs .row p, .xwhy h3, .xdocs h3, .xnear h3):not(#_) { font: 600 16px/1.35 var(--sans); }
+:is(.h-s, .cc .cc-t, .card h3, .tile h3, .hrow h3, .step h3, .tool h3, .jc h3, .rail .tile h3, .jgrid .jc h3, .xm-q h3, .cc h3, .qcard h3, .svc-list h3, .hm-tools-list b, .hm-biz-list b, .lp-tn, .lp-ask, .lp-empty p, .lp-adv p, .ls-mom li, .bl-checks summary, .bl-case summary, .bl-paths a, .bl-note dt, .bl-case dt, .dn-homes dt, .so-home b, .cch .h-s, .specs .big, .vs .row p, .xwhy h3, .xdocs h3, .xnear h3):not(#_) { font: 600 16px/1.25 var(--sans); }
 .dn-q:not(#_) { font: 600 16px/1.35 var(--sans) !important; }
 :is(.yta button, #yt .yta button):not(#_) { font: 600 18px/1.25 var(--sans); }
 :is(.cblock a, .mline):not(#_) { font: 500 18px/1.35 var(--sans); }
 :is(.abody blockquote, .bl-case blockquote, .xp-said .bl-case blockquote):not(#_) { font: 500 20px/1.45 var(--sans); }
-:is(.xp-lede, .bl-founder-bio .lede, .bl-founder-bio .principle, .bl-intro, .cl-w, .hm-so p, .cl-es, .ls-text, .opening .intro, .opening .hx-close, .adv-top .lede, .lede):not(#_) { font-size: 16px; font-family: var(--sans); line-height: 1.5; }
+:is(.xp-lede, .bl-founder-bio .lede, .bl-founder-bio .principle, .bl-intro, .hm-so p, .cl-es, .ls-text, .opening .intro, .opening .hx-close, .adv-top .lede, .lede):not(#_) { font-size: 16px; font-family: var(--sans); line-height: 1.5; }
 .abody .dropcap::first-letter { float: none; padding: 0; margin: 0; font: inherit; color: inherit; }
 footer .footer-tagline:not(#_) { font: 500 16px/1.4 var(--sans); }
 /* figures: the total is the one loud number, as the rating is in the guide */
-:is(.tcbig, .ls-bn):not(#_) { font: 700 clamp(44px, 5vw, 64px)/1.1 var(--sans); }
+:is(.tcbig, .ls-bn):not(#_) { font: 700 clamp(44px, 5vw, 64px)/1.1 var(--sans); letter-spacing: -1px !important; }
 :is(.ls-bs, .xp-price b, .anum, .cnum, .ttile b, .ckpi b, .cstrip b, .slot b):not(#_) { font: 700 28px/1.2 var(--sans); }
-.xp-price b:not(#_) { font-size: 22px; }
+.xp-price b:not(#_) { font: 700 21px/1.43 var(--sans); }
 
 /* small labels: sentence case, readable size */
-:is(.eyebrow, .eyebrow.dk, .kicker, .crumb, .label, .sel span, .chips legend, .tod button, .hcount, .cmp, .cmpadd > span, .cr > span, .ytback, .facts div > span, .vscale span, .hrow .kv span, .tray .tl, .vs .cap, .sugg h4, .q4c .n, .xm-q .k, .xtool .n, .xp-price span, .eoish h3, .eoiopt legend, .ct th, .kv dt, .cs-g, .lp-count, .lp-chips legend, .lp-rf legend, .lp-wh, .ls-mh, .ls-no, .so-step, .so-sh, .bl-founder-bio .role, .svcpick > .chips.svc legend, .cc-s, .card.lc .lc-why span, .acrit span, .acfig dt, .ameta dt, .rk, .arecs .rc span, .aev span, .aact span, .afacts dt, .acost th, .atot dt, .ytcrit dt, .aed-int > p, .so-grid > .k):not(#_) { font-weight: 500; font-size: 13px; line-height: 1.4; }
+:is(.eyebrow, .eyebrow.dk, .kicker, .crumb, .label, .sel span, .chips legend, .tod button, .hcount, .cmp, .cmpadd > span, .cr > span, .ytback, .facts div > span, .vscale span, .hrow .kv span, .tray .tl, .vs .cap, .sugg h4, .q4c .n, .xm-q .k, .xtool .n, .xp-price span, .eoish h3, .eoiopt legend, .ct th, .kv dt, .cs-g, .lp-count, .lp-chips legend, .lp-rf legend, .lp-wh, .ls-mh, .ls-no, .so-step, .so-sh, .bl-founder-bio .role, .svcpick > .chips.svc legend, .cc-s, .card.lc .lc-why span, .acrit span, .acfig dt, .ameta dt, .rk, .arecs .rc span, .aev span, .aact span, .afacts dt, .acost th, .atot dt, .ytcrit dt, .aed-int > p, .so-grid > .k):not(#_) { font-weight: 500; font-size: 14px; line-height: 1.29; }
 .crumb:not(#_) { font-weight: 400; }
 .cc-ph:not(#_) { font-size: 14px; }
 .eyebrow:not(#_) { color: var(--mute); }
 /* badges */
 :is(.cc-lb, .mtag, .chip, .rt, .gate, .ist, .fd, .pendb, .qa-flag, .tt, .mrev, .aed-state, .so-pub, .so-you, .tag, .cc-sk, .mkind, .mcov, .illus, .jc .soon, .draftnote span, .pend, .tbc):not(#_):not(svg *):not(ul) { border-radius: var(--r-full) !important; font-weight: 600; font-size: 11px; line-height: 1.18; }
-:is(.cc-lb, .mtag):not(#_) { padding: 6px 10px; }
+:is(.cc-lb, .mtag):not(#_) { padding: 4px 10px; }
 .cc-lb { box-shadow: var(--float) !important; }
 
 /* ---------- Header ---------- */
 .proto:not(#_) { max-width: none; padding-inline: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad))); background: var(--ivory); border-bottom: 0; font: 400 13px/1.4 var(--sans); }
 .gnav { background: var(--white); border-color: var(--line); }
 @media (min-width: 901px) { .gnav .in { height: auto; min-height: 80px; } }
-:is(.gnav nav a, .gnav nav a.acct, .gnav .ngb):not(#_) { font-size: 15px; font-weight: 600; color: var(--mute); }
+:is(.gnav nav a, .gnav nav a.acct, .gnav .ngb):not(#_) { font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--mute); }
 :is(.gnav nav a:hover, .gnav nav a.on, .gnav .ngb:hover, .gnav .ngb.on, .gnav .ngb[aria-expanded="true"], .gnav .acct-i:hover, footer a:hover):not(#_) { color: var(--black); }
 .gnav nav a.on::after { height: 2px; background: var(--black); }
 .gnav .cta.btn:not(#_) { min-height: 40px; padding: 0 18px; background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 500; }
@@ -81,37 +82,36 @@ footer .footer-tagline:not(#_) { font: 500 16px/1.4 var(--sans); }
 @media (max-width: 374px) { .gnav .menu { padding-inline: 12px; } }
 
 /* ---------- Buttons ---------- */
-:is(.btn, button.btn, .actions .hx-go, .day-end .day-go, .ls-cta, .ls-find, .ls-use, .ls-keep, .day-skip, .xg .xg-all, .lbox .lbx, .hfbtn, .ct .acts .lk.next):not(#_) { border-radius: var(--r-sm) !important; }
+:is(.btn, button.btn, .actions .hx-go, .ls-cta, .ls-find, .ls-use, .ls-keep, .xg .xg-all, .lbox .lbx, .hfbtn, .ct .acts .lk.next):not(#_) { border-radius: var(--r-sm) !important; }
 :is(.btn:not(.ghost):not(.danger), .dark .btn, .actions .hx-go, .ls-cta:not([aria-expanded="true"]), .ls-find, .ls-use, .ct .acts .lk.next, .abar .go, .tray .btn):not(#_):not(:disabled):not([aria-disabled="true"]) { background: var(--primary); border-color: var(--primary); color: var(--on-primary); text-decoration: none; }
 :is(.btn:not(.ghost):not(.danger), .actions .hx-go, .ls-cta:not([aria-expanded="true"]), .ls-find, .ls-use, .ct .acts .lk.next, .abar .go, .tray .btn):not(#_):not(:disabled):not([aria-disabled="true"]):is(:hover, :active) { background: var(--primary-active); border-color: var(--primary-active); color: var(--on-primary); text-decoration: none; }
-.btn:not(#_):not(.gnav .btn) { font-weight: 500; }
+:is(.btn, .actions .hx-go):not(#_):not(.gnav .btn):not(.ct *):not(.cbar *):not(.crow *) { font-size: 16px; font-weight: 500; line-height: 1.25; }
 :is(.btn.ghost, .ls-keep):not(#_) { background: var(--white); border: 1px solid var(--black); color: var(--black); }
 .btn.ghost:not(#_):hover { background: var(--ivory); color: var(--black); }
-.day-end .day-go:not(#_) { background: var(--black); color: var(--white); }
-.day-skip { border-color: var(--black); }
-.day-skip:hover { background: var(--ivory); color: var(--black); }
 .cl-w em:not(#_) { color: var(--mute); }
 :is(.cl-arr, .ls-arw, .arrows button, .xb .arrows button, .cc-nav, .cs-ico, .rmenu summary):not(#_) { border-radius: 50% !important; }
-.cl-arr:not(#_) { border-color: var(--line); }
+.cl-arr:not(#_) { width: 32px; height: 32px; border-color: var(--line); }
+.cl-arr::after { inset: -6px; }
 .cl-arr:hover:not(:disabled) { background: var(--white); color: var(--black); box-shadow: var(--float) !important; }
 .cc-nav { box-shadow: var(--float) !important; }
 .ls-arw + .ls-arw { border-left: 1px solid var(--line); }
 
 /* ---------- Openings ---------- */
 .phero:not(#_) { padding: 40px 0 24px; }
-.opening h1 .dot, .adv-dot { color: var(--primary); }
-.city::before { background: var(--primary); }
-html.day-live .day-cap:not(#_) { font: 700 clamp(30px, 3.9vw, 60px)/1.1 var(--sans); }
-.day-end:not(#_) { color: var(--black) !important; }
-.day-end .day-t:not(#_) { font: 700 clamp(40px, 6vw, 84px)/1.06 var(--sans); }
-.day-end .day-s:not(#_) { font: 500 20px/1.4 var(--sans); }
+.adv-dot { color: var(--primary); }
+.ink-hero { background: var(--white); }
+.ink-hero .opening .kicker:not(#_) { font: 500 14px/1.29 var(--sans); color: var(--mute); margin-bottom: 8px; }
+.ink-hero .opening h1:not(#_) { font-size: min(28px, 7.7vw); } /* each line stays whole at 320px */
+.ink-hero .opening .intro:not(#_) { margin-top: 8px; font-size: 16px; color: var(--mute); }
+.ink-hero .actions:not(#_) { margin-top: 24px; column-gap: 24px; }
+.ink-hero .actions .hx-go:not(#_) { min-height: 48px; padding: 0 24px; }
+.ink-hero .actions .hx-alt:not(#_), .ink-hero .actions .hx-alt a:not(#_) { font-size: 16px; color: var(--black); }
 .adv-on .adv-notes h2:not(#_) { font: 500 14px/1.4 var(--sans); }
 .adv-on .adv-note h3:not(#_) { font: 700 28px/1.2 var(--sans); }
 .adv-on .adv-note p:not(#_) { font-size: 16px; line-height: 1.5; }
 
 /* ---------- Spacing between sections: 64px ---------- */
 :is(#home-view .sec, .xc, .bl-method, #stories, .hm-close, #home-view .hm-cta):not(#_):not(#discover) { padding-block: 64px; }
-.cl { margin-top: 48px; }
 #stories { background: var(--white); }
 
 /* ---------- Filters and search ---------- */
@@ -119,16 +119,28 @@ html.day-live .day-cap:not(#_) { font: 700 clamp(30px, 3.9vw, 60px)/1.1 var(--sa
 .df-f select:hover { border-color: var(--black); }
 .home-search input:not(#_) { border-radius: var(--r-full) !important; padding-inline: 20px; min-height: 48px; border-color: var(--line); }
 
-/* ---------- Listing cards ---------- */
-.cc-none { background: #f2f2f2; }
-.cc-dots i { background: rgba(255,255,255,.6); }
-.cc-img { transition: box-shadow .18s; }
+/* ---------- Listing tiles (property-card in the guide) ----------
+   Square photo, 14px corners, 16px gutters. 4 across from 1128px, 2 from 744px, 1 on phones. The homepage rows are swiped on
+   touch screens, so below 1128px the tile is a touch narrower there and the edge of the next home shows. */
+#discover > .wrap:not(#_) { max-width: var(--wrap); padding-inline: var(--pad); }
+.cl-row:not(#_) { --per: 4; --gap: 16px; }
+@media (max-width: 1127px) { .cl-row:not(#_) { --per: 2.1; } }
+@media (max-width: 743px) { .cl-row:not(#_) { --per: 1.12; margin-right: calc(-1 * var(--pad)); padding-right: var(--pad); } }
+:is(.hgrid, .cc-more):not(#_) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 16px; }
+@media (max-width: 1127px) { :is(.hgrid, .cc-more):not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 743px) { :is(.hgrid, .cc-more):not(#_) { grid-template-columns: minmax(0, 1fr); } }
+.cc-img:not(#_) { aspect-ratio: 1; border-radius: var(--r-md); transition: box-shadow .18s; }
+.cc .cover:not(#_) { border-radius: var(--r-md); }
 .cc:hover .cc-img { box-shadow: var(--float) !important; }
 .cc:hover .cc-t { text-decoration: none; }
-.cc-b { padding-top: 12px; }
-:is(.cc-l, .cc-d):not(#_) { margin-top: 2px; font-size: 14px; font-weight: 400; line-height: 1.43; color: var(--mute); }
-.cc-p:not(#_) { margin-top: 6px; font-size: 15px; }
-.cc-s:not(#_) { margin-bottom: 2px; }
+.cc-none { background: #f2f2f2; }
+.cc-dots i { background: rgba(255,255,255,.6); }
+.cc-save svg { fill: rgba(0,0,0,.5); }
+.cc-save[aria-pressed="true"] svg { fill: var(--primary); }
+.cc-b:not(#_) { padding-top: 12px; }
+:is(.cc-l, .cc-d, .cc-p, .cc-s):not(#_) { margin: 2px 0 0; font: 400 14px/1.43 var(--sans); color: var(--mute); }
+.cc-p:not(#_) { margin-top: 4px; font-weight: 600; color: var(--black); }
+.cl-w:not(#_) { font-size: 14px; line-height: 1.43; }
 :is(.card .plate, .hrow-card .plate, .tile .plate, .hrow .plate, .jc .plate, .jfeat .plate, .artplate, .abplate, .story .plate, .qcard .plate, .ls-art, .bl-founder img, .bl-face, .mth, .mlist li):not(#_) { border-radius: var(--r-md); overflow: hidden; }
 
 /* ---------- Property page ---------- */
@@ -178,9 +190,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--black); }
 .ctabs a[aria-current] { border-bottom-color: var(--black); }
 
 footer { background: var(--white); }
-footer :is(.cols, .legal) { font-size: 14px; }
+footer :is(.cols, .cols a, .cols li):not(#_) { font-size: 14px; line-height: 1.43; }
+footer .cols a:not(#_) { color: var(--black); }
+footer .legal:not(#_), footer .legal a:not(#_) { font-size: 13px; line-height: 1.23; }
 /* The footer's column headings were white on the light footer, so nobody could read them */
-footer .fh:not(#_) { color: var(--black); font: 600 14px/1.4 var(--sans); }
+footer .fh:not(#_) { color: var(--black); font: 500 16px/1.25 var(--sans); }
 
 /* ---------- Details ---------- */
 .nk:not(#_) { font-weight: 400; color: var(--mute); }

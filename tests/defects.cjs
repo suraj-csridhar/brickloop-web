@@ -223,22 +223,24 @@ const cardOf = id => $(`#discover a.cover[href="#home/${id}"]`).closest('.cc');
     w.BLCollections.draw();
     const sec = $('#c-room_to_grow');
     assert.equal($$('.cc', sec).length, k);
-    assert.equal(sec.classList.contains('cl-sparse'), k < 3, `sparse layout for ${k}`);
+    assert.ok(!sec.classList.contains('cl-sparse') && $('.cl-head + .cl-row', sec), `title, line, then the row for ${k} (2 Jan 2027)`);
     assert.equal(!!$('.cl-arr', sec), k >= 2, `arrows offered for ${k} (shown only when the row overflows, as two homes do on a phone)`);
     if (k === 2) assert.ok($('.cl-ctl', sec).classList.contains('cl-fit'), 'two homes that fit show no arrows');
     assert.ok(!$('.cc-wide', sec), 'no stretched single card');
   }
   L.length = 0; keep.forEach(x => L.push(x)); w.BLCollections.draw();
-  ok('1 and 2 homes get the compact layout; one home never has arrows, and from two homes up the arrows show only when the row overflows');
+  ok('every number of homes gets the same stacked layout; one home never has arrows, and from two homes up the arrows show only when the row overflows');
 
   // BL-09, BL-05: homepage messaging and hero
   const home = $('#home-view');
   assert.equal((home.textContent.match(/Not Every Property/g) || []).length, 1, 'the motto once on the homepage');
   assert.equal($$('#home-view a[href="#discover"]').filter(x => /Explore our selection/.test(x.textContent)).length, 1, 'one Explore our selection');
   assert.match($('.hx-alt a').textContent, /Get a second opinion/);
-  const css = file('day.css');
-  assert.match(css, /html\.day \.day-wrap \{ height: 150vh;/); assert.match(css, /html\.day \.day-wrap \{ height: 125vh; \}/);
-  ok('the motto shows once, the hero keeps Explore our selection and Get a second opinion, and its scroll is 150vh (125vh on phones)');
+  // 1 Jan 2027: the hero is still (the scroll story is kept on archive/animated-hero-2027-01-01)
+  assert.ok(!$('#top canvas') && !$('.day-cap') && !fs.existsSync('day.js'), 'no scroll animation in the hero');
+  assert.match($('#vh-h').textContent.replace(/\s+/g, ' ').trim(), /^Homes\. Considered differently\.$/);
+  assert.match($('#top .kicker').textContent.replace(/\s+/g, ' '), /Residential Advisory/);
+  ok('the motto shows once, the hero keeps Explore our selection and Get a second opinion, and it has no scroll animation');
 
   console.log(`Defect resolution (site): ${n} checks passed`);
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => w.close());

@@ -33,17 +33,13 @@
     d.documentElement.classList.add('deep');
     setTimeout(function () { d.documentElement.classList.remove('deep'); window.BLHero(); }, 12000);
   } else {
-    var l = d.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = 'bengaluru.webp?v=landmarks'; l.setAttribute('fetchpriority', 'high');
-    l.setAttribute('imagesrcset', 'bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w'); l.setAttribute('imagesizes', '(max-width: 900px) calc(100vw - 40px), 48vw');
+    var l = d.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = 'img/hero/skyline-1400.webp?v=1'; l.setAttribute('fetchpriority', 'high');
+    l.setAttribute('imagesrcset', 'img/hero/skyline-800.webp?v=1 800w, img/hero/skyline-1400.webp?v=1 1400w, img/hero/skyline-2100.webp?v=1 2100w'); l.setAttribute('imagesizes', '(max-width: 699px) 190vw, 100vw');
     d.head.appendChild(l);
   }
 })();
 </script>
 <style>html.deep #home-view{display:none}</style>
-<script>
-/* The scroll story in the hero (day.js): on unless the visitor asked for less motion or holds a phone sideways. Off again if its script does not arrive. */
-if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-reduced-motion: reduce), (max-height: 480px) and (orientation: landscape)').matches) document.documentElement.classList.add('day');
-</script>
 <link rel="preconnect" href="https://ddgjrgcjdhcnwpkpmsrf.supabase.co" crossorigin>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon_32.svg" type="image/svg+xml">
@@ -63,12 +59,12 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Brickloop","alternateName":"Brickloop Advisors","url":"https://www.brickloop.co.in/","logo":"https://www.brickloop.co.in/horizontal_two_color.svg","image":"https://www.brickloop.co.in/og-image.jpg","telephone":"+91 63628 80197","email":"info@brickloop.co.in","address":{"@type":"PostalAddress","streetAddress":"Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura","addressLocality":"Bengaluru","postalCode":"560016","addressRegion":"Karnataka","addressCountry":"IN"},"areaServed":"Bengaluru"}</script>
 <link rel="stylesheet" href="nav.css?v=20270101fix">
 <link rel="stylesheet" href="opinion.css?v=20261224so">
-<link rel="stylesheet" href="day.css?v=20270101fix">
 <link rel="stylesheet" href="advise.css?v=20261229adv">
 <link rel="stylesheet" href="home.css?v=20261230hm">
 <link rel="stylesheet" href="listing.css?v=20270101fix">
-<link rel="stylesheet" href="collections.css?v=20270101fix">
-<link rel="stylesheet" href="airbnb.css?v=20270101ab">
+<link rel="stylesheet" href="collections.css?v=20270102rows">
+<link rel="stylesheet" href="hero.css?v=20270101ink">
+<link rel="stylesheet" href="airbnb.css?v=20270102ab">
 </head>
 <body>
 <a class="skip" href="#home-view" data-skip>Skip to content</a>
@@ -81,7 +77,7 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
     <!-- 1 Jan 2027 (Residential Discovery revamp): Homes, YES Test, True Cost, Retail Leasing, About, Speak to us. Land Advisory and
          Residential Advisory keep their pages and names, under About and in the footer. Speak to us opens a call-back form (lead.js). -->
     <nav id="mainnav" aria-label="Main"><a class="mhome" href="#top">Home</a>
-      <a href="#discover" data-to="discover">Homes</a>
+      <a href="#discover" data-to="discover">Explore</a>
       <a href="#/yes-test">YES Test</a>
       <a href="#/true-cost">True Cost</a>
       <a href="#/retail-leasing">Retail Leasing</a>
@@ -100,30 +96,21 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 </header>
 
 <main id="home-view">
-  <!-- 01 The hero, and the scroll story it opens into (day.js, day.css). The captions and the last card repeat words found elsewhere on the page, so screen readers skip them. -->
-  <section class="day-wrap" id="top" aria-labelledby="vh-h">
-  <div class="day-stage">
-  <canvas class="day-canvas" aria-hidden="true"></canvas>
-  <div class="edition wrap">
-    <div class="opening">
-      <h1 id="vh-h"><span class="ln">Homes.</span> <span class="ln">Considered <em>differently</em><span class="dot">.</span></span></h1>
-      <p class="intro">We help you find, assess and choose the right home in Bengaluru.</p>
-      <div class="actions">
-        <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
-        <p class="hx-alt"><a href="#/brief/second_opinion" data-lead="second_opinion" data-src="hero">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
+  <!-- 01 The hero (1 Jan 2027): a still ink drawing of the Bengaluru skyline with Vidhana Soudha, under the opening words (hero.css).
+       The animated scroll story it replaces is kept on the branch archive/animated-hero-2027-01-01. -->
+  <section class="ink-hero" id="top" aria-labelledby="vh-h">
+    <div class="wrap ink-hero-in">
+      <div class="opening">
+        <p class="kicker">Residential Advisory <span class="sl" aria-hidden="true">/</span><span class="sr"> in </span>Bengaluru</p>
+        <h1 id="vh-h"><span class="ln">Homes.</span> <span class="ln">Considered <em>differently.</em></span></h1>
+        <p class="intro">We help you find, assess and choose the right home in Bengaluru.</p>
+        <div class="actions">
+          <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
+          <p class="hx-alt"><a href="#/brief/second_opinion" data-lead="second_opinion" data-src="hero">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
+        </div>
       </div>
     </div>
-    <figure class="city"><img data-src="bengaluru.webp?v=landmarks" data-srcset="bengaluru-760.webp?v=landmarks 760w, bengaluru.webp?v=landmarks 1300w" sizes="(max-width: 900px) calc(100vw - 40px), 48vw" width="1300" height="867" fetchpriority="high" alt="Pen-and-ink montage of Vidhana Soudha, the High Court of Karnataka and UB City in Bengaluru"><script>if (!document.documentElement.classList.contains('deep')) BLHero();</script></figure>
-  </div>
-  <p class="day-cap" aria-hidden="true"><span><i>Your commute.</i></span></p>
-  <p class="day-cap" aria-hidden="true"><span><i>Your mornings.</i></span></p>
-  <p class="day-cap" aria-hidden="true"><span><i>Your evenings</i></span><span><i><em>together.</em></i></span></p>
-  <div class="day-end">
-    <p class="day-t" aria-hidden="true"><span><i>The Brickloop</i></span><span><i><em>Selection</em></i></span></p>
-    <p class="day-s" aria-hidden="true">Homes we believe are worth a closer look.</p>
-  </div>
-  <a class="day-skip" href="#discover" data-to="discover">Skip to the homes&nbsp;<span aria-hidden="true">↓</span></a>
-  </div>
+    <figure class="city"><img data-src="img/hero/skyline-1400.webp?v=1" data-srcset="img/hero/skyline-800.webp?v=1 800w, img/hero/skyline-1400.webp?v=1 1400w, img/hero/skyline-2100.webp?v=1 2100w" sizes="(max-width: 699px) 190vw, 100vw" width="2100" height="625" fetchpriority="high" alt="Ink drawing of the Bengaluru skyline, with Vidhana Soudha among the trees and a red sun"><script>if (!document.documentElement.classList.contains('deep')) BLHero();</script></figure>
   </section>
   <!-- 02 Residential discovery (1 Jan 2027): filters, then First Look and the lifestyle collections, one below the other, each a
        row of homes to scroll sideways. collections.js draws it from the published listings; homes without a collection are under
@@ -174,7 +161,7 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
     <div class="top"><img src="horizontal_two_color.svg" alt="Brickloop Advisors"><span class="footer-tagline">Not Every Property Deserves Your YES.</span></div>
     <!-- Simplified footer (30 Dec): homes, the three businesses, Brickloop, contact. Zones open from one link. -->
     <div class="cols">
-      <div><h2 class="fh">Homes</h2><ul id="fHomes"><li><a href="#/homes">All homes</a></li></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
+      <div><h2 class="fh">Explore</h2><ul id="fHomes"><li><a href="#/homes">All homes</a></li></ul><a class="lk" href="#/zones">Explore Bengaluru</a></div>
       <div><h2 class="fh">Businesses</h2><ul><li><a href="#/about">Residential Advisory</a></li><li><a href="#/land-acquisition">Land Advisory</a></li><li><a href="#/retail-leasing">Retail Leasing</a></li></ul></div>
       <div><h2 class="fh">Brickloop</h2><ul><li><a href="#/how-we-assess">How we assess</a></li><li><a href="#/yes-test">The YES Test</a></li><li><a href="#/true-cost">True Cost</a></li><li><a href="#/partners">Our Partners</a></li><li><a href="#/account">My account</a></li></ul></div>
       <div><h2 class="fh">Contact</h2><ul><li><a href="#/contact" data-lead="callback" data-title="Speak to us">Speak to an advisor</a></li><li><a href="tel:+916362880197">+91 63628 80197</a></li><li><a href="https://wa.me/916362880197" target="_blank" rel="noopener">WhatsApp</a></li><li><a class="mail" href="mailto:info@brickloop.co.in">info@brickloop.co.in</a></li><li>Registered address<br>Ground Floor, Building No 7, RNR Meadows, Akash Nagar, B Narayanapura, Bengaluru, 560016</li></ul></div>
@@ -185,11 +172,10 @@ if (window.matchMedia && window.IntersectionObserver && !matchMedia('(prefers-re
 <script src="nav.js?v=20261223s6" defer></script>
 
 <script src="config.js?v=20261223qa"></script>
-<script src="data.js?v=20270101fix"></script>
+<script src="data.js?v=20270102rows"></script>
 <script src="plates.js?v=20261217h1"></script>
-<script src="boot.js?v=20270101ab"></script>
+<script src="boot.js?v=20270102ab"></script>
 <!-- The lifestyle stories and the time calculator (BL-005 + BL-006) now sit inside the Life Profile, which reads them from here -->
 <script src="stories-core.js?v=20261224sel" defer></script>
-<script src="day.js?v=20270101ab" defer onerror="document.documentElement.classList.remove('day')"></script>
 </body>
 </html>

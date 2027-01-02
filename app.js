@@ -198,6 +198,12 @@
     if (c) return `<img src="${esc(c.thumb)}"${srcset(c)} sizes="${CC_SIZES}" alt="${esc(c.cap || l.name)}" loading="lazy" decoding="async">${renderTag(c)}`;
     return l.sample === false ? '<span class="cc-ph">Images to follow</span>' : `${homeDrawing(l)}<span class="cc-sk">Sketch</span>`;
   };
+  // 2 Jan 2027: the heart is the existing Save (account.js, a buyer's saved homes in their account). Signed out, it opens
+  // sign-in and saves the home afterwards. window.BLSaved is account.js's set of saved homes once it has loaded.
+  const heart = l => {
+    const on = !!(window.BLSaved && window.BLSaved.has(l.id));
+    return `<button type="button" class="cc-save" data-save="${esc(l.id)}" data-name="${esc(l.name)}" aria-pressed="${on}" aria-label="${on ? 'Saved: ' : 'Save '}${esc(l.name)}"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 28c7-4.7 14-10 14-17.2A7 7 0 0 0 16 7a7 7 0 0 0-14 3.8C2 18 9 23.3 16 28z"/></svg></button>`;
+  };
   const ccard = l => {
     const label = IMG_LABEL[launchState(l)], n = (l.photos || []).length;
     const where = [shortLoc(l), l.mm].filter(Boolean).join(' · ');
@@ -205,6 +211,7 @@
     return `<article class="cc" data-id="${esc(l.id)}">
     <div class="cc-img${n ? '' : l.sample === false ? ' cc-none' : ' cc-draw'}" data-at="0">${ccImg(l, 0)}
       ${label ? `<span class="cc-lb">${label}</span>` : ''}
+      ${heart(l)}
       ${n > 1 ? `<button type="button" class="cc-nav cc-pv" data-ccimg="-1" aria-label="Previous image of ${esc(l.name)}"><span aria-hidden="true">‹</span></button><button type="button" class="cc-nav cc-nx" data-ccimg="1" aria-label="Next image of ${esc(l.name)}"><span aria-hidden="true">›</span></button><span class="cc-dots" aria-hidden="true">${Array.from({ length: Math.min(n, 5) }, (_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}
     </div>
     <div class="cc-b">
@@ -635,13 +642,21 @@
     if (retry) { retry.disabled = true; location.reload(); return; }
     const to = t.closest('[data-to]');
     if (to) {
-      e.preventDefault();
       const el = document.getElementById(to.dataset.to);
-      if (el) {
-        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-        // Keyboard and screen reader users carry on from the section they asked for
-        const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true });
+      if (!el) return;
+      e.preventDefault();
+      // Keyboard and screen reader users carry on from the section they asked for
+      const focusOn = () => { const f = el.id === 'discover' && $('#sel-h'); if (f) f.focus({ preventScroll: true }); };
+      // 1 Jan 2027: the menu's Homes link (#discover) on any other page (All homes, a project, the YES Test, About…).
+      // The homes are on the homepage, which is hidden there, so scrolling to them did nothing. Go to the homepage first;
+      // route() shows it and scrolls to the homes.
+      if (el.closest('[hidden]')) {
+        if (location.hash === '#' + el.id) { route(); requestAnimationFrame(focusOn); }
+        else { addEventListener('hashchange', () => requestAnimationFrame(focusOn), { once: true }); location.hash = el.id; }
+        return;
       }
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      focusOn();
     }
   });
   document.addEventListener('keydown', e => {

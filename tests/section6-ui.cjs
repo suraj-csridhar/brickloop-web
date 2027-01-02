@@ -29,10 +29,10 @@ const change = el => el.dispatchEvent(new w.Event('change', { bubbles: true }));
 let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
 
 (async () => {
-  /* ---------- 1. Navigation (1 Jan 2027: Homes, YES Test, True Cost, Retail Leasing, About, Speak to us) ---------- */
+  /* ---------- 1. Navigation (2 Jan 2027: Explore, YES Test, True Cost, Retail Leasing, About, Speak to us) ---------- */
   const nav = $('#mainnav');
   const top = [...nav.children].map(el => el.matches('.ng') ? $('.ngb', el).textContent.trim() + ' ▾' : el.textContent.trim());
-  assert.deepEqual(top, ['Home', 'Homes', 'YES Test', 'True Cost', 'Retail Leasing', 'About ▾', 'Speak to us']);
+  assert.deepEqual(top, ['Home', 'Explore', 'YES Test', 'True Cost', 'Retail Leasing', 'About ▾', 'Speak to us']);
   assert.equal($('.gnav .cta').textContent.trim(), 'Speak to us');
   assert.equal($('.gnav .logo').getAttribute('href'), '#top');
   const acct = $('#acctLink');
@@ -41,8 +41,8 @@ let n = 0; const ok = m => { n++; console.log('  ok ' + m); };
   // Land Advisory keeps its page and its name, under About (and in the footer); no Compare, Decision Note or Life Profile item
   assert.deepEqual(items('ng-about'), [['About', '#/about'], ['Land Advisory', '#/land-acquisition'], ['Our Partners', '#/partners'], ['Credentials', '#/about/credentials']]);
   assert.ok(!/Compare|Decision Note|Life Profile|Land Acquisition/.test(nav.textContent));
-  assert.equal($('a[href="#discover"]', nav).textContent, 'Homes');
-  ok('the header reads Logo · Homes · YES Test · True Cost · Retail Leasing · About ▾ · Speak to us · account icon; Land Advisory is under About');
+  assert.equal($('a[href="#discover"]', nav).textContent, 'Explore');
+  ok('the header reads Logo · Explore · YES Test · True Cost · Retail Leasing · About ▾ · Speak to us · account icon; Land Advisory is under About');
 
   const ab = $('#ngb-about'), al = $('#ng-about');
   assert.equal(ab.getAttribute('aria-expanded'), 'false'); assert.equal(al.hidden, true);
