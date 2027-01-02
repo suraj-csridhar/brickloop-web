@@ -1,8 +1,8 @@
-/* The homepage hero (2 Jan 2027): six ink and watercolour scenes, one for each homepage collection, each with its headline.
-   They change slowly with a calm crossfade (slides.js). Replaces the still skyline of 1 Jan 2027 (PR #64, in git history).
-   Laptops and desktops (1000px and wider): the scene fills the right of the hero and the words sit in the white paper on its
-   left. The scene is sized so that it never reaches under the words: each drawing's own white space is the left 29% of it.
-   Phones and tablets: the scene first, cropped to the people in it, then the words below. */
+/* The homepage hero (2 Jan 2027): the opening words of 1 Jan stay fixed at the top; under them six ink and watercolour
+   scenes, one for each homepage collection, each with its own headline written on the scene, change slowly with a calm
+   crossfade (slides.js). Replaces the still skyline drawing of 1 Jan 2027 (PR #64, in git history).
+   Laptops and desktops (1000px and wider): the headline sits on the drawing's white paper, left of the people.
+   Phones and tablets: the scene, cropped to the people in it, with its headline just below. */
 .cx {
   --brick: #8f2b1d;
   position: relative;
@@ -11,22 +11,38 @@
   background: var(--white);
   container-type: inline-size;
 }
+/* The opening words, fixed and unchanged from 1 Jan 2027 (Suraj, 2 Jan: "dont change that ... this text should be fixed") */
+.cx-top { position: relative; z-index: 2; padding-top: clamp(40px, 5vw, 76px); padding-bottom: clamp(20px, 2.4vw, 36px); }
+.cx .opening { max-width: 68%; container-type: inline-size; }
+.cx .opening .kicker { margin: 0 0 clamp(14px, 1.4vw, 22px); font: 600 clamp(11px, .85vw, 13px)/1.4 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--black); }
+.cx .opening .kicker .sl { margin: 0 .9em 0 .6em; }
+.cx .opening h1 {
+  margin: 0;
+  font: 400 clamp(40px, 6.2vw, 104px)/1.02 var(--serif);
+  font-size: min(clamp(40px, 6.2vw, 104px), 10.5cqi);   /* "Considered differently." (about 9.3em wide) always fits on one line */
+  letter-spacing: -.028em;
+  color: var(--black);
+}
+.cx .opening h1 .ln { display: block; }
+.cx .opening h1 em { font-style: italic; color: var(--brick); letter-spacing: -.02em; }
+.cx .opening .intro { max-width: 64ch; margin: clamp(16px, 1.6vw, 26px) 0 0; font: 400 clamp(17px, 1.35vw, 21px)/1.5 var(--sans); color: #2e2b28; }
+
+/* The scenes: on wide screens each scene sits at the right and its headline is written on the drawing's own white paper
+   (its left 29%), starting at the page's left edge; the scene is sized so it never reaches under the headline. */
 .cx-box {
-  /* the words' column: its left edge lines up with the rest of the page, and the scene starts where it ends */
   --tl: max(var(--pad), calc((100cqw - var(--wrap)) / 2 + var(--pad)));
-  --tw: clamp(340px, 34cqw, 560px);
-  --aw: min(calc((100cqw - var(--tl) - var(--tw) - 20px) / .71), calc((100svh - 64px - 16px) * 2), 100cqw);
+  --cw: clamp(300px, 30cqw, 480px);
+  --aw: min(calc((100cqw - var(--tl) - var(--cw) - 20px) / .715), 70cqw);
   position: relative;
   height: calc(var(--aw) / 2);
 }
-/* The drawings are on pure white; multiplied onto the page's paper colour, their white space becomes the same paper, with no edge */
 .cx-art { position: absolute; top: 0; right: 0; width: var(--aw); height: 100%; mix-blend-mode: multiply; }
 .cx-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease-in-out; }
 .cx-pic.is-on { opacity: 1; z-index: 1; }
 .cx-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
 
 .cx-in { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; pointer-events: none; }
-.cx-words { width: var(--tw); pointer-events: auto; display: flex; flex-direction: column; }
+.cx-words { width: var(--cw); pointer-events: auto; display: flex; flex-direction: column; }
 
 /* The slides' words share one place, so the hero is as tall as the longest headline and nothing jumps when they change */
 .cx-slides { display: grid; }
@@ -39,21 +55,20 @@
 .cx-k a:not([href]) .cx-ar { display: none; }   /* a collection with no homes on the page has no link (slides.js) */
 .cx-h {
   margin: 0;
-  font: 400 clamp(32px, 3.3cqw, 60px)/1.08 var(--serif);
+  font: 400 clamp(28px, 2.9cqw, 50px)/1.1 var(--serif);
   letter-spacing: -.024em;
   color: var(--black);
   text-wrap: balance;
 }
-.cx .intro { margin: clamp(14px, 1.4vw, 22px) 0 0; font: 400 clamp(16px, 1.2vw, 19px)/1.5 var(--sans); color: #2e2b28; }
-.cx .actions { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: clamp(20px, 2.4vw, 40px); row-gap: 8px; margin-top: clamp(18px, 2vw, 30px); }
-.cx .actions .hx-go { min-height: 50px; padding: 0 clamp(18px, 1.6vw, 26px); border-radius: 4px; background: var(--brick); color: #fff; font: 500 clamp(15px, 1.1vw, 17px)/1 var(--sans); }
+.cx .actions { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: clamp(24px, 3vw, 48px); row-gap: 8px; margin-top: clamp(22px, 2.2vw, 34px); }
+.cx .actions .hx-go { min-height: 52px; padding: 0 clamp(20px, 1.8vw, 28px); border-radius: 4px; background: var(--brick); color: #fff; font: 500 clamp(15px, 1.15vw, 18px)/1 var(--sans); }
 .cx .actions .hx-go:hover { background: #76220f; }
-.cx .actions .hx-alt { font: 400 clamp(15px, 1.1vw, 17px)/1.4 var(--sans); }
+.cx .actions .hx-alt { font: 400 clamp(15px, 1.15vw, 18px)/1.4 var(--sans); }
 .cx .actions .hx-alt a { color: var(--black); text-decoration-color: currentColor; text-underline-offset: 7px; }
 .cx .actions .hx-alt a:hover { color: var(--brick); }
 
-/* Controls: pause and one short line for each scene. On wide screens they sit under the buttons. */
-.cx-ctl { order: 9; display: flex; align-items: center; gap: 2px; margin: clamp(18px, 2vw, 30px) 0 0 -8px; }
+/* Controls: pause and one short line for each scene, under the scene's headline */
+.cx-ctl { display: flex; align-items: center; gap: 2px; margin: clamp(16px, 1.8vw, 26px) 0 0 -8px; }
 .cx-ctl button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--black); }
 .cx-ctl button:focus-visible { outline: 2px solid var(--brick); outline-offset: 0; }
 .cx-play svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
@@ -64,20 +79,20 @@
 .cx-dot:hover span { background: rgba(11, 11, 11, .5); }
 .cx-dot[aria-current="true"] span { width: 26px; background: var(--black); }
 
-/* Laptops: the words' column is narrower, so the short introduction gives its room to the headline */
-@media (min-width: 1000px) and (max-width: 1179px) { .cx .intro { display: none; } }
-
-/* Phones and tablets: the scene, cropped to the people, then the controls and the words below it */
+/* Phones and tablets: the opening words, then the scene cropped to the people, then its headline and the controls */
 @media (max-width: 999px) {
+  .cx-top { padding-top: 32px; padding-bottom: 20px; }
+  .cx .opening { max-width: none; }
+  .cx .opening .kicker { letter-spacing: .26em; font-size: 11px; }
+  .cx .opening .intro { font-size: 17px; }
+  .cx .actions { column-gap: 24px; }
   .cx-box { height: auto; }
   .cx-art { position: relative; width: 100%; height: min(calc(100cqw * 887 / 1294), 56svh); }
   .cx-pic img { object-position: 100% 60%; }
-  .cx-in { height: auto; display: block; padding-top: 6px; padding-bottom: 8px; }
+  .cx-in { height: auto; display: block; padding-top: 14px; padding-bottom: 8px; }
   .cx-words { width: auto; max-width: 640px; }
-  .cx-ctl { order: 0; margin: 0 0 10px -8px; }
-  .cx-h { font-size: clamp(28px, 6.4cqw, 44px); }
-  .cx .intro { order: 10; margin-top: 16px; font-size: 16px; }
-  .cx .actions { column-gap: 24px; margin-top: 18px; }
+  .cx-h { font-size: clamp(24px, 5.6cqw, 38px); }
+  .cx-ctl { margin-top: 10px; }
 }
 
 /* Fewer changes on the screen when the visitor asks for less motion: one still scene; the controls switch at once */

@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="home.css?v=20261230hm">
 <link rel="stylesheet" href="listing.css?v=20270101fix">
 <link rel="stylesheet" href="collections.css?v=20270102pd">
-<link rel="stylesheet" href="hero.css?v=20270102cx2">
+<link rel="stylesheet" href="hero.css?v=20270102cx3">
 <link rel="stylesheet" href="project.css?v=20270102pd">
 </head>
 <body>
@@ -99,12 +99,23 @@
 </header>
 
 <main id="home-view">
-  <!-- 01 The hero (2 Jan 2027): six ink and watercolour scenes, one for each homepage collection, with its headline, changing
-       slowly (hero.css, slides.js). Each collection's name links to its row of homes below when it has homes on the page.
+  <!-- 01 The hero (2 Jan 2027): the opening words stay fixed (Suraj: "this text should be fixed"); under them, six ink and
+       watercolour scenes, one for each homepage collection, each with its headline on the scene, change slowly (hero.css,
+       slides.js). Each collection's name links to its row of homes below when it has homes on the page.
        Stops on hover, on focus and with the pause button; one still scene when the visitor asks for less motion.
        The still skyline it replaces is in git history (PR #64); the animated scroll story is on archive/animated-hero-2027-01-01. -->
   <section class="cx" id="top" aria-labelledby="vh-h">
-    <h1 class="sr" id="vh-h">Brickloop Advisors. Homes in Bengaluru, considered differently.</h1>
+    <div class="wrap cx-top">
+      <div class="opening">
+        <p class="kicker">Residential Advisory <span class="sl" aria-hidden="true">/</span><span class="sr"> in </span>Bengaluru</p>
+        <h1 id="vh-h"><span class="ln">Homes.</span> <span class="ln">Considered <em>differently.</em></span></h1>
+        <p class="intro">We help you find, assess and choose the right home in Bengaluru.</p>
+        <div class="actions">
+          <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
+          <p class="hx-alt"><a href="#/brief/second_opinion" data-lead="second_opinion" data-src="hero">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
+        </div>
+      </div>
+    </div>
     <div class="cx-box" aria-roledescription="carousel" aria-label="Our collections">
     <div class="cx-art" aria-hidden="true">
       <picture class="cx-pic is-on" data-key="first_look"><source media="(max-width: 999px)" data-srcset="img/collections/first_look-m480.webp?v=1 480w, img/collections/first_look-m800.webp?v=1 800w, img/collections/first_look-m1280.webp?v=1 1280w" sizes="100vw"><img data-srcset="img/collections/first_look-960.webp?v=1 960w, img/collections/first_look-1400.webp?v=1 1400w, img/collections/first_look-1774.webp?v=1 1774w" data-src="img/collections/first_look-1400.webp?v=1" sizes="(max-width: 999px) 100vw, 72vw" width="1774" height="887" alt="A couple studying a scale model of new towers, with a floor plan in hand" fetchpriority="high"></picture>
@@ -117,10 +128,6 @@
     </div>
     <div class="wrap cx-in">
       <div class="cx-words">
-      <div class="cx-ctl" role="group" aria-label="Slideshow controls">
-        <button type="button" class="cx-play" aria-label="Pause the slideshow"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="cx-ip" d="M5 3.5v9M11 3.5v9"/><path class="cx-ir" d="M5 3l8 5-8 5z"/></svg></button>
-        <button type="button" class="cx-dot" data-i="0" aria-controls="cx-s0" aria-label="Show First Look" aria-current="true"><span></span></button><button type="button" class="cx-dot" data-i="1" aria-controls="cx-s1" aria-label="Show The First Address"><span></span></button><button type="button" class="cx-dot" data-i="2" aria-controls="cx-s2" aria-label="Show Closer to Life"><span></span></button><button type="button" class="cx-dot" data-i="3" aria-controls="cx-s3" aria-label="Show Room to Grow"><span></span></button><button type="button" class="cx-dot" data-i="4" aria-controls="cx-s4" aria-label="Show A World of Your Own"><span></span></button><button type="button" class="cx-dot" data-i="5" aria-controls="cx-s5" aria-label="Show The Long View"><span></span></button>
-      </div>
       <div class="cx-slides" id="cx-slides" aria-live="off">
         <div class="cx-slide is-on" id="cx-s0" role="group" aria-roledescription="slide" aria-label="1 of 6: First Look" data-key="first_look">
           <p class="cx-k"><a class="cx-to" data-coll="first_look" aria-label="See the homes in First Look">First Look<span class="cx-ar" aria-hidden="true"> →</span></a></p>
@@ -147,10 +154,9 @@
           <p class="cx-h">See where Bengaluru is going.</p>
         </div>
       </div>
-      <p class="intro">We help you find, assess and choose the right home in Bengaluru.</p>
-      <div class="actions">
-        <a class="hx-go" href="#discover" data-to="discover">Explore our selection <span class="hx-ar" aria-hidden="true">→</span></a>
-        <p class="hx-alt"><a href="#/brief/second_opinion" data-lead="second_opinion" data-src="hero">Get a second opinion <span class="hx-ar" aria-hidden="true">↗</span></a></p>
+      <div class="cx-ctl" role="group" aria-label="Slideshow controls">
+        <button type="button" class="cx-play" aria-label="Pause the slideshow"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="cx-ip" d="M5 3.5v9M11 3.5v9"/><path class="cx-ir" d="M5 3l8 5-8 5z"/></svg></button>
+        <button type="button" class="cx-dot" data-i="0" aria-controls="cx-s0" aria-label="Show First Look" aria-current="true"><span></span></button><button type="button" class="cx-dot" data-i="1" aria-controls="cx-s1" aria-label="Show The First Address"><span></span></button><button type="button" class="cx-dot" data-i="2" aria-controls="cx-s2" aria-label="Show Closer to Life"><span></span></button><button type="button" class="cx-dot" data-i="3" aria-controls="cx-s3" aria-label="Show Room to Grow"><span></span></button><button type="button" class="cx-dot" data-i="4" aria-controls="cx-s4" aria-label="Show A World of Your Own"><span></span></button><button type="button" class="cx-dot" data-i="5" aria-controls="cx-s5" aria-label="Show The Long View"><span></span></button>
       </div>
       </div>
     </div>

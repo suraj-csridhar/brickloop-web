@@ -153,14 +153,17 @@ for (const k of [1, 2, 3, 6, 10, 15]) {
   }
 }
 
-// 2 Jan 2027: the hero's six collection scenes (replaces the still ink skyline of 1 Jan; slides.js, hero.css).
-// At each width: the page does not scroll sideways, both actions are on the first screen, the six headlines are Suraj's in the
-// homepage order with one showing, the first scene has loaded, the words stay clear of the people in the scene (on wide
-// screens the words end before the scene starts, 29% into each drawing; on phones and tablets they sit below it), the homes
-// follow straight after the hero, and Explore our selection jumps to them.
+// 2 Jan 2027: the hero's six collection scenes (replace the still ink skyline of 1 Jan; slides.js, hero.css). The opening
+// words stay fixed and unchanged (Suraj: "this text should be fixed"); each scene's own headline is written on the scene.
+// At each width: the page does not scroll sideways, the fixed words are as before with each headline line on one line, both
+// actions are on the first screen, the six scene headlines are Suraj's in the homepage order with one showing, the first
+// scene has loaded, the scene's headline stays clear of the people (on wide screens it ends before the scene starts, 29%
+// into each drawing; on phones and tablets it sits below it), the homes follow straight after the hero, and Explore our
+// selection jumps to them.
 const SLIDES = [['first_look', 'First Look', 'Before the skyline changes.'], ['first_address', 'The First Address', 'The first video call from a home you own.'],
   ['closer_to_life', 'Closer to Life', 'Less time in traffic. More time for firsts.'], ['room_to_grow', 'Room to Grow', 'She\u2019s already decided where her bed goes.'],
   ['world_of_your_own', 'A World of Your Own', 'Your own little corner of Bengaluru.'], ['long_view', 'The Long View', 'See where Bengaluru is going.']];
+const FIXED = ['Residential Advisory / in Bengaluru', 'Homes. Considered differently.', 'We help you find, assess and choose the right home in Bengaluru.', 'Explore our selection \u2192', 'Get a second opinion \u2197'];
 const heroState = p => p.evaluate(() => {
   const hero = document.getElementById('top'), d = document.getElementById('discover'), art = hero.querySelector('.cx-art');
   const on = [...hero.querySelectorAll('.cx-slide')].filter(s => s.classList.contains('is-on') && getComputedStyle(s).visibility === 'visible');
@@ -169,11 +172,15 @@ const heroState = p => p.evaluate(() => {
   const go = document.querySelector('.hx-go'), alt = document.querySelector('.hx-alt a');
   const wide = innerWidth >= 1000;
   // The words' right edge, measured on what is drawn (the longest line of any headline, the buttons, the controls)
-  const right = Math.max(...[...hero.querySelectorAll('.cx-h, .cx-k a, .actions .hx-go, .actions .hx-alt a, .cx-ctl, .cx .intro')].filter(e => e.offsetParent).map(e => {
-    if (e.classList.contains('cx-ctl') || e.classList.contains('hx-go')) return e.getBoundingClientRect().right;
+  const right = Math.max(...[...hero.querySelectorAll('.cx-h, .cx-k a, .cx-ctl')].filter(e => e.offsetParent).map(e => {
+    if (e.classList.contains('cx-ctl')) return e.getBoundingClientRect().right;
     const rg = document.createRange(); rg.selectNodeContents(e); return Math.max(0, ...[...rg.getClientRects()].map(x => x.right));
   }));
-  return { overflow: document.documentElement.scrollWidth - innerWidth, wide,
+  const h1 = document.getElementById('vh-h'), acts = hero.querySelector('.cx-top .actions').getBoundingClientRect(), box = hero.querySelector('.cx-box').getBoundingClientRect();
+  const lines = [...h1.querySelectorAll('.ln')].map(l => { const rg = document.createRange(); rg.selectNodeContents(l); return new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size; });
+  const fixed = [hero.querySelector('.cx-top .kicker').textContent.replace(/\s+/g, ' ').trim(), h1.textContent.replace(/\s+/g, ' ').trim(), hero.querySelector('.cx-top .intro').textContent.trim(),
+    go.textContent.replace(/\s+/g, ' ').trim(), alt.textContent.replace(/\s+/g, ' ').trim()];
+  return { overflow: document.documentElement.scrollWidth - innerWidth, wide, fixed, lines, above: acts.bottom <= (wide ? box.top : a.top) + 1,
     go: go.getBoundingClientRect().bottom <= innerHeight, alt: alt.getBoundingClientRect().bottom <= innerHeight,
     shown: on.length, at: slide.dataset.key,
     heads: [...hero.querySelectorAll('.cx-slide')].map(s => [s.dataset.key, s.querySelector('.cx-k a').textContent.replace('\u2192', '').trim(), s.querySelector('.cx-h').textContent]),
@@ -190,11 +197,14 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], 
   await guard(`hero ${width}`, async keep => { const p = keep(await pageAt(width, height, 'reduce')); await p.goto(site); await ready(p); await wait(900);
   const r = await heroState(p);
   check(`${width} hero: no sideways scroll`, r.overflow <= 0, JSON.stringify(r));
+  check(`${width} hero: the opening words are unchanged`, JSON.stringify(r.fixed) === JSON.stringify(FIXED), JSON.stringify(r.fixed));
+  check(`${width} hero: "Homes." and "Considered differently." each on one line`, r.lines.length === 2 && r.lines.every(n => n === 1), JSON.stringify(r.lines));
+  check(`${width} hero: the opening words sit above the scenes`, r.above, JSON.stringify(r));
   check(`${width} hero: Explore our selection and Get a second opinion on the first screen`, r.go && r.alt, JSON.stringify(r));
   check(`${width} hero: the six collections and their headlines, in the homepage order`, JSON.stringify(r.heads) === JSON.stringify(SLIDES), JSON.stringify(r.heads));
   check(`${width} hero: one scene showing, First Look first; the others hidden from screen readers and the keyboard`, r.shown === 1 && r.at === 'first_look' && r.current === 0 && r.hiddenInert, JSON.stringify(r));
   check(`${width} hero: the First Look scene has loaded, in the ${width < 1000 ? 'cropped' : 'wide'} version`, r.picOk && (width < 1000 ? /^first_look-m\d+\.webp/ : /^first_look-\d+\.webp/).test(r.pic), JSON.stringify(r));
-  check(`${width} hero: the words stay clear of the people in the scene`, r.clear, JSON.stringify(r));
+  check(`${width} hero: the scene's headline stays clear of the people in it`, r.clear, JSON.stringify(r));
   check(`${width} hero: the homes follow straight after the hero`, Math.abs(r.gap) <= 2, JSON.stringify(r));
   check(`${width} hero: the drawing's white paper takes the page's paper colour (no white box)`, r.blend === 'multiply', r.blend);
   // The fixture has homes in First Look, The First Address and Room to Grow only: the other three names are not links
@@ -205,7 +215,8 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], 
     await p.click(`.cx-dot[data-i="${i}"]`); await wait(700);
     const s = await heroState(p);
     check(`${width} hero: its control shows ${SLIDES[i][1]}, announced to screen readers`, s.at === SLIDES[i][0] && s.current === i && s.shown === 1 && s.live === 'polite' && s.picOk, JSON.stringify(s));
-    check(`${width} hero: ${SLIDES[i][1]}: words clear of the scene, no sideways scroll`, s.clear && s.overflow <= 0, JSON.stringify(s));
+    check(`${width} hero: ${SLIDES[i][1]}: its headline clear of the people, no sideways scroll`, s.clear && s.overflow <= 0, JSON.stringify(s));
+    check(`${width} hero: ${SLIDES[i][1]}: the opening words stay fixed`, JSON.stringify(s.fixed) === JSON.stringify(FIXED), JSON.stringify(s.fixed));
     await p.screenshot({ path: `${out}/${label}-hero-${width}-${i + 1}.png` });
   }
   await p.evaluate(() => scrollTo(0, 0));
@@ -219,7 +230,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [768, 1024], 
 for (const width of [390, 1440]) {
   projects = SETS.real;
   await guard(`hero motion ${width}`, async keep => { const p = keep(await pageAt(width, 900, 'no-preference')); await p.goto(site); await ready(p);
-  await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 890 });
+  await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
   await wait(8200);
   const a = await heroState(p);
   check(`${width} hero motion: moves on to The First Address by itself, without announcing it`, a.at === 'first_address' && a.shown === 1 && a.live === 'off', JSON.stringify(a));
@@ -229,9 +240,9 @@ for (const width of [390, 1440]) {
     await wait(8000);
     const h = await heroState(p);
     check(`${width} hero motion: stays put while the mouse is over the hero`, h.at === 'first_address', JSON.stringify(h));
-    await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 890 });
+    await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
   }
-  await p.click('.cx-play'); await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 890 }); await p.evaluate(() => document.activeElement.blur());
+  await p.click('.cx-play'); await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await p.evaluate(() => document.activeElement.blur());
   await wait(8000);
   const c = await heroState(p);
   check(`${width} hero motion: stays put once paused, and the button says Play`, c.paused && c.at === a.at && await p.evaluate(() => document.querySelector('.cx-play').getAttribute('aria-label')) === 'Play the slideshow', JSON.stringify(c));
@@ -241,7 +252,7 @@ for (const width of [390, 1440]) {
   check(`${width} hero motion: The First Address's name scrolls to its row and moves focus to its title`, g.top >= 0 && g.top < 140 && g.focus === 'c-first_address-h', JSON.stringify(g));
   });
   await guard(`hero reduced motion ${width}`, async keep => { const p = keep(await pageAt(width, 900, 'reduce')); await p.goto(site); await ready(p);
-  await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 890 });
+  await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
   await wait(8200);
   const r = await heroState(p);
   const other = await p.evaluate(() => [...document.querySelectorAll('#top .cx-pic:not(.is-on) img')].filter(i => i.currentSrc).length);
