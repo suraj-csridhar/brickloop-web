@@ -9,9 +9,9 @@
   const fileUrl = (b, p) => (window.BLDemoFiles && window.BLDemoFiles[b + '/' + p]) || `${CFG.url}/storage/v1/object/public/${b}/${String(p).split('/').map(encodeURIComponent).join('/')}`;
   const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   // Only approved files show to visitors. The database already hides the rest from the public; this also keeps a
-  // signed-in team member's view of the page honest after an upload in the console. A render is always labelled,
-  // and says whose it is: the developer's own, or one Brickloop made (1 Jan 2027).
-  const KIND_NAME = { photo: 'Photo', render: 'Developer render', brickloop_render: 'Brickloop render', floor_plan: 'Floor plan', brochure: 'Brochure' };
+  // signed-in team member's view of the page honest after an upload in the console.
+  // 2 Jan 2027 (Suraj): "Lets remove the render message on listing". Renders show like photos, with no label on the image.
+  const KIND_NAME = { photo: 'Photo', render: 'Photo', brickloop_render: 'Photo', floor_plan: 'Floor plan', brochure: 'Brochure' };
   const isRender = k => k === 'render' || k === 'brickloop_render';
   const withMedia = l => {
     const m = (l.media || []).filter(x => !x.review_state || x.review_state === 'approved');
@@ -29,8 +29,6 @@
     } else l.brochure = null;
     return l;
   };
-  const renderTag = p => p && p.render ? `<span class="mtag">${esc(p.label)}</span>` : '';
-  const renderWord = p => p.kind === 'brickloop_render' ? 'Brickloop render' : 'developer render';
   const srcset = p => p.thumb === p.src ? '' : ` srcset="${esc(p.thumb)} 640w, ${esc(p.src)} 1600w"`;
   // BL-026: browsers that size lazy images by their layout (sizes="auto") take the 256px copy where the drawing shows small.
   // The drawing at the top of a page or a home loads straight away, since it is often the largest thing on screen.
@@ -44,7 +42,7 @@
   // The cover photo where there is one, otherwise the drawn scene
   const pic = (l, pal, draw) => {
     const c = l.photos && l.photos[0];
-    return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async">${renderTag(c)}</div>`
+    return c ? `<div class="plate photo"><img src="${esc(c.thumb)}" alt="" loading="lazy" decoding="async"></div>`
       : `<div class="plate ${pal}">${draw ? draw() : homeDrawing(l)}</div>`;
   };
   const typeName = id => (BL.categories.find(c => c.id === id) || {}).name || id;
@@ -195,7 +193,7 @@
   const CC_SIZES = '(max-width: 699px) 64vw, (max-width: 1023px) 32vw, (max-width: 1599px) 24vw, 18vw';
   const ccImg = (l, i) => {
     const p = l.photos || [], c = p[i];
-    if (c) return `<img src="${esc(c.thumb)}"${srcset(c)} sizes="${CC_SIZES}" alt="${esc(c.cap || l.name)}" loading="lazy" decoding="async">${renderTag(c)}`;
+    if (c) return `<img src="${esc(c.thumb)}"${srcset(c)} sizes="${CC_SIZES}" alt="${esc(c.cap || l.name)}" loading="lazy" decoding="async">`;
     return l.sample === false ? '<span class="cc-ph">Images to follow</span>' : `${homeDrawing(l)}<span class="cc-sk">Sketch</span>`;
   };
   // 2 Jan 2027: the heart is the existing Save (account.js, a buyer's saved homes in their account). Signed out, it opens
@@ -245,14 +243,9 @@
     const img = document.createElement('img');
     if (c.thumb !== c.src) { img.srcset = `${c.thumb} 640w, ${c.src} 1600w`; img.sizes = CC_SIZES; }
     img.src = c.thumb; img.alt = c.cap || l.name; img.decoding = 'async';
-    const tag = () => {
-      const t = $('.mtag', box);
-      if (t) t.outerHTML = renderTag(c);
-      else if (c.render) img.insertAdjacentHTML('afterend', renderTag(c));
-    };
     if (!old || old.tagName !== 'IMG' || reduce) {
       if (old) old.replaceWith(img); else box.prepend(img);
-      box.classList.remove('cc-none'); tag(); return;
+      box.classList.remove('cc-none'); return;
     }
     Object.assign(img.style, { position: 'absolute', top: '0', left: '0', transform: `translateX(${dir * 100}%)` });
     old.after(img);
@@ -265,7 +258,6 @@
     ccBusy.set(box, end);
     const slide = () => {
       if (over) return;
-      tag();
       const o = { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' };
       anims = [img.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }], o),
         old.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 100}%)` }], o)];
@@ -359,6 +351,25 @@
   const docState = (l, k) => (l.docs && DOC[l.docs[k]]) ? l.docs[k] : 'via_advisor';
   const collName = l => { const c = l.coll && (BL.homeCollections || []).find(x => x.key === l.coll); return c ? c.name : ''; };
 
+  // 2 Jan 2027: small line icons for the project page (24px, drawn with the text colour, no fill).
+  const PD_ICON = {
+    home: '<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>',
+    ruler: '<path d="M3.5 15.5 15.5 3.5l5 5-12 12z"/><path d="m7.5 11.5 2 2M10.5 8.5l2 2M13.5 5.5l2 2"/>',
+    calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    crane: '<path d="M5 20.5h10M8 20.5V4h2v16.5M10 5.5h10l-2.5 3M10 5.5 6 9.5"/><path d="M17.5 8.5V12"/><rect x="15.8" y="12" width="3.4" height="2.6"/>',
+    shield: '<path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.4"/>',
+    star: '<path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/>',
+    person: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/>',
+    scale: '<path d="M12 4v16M7 20h10M5 7.5h14"/><path d="M5 7.5 2.8 13a2.6 2.6 0 0 0 4.4 0zM19 7.5 16.8 13a2.6 2.6 0 0 0 4.4 0z"/>',
+    check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/>',
+    pin: '<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    doc: '<path d="M6.5 3.5h7.5l4 4v13H6.5z"/><path d="M13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5"/>',
+    plan: '<rect x="3.5" y="4.5" width="17" height="15"/><path d="M11 4.5v7H3.5M11 15v4.5M15 11.5h5.5"/>',
+    chat: '<path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5H4.5z"/>',
+    sheet: '<rect x="4.5" y="3.5" width="15" height="17"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  };
+
   /* ---------- Property view ---------- */
   function renderProp(l) {
     const others = L.filter(o => o.id !== l.id).sort((a, b) => (b.mm === l.mm) - (a.mm === l.mm)).slice(0, 3);
@@ -375,12 +386,19 @@
       : ls === 'eoi_open' ? ['eoi_request', 'Request an EOI'] : ls === 'eoi_closed' ? ['callback', 'Speak to an advisor'] : ['brochure', DOC[bro].b];
     const visit = cls => `<button class="${cls}" data-lead="${main[0]}" ${open ? pj : `data-msg="${esc('Please call me about homes like ' + l.name + '.')}"`}${main[0] === 'brochure' ? ' data-doc="brochure"' : ''}${main[0] === 'callback' && open ? ` data-msg="${esc('Please call me about ' + l.name + '.')}"` : ''}>${main[1]}</button>`;
     const v = $('#prop-view');
-    // Photo mosaic: one large photo and up to two beside it. Every photo opens the full-screen viewer.
-    const word = ph.some(p => p.render) ? (ph.every(p => p.render) ? 'renders' : 'images') : 'photos';
-    const tile = (p, i, big) => `<button type="button" class="xg-${big ? 'big' : 'sm'}" data-ph="${i}" aria-label="Open ${p.render ? renderWord(p) : 'photo'} ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(big ? p.src : p.thumb)}"${big ? srcset(p) + ' sizes="(max-width:1023px) 100vw, 760px"' : ''} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${renderTag(p)}</button>`;
-    const gallery = n ? `<div class="xg xg-${Math.min(n, 3)}">${tile(cover, 0, true)}${ph.slice(1, 3).map((p, i) => tile(p, i + 1, false)).join('')}
-        ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">See all ${n} ${word}</button>` : ''}</div>`
-      : l.sample === false ? '' : `<div class="xg xg-1"><div class="xg-big plate gold">${homeDrawing(l, '(max-width: 1023px) 100vw, 760px')}</div></div>`;
+    // 2 Jan 2027 (Suraj): the project page laid out like an Airbnb details page, adapted to a home. Photos and the title
+    // block share the first screen, the key facts sit beside the photos with small line icons, each section below is
+    // set apart by a hairline, and the enquiry card stays beside the sections on wide screens. Same data, forms and
+    // section ids as before. No render labels (Suraj, 2 Jan 2027).
+    const ico = k => `<svg class="pd-i" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">${PD_ICON[k] || ''}</svg>`;
+    const paras = t => String(t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+    // Photo grid: one large photo and up to four beside it (two side by side, or a 2 by 2 grid for four). Every photo
+    // opens the full-screen viewer; "Show all" opens it at the first photo.
+    const g = n >= 5 ? 5 : n;
+    const tile = (p, i) => `<button type="button" class="xg-${i ? 'sm' : 'big'}" data-ph="${i}" aria-label="Open photo ${i + 1} of ${n} full screen${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(i ? p.thumb : p.src)}"${i ? '' : srcset(p) + ' sizes="(max-width:1023px) 100vw, 780px"'} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></button>`;
+    const gallery = n ? `<div class="xg pd-gal pd-g${g}">${ph.slice(0, g).map(tile).join('')}
+        ${n > 1 ? `<button type="button" class="xg-all" data-ph="0">${ico('grid')}Show all ${n} photos</button>` : ''}</div>`
+      : l.sample === false ? '' : `<div class="xg pd-gal pd-g1"><div class="xg-big plate gold">${homeDrawing(l, '(max-width: 1023px) 100vw, 780px')}</div></div>`;
     // 30 Dec 2026 (listing simplification): six sections. Overview, Why we selected it, The development, The homes,
     // The neighbourhood, Documents and enquiry. A fact the listing does not state reads "Not yet confirmed", so a visitor
     // can tell it from a checked one. Prices are indicative, never all-inclusive, and nothing promises a particular home.
@@ -389,14 +407,18 @@
     const NK = '<span class="nk">Not yet confirmed</span>';
     const val = x => x ? esc(x) : NK;
     const kinds = real ? l.cfg : `${l.cb} ${l.cs}`.trim();
+    const sqft = (l.sqft || []).filter(Boolean), size = sqft.length ? (sqft.length === 2 && sqft[0] !== sqft[1] ? `${sqft[0].toLocaleString('en-IN')} to ${sqft[1].toLocaleString('en-IN')} sq ft` : `${sqft[0].toLocaleString('en-IN')} sq ft`) + ' carpet area' : '';
     // BL-12: "Expected possession · July 2032" here; the exact (or K-RERA registered) date and any phases under The homes.
     const [possK, possV] = P.overview(l.pz);
-    const facts = [
-      ['Configurations', kinds],
-      [possK, l.pz.status === 'not_confirmed' ? '' : possV],
-      ['Status', l.statusKnown !== false ? l.status : ''],
-      ['K-RERA', l.rera || (pre ? 'At launch' : '')],
-    ].filter(Boolean);
+    const rera = l.rera ? esc(l.rera).replace(/\//g, '/<wbr>').replace(/\([^)]*\)/g, m => m.replace(/ /g, '&nbsp;')) : '';
+    // The facts beside the photos: what a buyer checks first. Each reads "Not yet confirmed" when the listing does not say.
+    const hl = [
+      ['home', 'Configurations', val(kinds)],
+      ...(size ? [['ruler', 'Sizes', esc(size)]] : []),
+      ['calendar', possK, l.pz.status === 'not_confirmed' ? NK : val(possV)],
+      ['crane', 'Status', l.statusKnown !== false ? val(l.status) : NK],
+      ['shield', 'K-RERA', rera || (pre ? 'At launch' : NK)],
+    ];
     const checked = l.checked && fmtDay(l.checked);
     const proof = !real ? 'Sample listing. Every detail on this page is invented for illustration.'
       : checked ? `Brickloop checked these details on ${checked}${l.sourceCount ? ` against ${l.sourceCount === 1 ? 'one published source' : l.sourceCount + ' published sources'}` : ''}. Anything marked Not yet confirmed is still to be checked.`
@@ -405,96 +427,95 @@
     const more = (items, n, render, what) => items.length <= n ? render(items)
       : `${render(items.slice(0, n))}<details class="xmore"><summary>Show all ${items.length} ${what}</summary>${render(items.slice(n))}</details>`;
     const ul = cls => xs => `<ul class="${cls}">${xs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    const checks = xs => `<ul class="pd-am">${xs.map(t => `<li>${ico('check')}<span>${esc(t)}</span></li>`).join('')}</ul>`;
+    const facts = rows => `<dl class="pd-facts">${rows.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
     const D = l.devt || {}, am = l.amenities || [], sp = l.specs || [];
     const devFacts = [['Project extent', D.extent], ['Towers', D.towers], ['Floors', D.floors], ['Total homes', D.total_homes], ['Density', D.density], ['Open space', D.open_space]];
     const anyDev = devFacts.some(x => x[1]);
-    const sqft = (l.sqft || []).filter(Boolean), size = sqft.length ? (sqft.length === 2 && sqft[0] !== sqft[1] ? `${sqft[0].toLocaleString('en-IN')} to ${sqft[1].toLocaleString('en-IN')} sq ft` : `${sqft[0].toLocaleString('en-IN')} sq ft`) + ' carpet area' : '';
-    const why = [l.why, l.compromise, l.suits].some(Boolean);
+    const whyItems = [['star', 'Why we selected it', l.why], ['person', 'Who it is ideal for', l.suits], ['scale', 'What you should consider', l.compromise]].filter(x => x[2]);
     // BL-11: the detailed research sits in closed sections under the neighbourhood, so the page leads with the three answers.
     const R = l.research || {};
     const research = [['Infrastructure', R.infrastructure], ['Employment corridors', D.work_hubs], ['Connectivity', D.connectivity],
       ['Surrounding development', [...(R.surroundings || []), ...(D.social || [])]], ['Market considerations', R.market]];
     const pd = P.detail(l.pz), phases = P.phaseLines(l.pz);
     const tabs = [['p-over', 'Overview'], ['p-why', 'Why Brickloop selected it'], ['p-dev', 'The development'], ['p-homes', 'The homes'], ['p-loc', 'The neighbourhood'], ['p-docs', 'Documents']];
+    const spec = t => specRow(String(t).replace(/^[\s•·*\-–]+/, ''));
     v.innerHTML = `
     <div class="lnav"><div class="in"><span class="nm">${esc(l.name)}</span>
       <nav aria-label="On this page">${tabs.map(([id, t]) => `<button data-to="${id}">${t}</button>`).join('')}</nav>
       ${visit('btn go')}</div></div>
 
-    <div class="wrap xp">
-      <div class="xp-main">
-        <section class="xp-top" id="p-over" aria-labelledby="p-h">
-          <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">All homes</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
-          <div class="xp-head">
-            <div><p class="eyebrow dk">${real ? 'Listing' : 'Sample listing'} · ${esc(typeLabel(l) || tn)}${collName(l) ? ' · ' + esc(collName(l)) : ''}</p>
-              <h1 class="xp-t" id="p-h">${esc(l.name)}</h1>
-              <p class="xp-l">${esc(l.loc)}, ${esc(l.mm)} · By ${esc(l.dev)}</p></div>
-            <p class="xp-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>${pre ? 'Expected' : 'From'}</span><b>${esc(l.price)}</b><small>${pre ? 'Expected launch price' : real ? 'Indicative starting price' : 'Indicative sample price'}</small>`}</p>
-          </div>
-          ${gallery}
-          <dl class="xp-facts" style="--n:${facts.length}">${facts.map(([k, d]) => `<div><dt>${esc(k)}</dt><dd>${val(d)}</dd></div>`).join('')}</dl>
-          <p class="xp-note">${pre ? 'This project is in its expression of interest (EOI) stage. The developer has not registered it on K-RERA or released prices yet, so the expected launch price can change. Register your interest and an advisor calls you when it launches.'
+    <div class="wrap pd">
+      <nav class="crumb" aria-label="Breadcrumb"><a href="#top">Home</a><span aria-hidden="true">/</span><a href="#/homes">All homes</a><span aria-hidden="true">/</span><span aria-current="page">${esc(l.name)}</span></nav>
+      <section class="pd-top${gallery ? '' : ' pd-nopic'}" id="p-over" aria-labelledby="p-h">
+        ${gallery}
+        <div class="pd-head">
+          <p class="pd-tags"><span>${real ? esc(typeLabel(l) || tn) : 'Sample listing'}</span>${real ? '' : `<span>${esc(typeLabel(l) || tn)}</span>`}${collName(l) ? `<span>${esc(collName(l))}</span>` : ''}</p>
+          <h1 class="pd-t" id="p-h">${esc(l.name)}</h1>
+          <p class="pd-loc">${esc(l.loc)}, ${esc(l.mm)}</p>
+          <p class="pd-by">By ${esc(l.dev)}</p>
+          <p class="pd-price">${l.priceKnown === false ? `<b>${esc(l.price)}</b>` : `<span>${pre ? 'Expected' : 'From'}</span> <b>${esc(l.price)}</b> <small>${pre ? 'Expected launch price' : real ? 'Indicative starting price' : 'Indicative sample price'}</small>`}</p>
+          <dl class="pd-hl">${hl.map(([i, k, d]) => `<div>${ico(i)}<dt>${esc(k)}</dt><dd>${d}</dd></div>`).join('')}</dl>
+          <p class="pd-note">${pre ? 'This project is in its expression of interest (EOI) stage. The developer has not registered it on K-RERA or released prices yet, so the expected launch price can change. Register your interest and an advisor calls you when it launches.'
             : `${l.priceKnown === false ? '' : 'Prices are indicative and not all-inclusive. The price sheet lists every charge. '}Which homes are still open changes often; an advisor confirms it with the developer before you decide.`}</p>
-        </section>
+        </div>
+      </section>
 
-        <section class="xp-sec" id="p-why" aria-labelledby="p-why-h">
+      <div class="xp pd-body">
+      <div class="xp-main">
+        <section class="pd-sec" id="p-why" aria-labelledby="p-why-h">
           <h2 class="h-m" id="p-why-h">Why Brickloop selected it</h2>
-          ${why ? `<div class="xwhy">
-            ${l.why ? `<div><h3 class="h-s">Why we selected it</h3><p>${esc(l.why)}</p></div>` : ''}
-            ${l.suits ? `<div><h3 class="h-s">Who it is ideal for</h3><p>${esc(l.suits)}</p></div>` : ''}
-            ${l.compromise ? `<div><h3 class="h-s">What you should consider</h3><p>${esc(l.compromise)}</p></div>` : ''}
-          </div>
-          ${l.strengths && l.strengths.length ? `<details class="xres"><summary>More on why we selected it</summary>${ul('xlist')(l.strengths)}</details>` : ''}`
-          : `<p class="xp-note">Brickloop has not yet published its reasons for this home. An advisor can tell you what we know about it, and what we do not yet.</p>`}
+          ${whyItems.length ? `<div class="pd-why">${whyItems.map(([i, t, x]) => `<div class="pd-item"><span class="pd-tile">${ico(i)}</span><div><h3>${t}</h3>${paras(x)}</div></div>`).join('')}</div>
+          ${l.strengths && l.strengths.length ? `<details class="pd-more"><summary>More on why we selected it <span class="mute">(${l.strengths.length})</span></summary>${checks(l.strengths)}</details>` : ''}`
+          : `<p class="pd-note">Brickloop has not yet published its reasons for this home. An advisor can tell you what we know about it, and what we do not yet.</p>`}
         </section>
 
-        <section class="xp-sec" id="p-dev" aria-labelledby="p-dev-h">
+        <section class="pd-sec" id="p-dev" aria-labelledby="p-dev-h">
           <h2 class="h-m" id="p-dev-h">The development</h2>
-          ${anyDev ? `<dl class="xdev">${devFacts.map(([k, d]) => `<div><dt>${k}</dt><dd>${val(d)}</dd></div>`).join('')}</dl>`
-            : '<p class="xp-note">The developer’s figures for land, towers, homes and open space are not yet confirmed.</p>'}
-          ${am.length ? `<div class="xfeat"><h3 class="h-s">Amenities</h3>${more(am, 8, ul('xam'), 'amenities')}</div>` : ''}
-          ${sp.length ? `<details class="xfeat xspecs"><summary><h3 class="h-s">Specifications <span class="mute">(${sp.length})</span></h3></summary><dl class="xspec">${sp.map(specRow).map(([k, d]) => `<div${k ? '' : ' class="one"'}>${k ? `<dt>${esc(k)}</dt>` : ''}<dd>${esc(d)}</dd></div>`).join('')}</dl></details>` : ''}
-          ${am.length || sp.length ? `<p class="xp-note">As listed for this project. Confirm what applies to your home in the agreement.</p>` : ''}
+          ${anyDev ? facts(devFacts.map(([k, d]) => [k, val(d)])) : '<p class="pd-note">The developer’s figures for land, towers, homes and open space are not yet confirmed.</p>'}
+          ${am.length ? `<div class="pd-sub"><h3>What the project offers</h3>${more(am, 10, checks, 'amenities')}</div>` : ''}
+          ${sp.length ? `<details class="pd-more pd-specs"><summary>Specifications <span class="mute">(${sp.length})</span></summary><dl class="xspec">${sp.map(spec).map(([k, d]) => `<div${k ? '' : ' class="one"'}>${k ? `<dt>${esc(k)}</dt>` : ''}<dd>${esc(d)}</dd></div>`).join('')}</dl></details>` : ''}
+          ${am.length || sp.length ? `<p class="pd-note">As listed for this project. Confirm what applies to your home in the agreement.</p>` : ''}
         </section>
 
-        <section class="xp-sec" id="p-homes" aria-labelledby="p-homes-h">
+        <section class="pd-sec" id="p-homes" aria-labelledby="p-homes-h">
           <h2 class="h-m" id="p-homes-h">The homes</h2>
-          <dl class="xdev">${[['Configurations', kinds], ['Sizes', size]].map(([k, d]) => `<div><dt>${k}</dt><dd>${val(d)}</dd></div>`).join('')}
-            ${phases.length ? phases.map(x => `<div><dt>${esc(x.label)}</dt><dd>${l.pz.registered ? 'Registered possession date' : 'Expected possession'} · ${esc(x.when)}</dd></div>`).join('')
-              : pd ? `<div><dt>${esc(pd[0])}</dt><dd>${esc(pd[1])}</dd></div>` : ''}</dl>
-          ${pl.length ? `<div class="xplans"><h3 class="h-s">Floor plan previews</h3><ul>${pl.map((p, i) => `<li><button type="button" data-fp="${i}" aria-label="Open floor plan ${i + 1} of ${pl.length}${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>${p.cap ? `<span>${esc(p.cap)}</span>` : ''}</li>`).join('')}</ul><p class="xp-note">Previews from the developer. We email the full plans on request.</p></div>` : ''}
-          ${real ? `<div class="unitcta"><p>${l.type === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} for a particular home come from the developer's current price sheet. We send it with every extra charge listed.</p>
-            ${open ? `<button class="btn ghost" data-lead="price" ${pj} data-title="${esc(`Price sheet: ${l.name}`)}">Get the price sheet</button>` : ''}</div>`
-          : `<p class="xp-note">${pl.length ? 'The drawing below is schematic. The floor plans above are the developer\'s own.' : 'Layouts are schematic until the developer\'s plans are reviewed.'}</p>
+          ${facts([['Configurations', val(kinds)], ['Sizes', val(size)],
+            ...(phases.length ? phases.map(x => [x.label, `${l.pz.registered ? 'Registered possession date' : 'Expected possession'} · ${esc(x.when)}`]) : pd ? [[pd[0], esc(pd[1])]] : [])])}
+          ${pl.length ? `<div class="xplans pd-sub"><h3>Floor plan previews</h3><ul>${pl.map((p, i) => `<li><button type="button" data-fp="${i}" aria-label="Open floor plan ${i + 1} of ${pl.length}${p.cap ? ': ' + esc(p.cap) : ''}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>${p.cap ? `<span>${esc(p.cap)}</span>` : ''}</li>`).join('')}</ul><p class="pd-note">Previews from the developer. We email the full plans on request.</p></div>` : ''}
+          ${real ? `<div class="pd-sheet"><span class="pd-tile">${ico('sheet')}</span><div><h3>Price sheet</h3><p>${l.type === 'plot' ? 'Plot size, facing, frontage, khata and price' : 'Carpet area, facing, parking and price'} for a particular home come from the developer's current price sheet. We send it with every extra charge listed.</p>
+            ${open ? `<button class="btn ghost" data-lead="price" ${pj} data-title="${esc(`Price sheet: ${l.name}`)}">Get the price sheet</button>` : ''}</div></div>`
+          : `<p class="pd-note">${pl.length ? 'The drawing below is schematic. The floor plans above are the developer\'s own.' : 'Layouts are schematic until the developer\'s plans are reviewed.'}</p>
           <div class="cfg-tabs" role="group" aria-label="Home type">${l.units.map((u, i) => `<button data-u="${i}" aria-pressed="${!i}">${esc(u[0])}</button>`).join('')}</div>
           <div class="cfg" id="cfg"></div>`}
         </section>
 
-        <section class="xp-sec" id="p-loc" aria-labelledby="p-loc-h">
+        <section class="pd-sec" id="p-loc" aria-labelledby="p-loc-h">
           <h2 class="h-m" id="p-loc-h">The neighbourhood</h2>
+          <p class="pd-loc2">${ico('pin')}<span>${esc(l.loc)}, ${esc(l.mm)}</span></p>
           <div class="locs">
             <div class="mapcol">${placeMap(l)}</div>
             <div class="commute">
               ${research.filter(([, xs]) => xs && xs.length).map(([k, xs]) => `<details class="xres"><summary>${k} <span class="mute">(${xs.length})</span></summary>${ul('xlist')(xs)}</details>`).join('')
-                || '<p class="xp-note">Brickloop has not yet published its research on this location.</p>'}
+                || '<p class="pd-note">Brickloop has not yet published its research on this location.</p>'}
               <details class="xres"><summary>Sources and verification</summary><p class="xp-proof">${esc(proof)}</p></details>
-              <p class="xp-note">Tell us where you work or study, and an advisor times the drive at 9 am on a weekday.</p>
+              <p class="pd-note">Tell us where you work or study, and an advisor times the drive at 9 am on a weekday.</p>
               <button class="lk" data-lead="callback" ${pj} data-title="Time my commute" data-msg="Please time the weekday morning commute from this home to my workplace.">Time my commute</button>
             </div>
           </div>
         </section>
 
-        <section class="xp-sec" id="p-docs" aria-labelledby="p-docs-h">
+        <section class="pd-sec" id="p-docs" aria-labelledby="p-docs-h">
           <h2 class="h-m" id="p-docs-h">Documents and enquiry</h2>
-          <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${l.rera ? esc(l.rera).replace(/\//g, '/<wbr>').replace(/\([^)]*\)/g, m => m.replace(/ /g, '&nbsp;')) : NK}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
-          ${l.rera ? '<p class="xp-note">Check the registration on the Karnataka RERA website before you pay anything.</p>' : ''}
-          <div class="xdocs">
-            ${open ? [['brochure', 'Brochure', bro], ['layout', 'Floor plans and layouts', lay]].map(([k, t, st]) => `<div><h3 class="h-s">${t}</h3><p>${DOC[st][k === 'brochure' ? 'p' : 'pl']}</p>
+          <dl class="xdev"><div><dt>K-RERA registration</dt><dd>${rera || NK}</dd></div><div><dt>Last checked by Brickloop</dt><dd>${real ? val(checked) : 'Sample listing'}</dd></div></dl>
+          ${l.rera ? '<p class="pd-note">Check the registration on the Karnataka RERA website before you pay anything.</p>' : ''}
+          <div class="pd-know">
+            ${open ? [['brochure', 'Brochure', bro, 'doc'], ['layout', 'Floor plans and layouts', lay, 'plan']].map(([k, t, st, i]) => `<div>${ico(i)}<h3>${t}</h3><p>${DOC[st][k === 'brochure' ? 'p' : 'pl']}</p>
               <button class="btn ghost" data-lead="brochure" data-doc="${k}" ${pj}>${k === 'brochure' ? DOC[st].b : DOC[st].bl}</button></div>`).join('') : ''}
-            <div><h3 class="h-s">Speak to an advisor</h3><p>Deciding on this home? An advisor weighs it against your budget, commute and needs, and tells you what is still open.</p>
-              ${open ? `<button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button>` : `<button class="btn" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`}
-              <p class="xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test</a> <a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a>${open && wa ? ` <a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}</p></div>
+            <div>${ico('chat')}<h3>Speak to an advisor</h3><p>Deciding on this home? An advisor weighs it against your budget, commute and needs, and tells you what is still open.</p>
+              ${open ? `<button class="btn" data-lead="second_opinion" data-src="property" ${pj}>Ask for a second opinion</button>` : `<button class="btn" data-lead="callback" data-msg="${esc('Please call me about homes like ' + l.name + '.')}">Ask about similar homes</button>`}</div>
           </div>
+          <p class="xtools"><a class="lk" href="#/yes-test/${esc(l.id)}">Take the YES Test</a> <a class="lk" href="#/true-cost/${esc(l.id)}">Work out the true cost</a>${open && wa ? ` <a class="lk wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}</p>
         </section>
         <section class="xp-sec xp-said" id="p-said" data-project="${esc(l.id)}" aria-labelledby="p-said-h" hidden></section>
       </div>
@@ -515,6 +536,7 @@
           ${ls === 'eoi_open' || interest ? '<p class="xp-more"><button type="button" class="lk" data-eoi>What is an EOI?</button></p>' : ''}
         </div>
       </aside>
+      </div>
     </div>
 
     <section class="sec xp-others">
@@ -571,7 +593,7 @@
     const n = lbList.length; lbAt = (i + n) % n;
     const p = lbList[lbAt], img = $('img', lb);
     img.src = p.src; img.alt = p.cap || `${p.label || 'Photo'} ${lbAt + 1} of ${lbName}`;
-    $('figcaption', lb).textContent = p.render || p.kind === 'floor_plan' ? p.label + (p.cap ? ': ' + p.cap : '') : p.cap;
+    $('figcaption', lb).textContent = p.kind === 'floor_plan' ? p.label + (p.cap ? ': ' + p.cap : '') : p.cap;
     $('.lbn', lb).textContent = `${lbAt + 1} of ${n}`;
     $$('.lbp,.lbq', lb).forEach(b => { b.hidden = n < 2; });
     [1, -1].forEach(d => { const q = lbList[(lbAt + d + n) % n]; if (q) new Image().src = q.src; });

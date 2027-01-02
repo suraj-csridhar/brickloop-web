@@ -217,9 +217,8 @@
 
 /* ---------- Contact: the steps now live on the homepage ---------- */
 .ctside .cblock:last-of-type{border-bottom:1px solid var(--line)}
-/* BL-018: renders are always labelled, floor plans sit above the schematic drawing */
+/* BL-018: floor plans sit above the schematic drawing (2 Jan 2027: renders are no longer labelled) */
 .plate.photo{position:relative}
-.mtag{position:absolute;left:0;bottom:0;z-index:1;background:rgba(11,11,11,.82);color:#fff;font:600 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;pointer-events:none}
 .xplans{margin:0 0 20px}
 .xplans h3{margin:0 0 10px}
 .xplans ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}

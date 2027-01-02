@@ -3,7 +3,7 @@
   --black:#0B0B0B;--gold:#C6A15B;--hi:#E6C98A;--ivory:#FAF8F3;--mute:#5C5C5C;--white:#FFFFFF;
   --line:rgba(11,11,11,.12);--line-d:rgba(255,255,255,.16);
   --pend:#805900;--pend-bg:#FFF3D6;
-  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --sans:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   --wrap:1180px;--pad:clamp(20px,4vw,48px);
   --ease:cubic-bezier(.22,.7,.18,1);
   --t-hero:clamp(3rem,1.2rem + 6.4vw,7.5rem);
@@ -359,9 +359,9 @@ footer .mail,.facts b{overflow-wrap:anywhere}
 @media (max-width:560px){.scopes{gap:16px;font-size:14px}}
 @media (max-width:860px){.hl .t{min-height:0}.hl .t p{padding-top:20px}}
 
-/* ---------- Type system v3: two families. Newsreader for display, Geist for everything else ---------- */
+/* ---------- Type system v3: two families. Newsreader for display, Figtree for everything else (2 Jan 2027; was Geist, then Inter) ---------- */
 :root{
-  --sans:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --sans:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   --serif:"Newsreader","Iowan Old Style",Georgia,serif;
   --mono:var(--sans); /* labels now use Geist, set in small tracked capitals */
   --t-hero:clamp(3.2rem,1.15rem + 6.6vw,8.5rem);
