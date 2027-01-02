@@ -1,81 +1,80 @@
-/* The homepage hero (1 Jan 2027): the opening words on the paper, over a wide ink drawing of the Bengaluru skyline with
-   Vidhana Soudha. Still: no animation (the animated scroll story is kept on the branch archive/animated-hero-2027-01-01).
-   On tablets and desktops the drawing runs the full width along the bottom of the hero and the words sit in its open sky.
-   On phones the words come first and the drawing follows, cropped around Vidhana Soudha. */
-.ink-hero {
+/* MOCKUP (2 Jan 2027, branch mockup/couple-hero-2027-01-02, not on main): the homepage hero as an ink drawing of a couple
+   in an unfinished apartment, looking through a wide window at Bengaluru, the moment before a big decision.
+   On wide screens the drawing fills the hero and the words sit on the bare wall, left of the column.
+   Below 1180px the words come first and the drawing follows, cropped around the couple and the window.
+   DM Sans is on for this mockup (Suraj's brief); add ?font=figtree to the address to compare with Figtree, the site's font today.
+   The old skyline hero is on main (PR #64). The drawing is made by tools/hero-art/couple.mjs. */
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/dm-sans-latin-400.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/dm-sans-latin-500.woff2) format('woff2'); }
+html.font-dm { --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+
+.ink-hero.couple {
   --brick: #8f2b1d;
-  --art-h: calc(100vw * 625 / 2100);          /* the drawing's height at full width */
   position: relative;
   overflow: hidden;
   overflow: clip;
   background: var(--white);
 }
-.ink-hero-in {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  /* the words end above the low buildings on the left of the drawing (they start 65% down it) */
-  padding-top: clamp(40px, 5vw, 76px);
-  padding-bottom: calc(var(--art-h) * .4);
-  min-height: calc(var(--art-h) + clamp(24px, 3vw, 48px));
-}
-.ink-hero .opening { max-width: 68%; container-type: inline-size; }   /* the words stay left of the sun and Vidhana Soudha */
-.ink-hero .opening .kicker {
-  margin: 0 0 clamp(14px, 1.4vw, 22px);
-  font: 600 clamp(11px, .85vw, 13px)/1.4 var(--sans);
-  letter-spacing: .34em;
-  text-transform: uppercase;
-  color: var(--black);
-}
-.ink-hero .opening .kicker .sl { margin: 0 .9em 0 .6em; }
-.ink-hero .opening h1 {
+.couple .scene { margin: 0; }
+.couple .scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.couple .opening { container-type: inline-size; }
+.couple .opening h1 {
   margin: 0;
-  font: 400 clamp(40px, 6.2vw, 104px)/1.02 var(--serif);
-  font-size: min(clamp(40px, 6.2vw, 104px), 10.5cqi);   /* "Considered differently." (about 9.3em wide) always fits on one line */
+  font: 400 min(76px, 11.2cqi)/1.04 var(--serif);   /* "deserves your YES." (about 8.6em) always fits its line */
   letter-spacing: -.028em;
   color: var(--black);
 }
-.ink-hero .opening h1 .ln { display: block; }
-.ink-hero .opening h1 em { font-style: italic; color: var(--brick); letter-spacing: -.02em; }
-.ink-hero .opening .intro {
-  max-width: 64ch;
-  margin: clamp(16px, 1.6vw, 26px) 0 0;
-  font: 400 clamp(17px, 1.35vw, 21px)/1.5 var(--sans);
+.couple .opening h1 .ln { display: block; }
+.couple .opening h1 em { font-style: italic; color: var(--brick); letter-spacing: -.02em; }
+.couple .opening .intro {
+  max-width: 30em;
+  margin: clamp(16px, 1.5vw, 24px) 0 0;
+  font: 400 clamp(17px, 1.3vw, 20px)/1.5 var(--sans);
   color: #2e2b28;
 }
-.ink-hero .actions {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: clamp(24px, 3vw, 48px);
-  row-gap: 8px;
-  margin-top: clamp(22px, 2.2vw, 34px);
-}
-.ink-hero .actions .hx-go {
-  min-height: 52px;
-  padding: 0 clamp(20px, 1.8vw, 28px);
+.couple .actions { display: flex; flex-flow: row wrap; align-items: center; gap: 12px 14px; margin-top: clamp(22px, 2.2vw, 32px); }
+.couple .actions a {
+  display: inline-flex; align-items: center; gap: .45em;
+  min-height: 52px; padding: 0 clamp(20px, 1.7vw, 26px);
   border-radius: 4px;
-  background: var(--brick);
-  color: #fff;
-  font: 500 clamp(15px, 1.15vw, 18px)/1 var(--sans);
+  font: 500 clamp(15px, 1.1vw, 17px)/1 var(--sans);
+  text-decoration: none;
+  transition: background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
 }
-.ink-hero .actions .hx-go:hover { background: #76220f; }
-.ink-hero .actions .hx-alt { font: 400 clamp(15px, 1.15vw, 18px)/1.4 var(--sans); }
-.ink-hero .actions .hx-alt a { color: var(--black); text-decoration-color: currentColor; text-underline-offset: 7px; }
-.ink-hero .actions .hx-alt a:hover { color: var(--brick); }
+.couple .actions .hx-go { background: var(--brick); color: #fff; border: 1px solid var(--brick); }
+.couple .actions .hx-go:hover { background: #76220f; border-color: #76220f; }
+.couple .actions .hx-alt { background: rgba(247, 244, 238, .86); color: var(--black); border: 1px solid var(--black); }
+.couple .actions .hx-alt:hover { color: var(--brick); border-color: var(--brick); }
 
-/* The drawing: full width along the bottom, behind the words */
-.ink-hero .city { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; width: 100%; isolation: auto; }
-.ink-hero .city::before { display: none; }   /* the red sun is part of the drawing now */
-.ink-hero .city img { display: block; width: 100%; height: auto; aspect-ratio: 2100/625; mix-blend-mode: normal; }
+/* Wide screens: the drawing fills the hero; the words end before the column, wherever the crop puts it.
+   The drawing is 2600 x 1000 and the column's left edge is 1096 units from its right edge. */
+@media (min-width: 1180px) {
+  .ink-hero.couple {
+    --h: clamp(600px, 47.6vw, 800px);
+    --s: max(100vw / 2600, var(--h) / 1000);
+    --left: max(var(--pad), (100vw - var(--wrap)) / 2 + var(--pad));
+    height: var(--h);
+  }
+  .couple .scene { position: absolute; inset: 0; }
+  .couple .scene img { object-position: 100% 100%; }
+  .couple .ink-hero-in { position: relative; z-index: 1; height: 100%; display: flex; align-items: center; padding-bottom: 7%; }
+  .couple .opening { width: calc(100vw - 1096 * var(--s) - var(--left) - 40px); }
+}
 
-/* Phones: words first, then the drawing below, cropped to keep Vidhana Soudha */
-@media (max-width: 699px) {
-  .ink-hero-in { padding-top: 32px; padding-bottom: 0; min-height: 0; }
-  .ink-hero .opening { max-width: none; }
-  .ink-hero .opening .kicker { letter-spacing: .26em; font-size: 11px; }
-  .ink-hero .opening .intro { font-size: 17px; }
-  .ink-hero .actions { column-gap: 24px; }
-  .ink-hero .city { position: relative; margin-top: 20px; }
-  .ink-hero .city img { height: clamp(200px, 58vw, 380px); aspect-ratio: auto; object-fit: cover; object-position: 84% 100%; }
+/* Phones and tablets: words first, then the drawing */
+@media (max-width: 1179px) {
+  .couple .ink-hero-in { padding-top: clamp(28px, 5vw, 56px); }
+  .couple .opening { max-width: 640px; }
+  .couple .opening h1 { font-size: min(64px, 12.6cqi); }
+  .couple .scene { margin-top: clamp(24px, 4vw, 40px); }
+  .couple .scene img { height: clamp(300px, 80vw, 560px); object-position: 86% 100%; }
+}
+@media (max-width: 420px) {
+  .couple .actions a { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Subtle movement: a very slow push in on the drawing. Off for anyone who asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .couple .scene img { transform-origin: 78% 62%; animation: couple-drift 30s ease-in-out infinite alternate; }
+  @keyframes couple-drift { from { transform: scale(1); } to { transform: scale(1.035); } }
 }

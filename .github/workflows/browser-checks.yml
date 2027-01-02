@@ -28,6 +28,10 @@ jobs:
           nohup python3 -m http.server 8765 --directory after >/dev/null 2>&1 &
           nohup python3 -m http.server 8766 --directory before >/dev/null 2>&1 &
           sleep 2
+      - name: MOCKUP couple hero screenshots (branch mockup/couple-hero-2027-01-02 only)
+        run: |
+          PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/couple-hero.mjs http://localhost:8765/index.html mockup
+          echo "MOCKUP-BEGIN $(tar czf - -C mockup . | base64 -w0) MOCKUP-END"
       - name: Before (the code on main)
         continue-on-error: true
         run: PUPPETEER=$PWD/after/tests/browser/cdp.mjs node after/tests/browser/defects.mjs http://localhost:8766/index.html shots before
